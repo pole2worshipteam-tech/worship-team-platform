@@ -1,5 +1,8 @@
 # 업데이트 기록
 
+## 4.4.3.1 (2026-12-03)
+- `supabase/install.sql`이 Supabase SQL Editor에서 `\restrict` 줄 오류로 멈추던 것 고침
+
 ## 4.4.3 (2026-12-03) — 설명서
 - `docs/manual/` 제품 · 화면 · 설정마다 '이럴 때 써요' · 자주 하는 일 — 원본 `help/*.json`
 
