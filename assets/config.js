@@ -2,12 +2,12 @@
 // Supabase → Project Settings → API 에서 복사해 넣으세요.
 // 이 두 값은 웹페이지에 공개되어도 괜찮은 값입니다. (service_role 키는 절대 여기에 넣지 마세요)
 window.APP_CONFIG = {
-  SUPABASE_URL: "https://xxxx.supabase.co",
-  SUPABASE_ANON_KEY: "공개 anon 키",
-  TEAM_NAME: "○○교회 찬양팀",          // 긴 이름 — 안내 문구에 들어가요 (예: "○○교회 찬양팀장입니다")
+  SUPABASE_URL: "https://lmfwtlxrukdjtdqtimcc.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_rxD14ncx7iJI7R_QSj9wlg_HG6h3aAB",
+  TEAM_NAME: "리허설 찬양팀",          // 긴 이름 — 안내 문구에 들어가요 (예: "○○교회 찬양팀장입니다")
   BRAND: {
-    name: "○○ 찬양팀",                 // 앱 이름 — 창 제목 · 알림 · 배치표 이미지
-    short: "○○",                       // 짧은 이름 — 파일 이름 · 로고 대신 글자
+    name: "리허설 찬양팀",                 // 앱 이름 — 창 제목 · 알림 · 배치표 이미지
+    short: "리허설",                       // 짧은 이름 — 파일 이름 · 로고 대신 글자
     color: "#18181B",                  // 브랜드 색
     logo: null,                        // 밝은 바탕용 로고 경로 (예: "assets/logo.png"). 없으면 짧은 이름 글자로
     logoWhite: null,                   // 어두운 바탕용 흰 로고 경로
