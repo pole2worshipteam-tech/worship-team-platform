@@ -57,7 +57,7 @@
 **이럴 때** 자동 백업이 잘 되는지 확인할 때  
 **어디서** `admin.html#backup`
 
-최근 백업 날짜 · 크기 · 악보 파일 수와 '결과 확인 표'(마지막 백업 때 개수와 지금 개수)가 보여요. 백업은 GitHub Actions가 매주 만들어요 — 처음 설정은 DEPLOY.md 6 · RESTORE-GUIDE.md.
+최근 백업 날짜 · 크기 · 악보 파일 수와 '결과 확인 표'(마지막 백업 때 개수와 지금 개수)가 보여요. 백업은 GitHub Actions가 매주 만들어요 — 처음 설정은 DEPLOY.md 6 · RESTORE-GUIDE.md. 악보를 구글 드라이브에도 두려면 DEPLOY.md 7(악보 사본).
 
 
 ### 사고 대응 · 이관 안내서

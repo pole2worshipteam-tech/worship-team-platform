@@ -11,6 +11,8 @@
     { "id": "task.attendance", "kind": "task", "product": "ops", "where": "admin.html#attendance", "title": "출석 적기", "when": "연습 · 팀모임 뒤", "body": "출석 › 날짜 → 사람마다 출석 · 지각 · 결석.", "keys": ["출석"] },
     { "id": "task.notice", "kind": "task", "product": "comm", "where": "admin.html#notify", "title": "공지 보내기", "when": "전할 것이 있을 때", "body": "공지 · 알림 › 공지 보내기 → 받는 사람 고르기.", "keys": ["공지"] },
     { "id": "task.recruit", "kind": "task", "product": "people", "where": "admin.html#postings", "title": "모집 시작", "when": "새 기수를 모집할 때", "body": "공고 만들기(포지션 · 신청서 · 전형) → 열기 → apply.html 주소를 알리기.", "keys": ["모집"] },
-    { "id": "task.undo", "kind": "task", "product": "base", "where": "admin.html#audit", "title": "실수로 고친 것 되돌리기", "when": "출석 · 배치 · 정보를 잘못 고쳤을 때", "body": "변경 기록에서 그 줄을 찾아 되살려요.", "keys": ["되돌리기"] }
+    { "id": "task.undo", "kind": "task", "product": "base", "where": "admin.html#audit", "title": "실수로 고친 것 되돌리기", "when": "출석 · 배치 · 정보를 잘못 고쳤을 때", "body": "변경 기록에서 그 줄을 찾아 되살려요.", "keys": ["되돌리기"] },
+    { "id": "task.conti-playlist", "kind": "task", "product": "worship", "where": "admin.html#conti", "title": "콘티 유튜브 재생목록 켜기", "when": "콘티를 올릴 때 레퍼런스 영상을 재생목록으로 같이 보내고 싶을 때", "body": "구글 연결(DEPLOY.md 7)을 한 번 해 두면 콘티를 올릴 때마다 'YYMMDD 찬양콘티' 재생목록을 만들고 카톡 문구에 링크를 넣어요. 못 만들었으면 카톡 복사 창에서 '재생목록 만들기'.", "keys": ["유튜브", "재생목록", "플레이리스트"] },
+    { "id": "task.drive-copy", "kind": "task", "product": "worship", "where": "admin.html#backup", "title": "악보 사본을 구글 드라이브에", "when": "백업과 따로, 바로 열어 볼 수 있는 악보 사본이 필요할 때", "body": "GitHub Actions '악보 사본 (드라이브)'를 켜면(DEPLOY.md 7) 매주 백업 뒤 곡 악보를 사람이 읽는 이름으로 드라이브 폴더에 올려요. 공유 필기 포함 · 바뀐 것만 · 지운 악보는 '9 지난 악보'로.", "keys": ["드라이브", "악보 사본", "구글"] }
   ]
 }

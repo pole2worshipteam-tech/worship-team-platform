@@ -30,7 +30,7 @@
 | `CRON_SECRET` | 예약 알림 | 아무 긴 글자 — 5번 cron과 같게 |
 | `PRODUCTS` | | config.js PRODUCTS와 같은 목록을 쉼표로 (예: `worship,ops`). 없으면 전부 |
 | `YOUTUBE_API_KEY` | 찬양 영상 | 예배 영상 연결 · 곡 시간 (설정 › 찬양 '예배 영상 연결'을 쓸 때만) |
-| `GOOGLE_CLIENT_ID` · `GOOGLE_CLIENT_SECRET` · `GOOGLE_YOUTUBE_REFRESH_TOKEN` | 콘티 재생목록 | 콘티를 올리면 유튜브 재생목록을 만들 때만 |
+| `GOOGLE_CLIENT_ID` · `GOOGLE_CLIENT_SECRET` · `GOOGLE_YOUTUBE_REFRESH_TOKEN` | 콘티 재생목록 | 콘티를 올리면 유튜브 재생목록을 만들 때만 — 값 받는 법은 7번 |
 | `NURTURE_GRADES_URL` · `NURTURE_SHARE_KEY` | | 다른 양육 플랫폼과 출석 등급을 잇는 경우만 (보통 안 씀) |
 
 3. Deploy → 주소(예: `your-team.vercel.app`)로 들어가서 첫 관리자 계정으로 로그인
@@ -40,6 +40,40 @@
 
 ## 6. 백업 (선택 · 추천)
 - GitHub › Settings › Secrets and variables › Actions에 `SUPABASE_DB_URL` · `SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY` · `BACKUP_PASSPHRASE`를 넣으면 매주 암호화한 백업을 만들어요(`.github/workflows/backup.yml`). 되살리기는 `RESTORE-GUIDE.md`
+- 악보를 사람이 읽는 이름으로 구글 드라이브에도 두려면 7번(악보 사본)
+
+## 7. 구글 연결 (선택) — 콘티 재생목록 · 악보 사본
+두 기능 모두 팀이 같이 쓰는 구글 계정 하나로 이어요(개인 계정보다 팀 공용 계정을 추천). 안 쓰면 건너뛰어도 돼요 — 값이 없으면 둘 다 꺼진 채로 있어요.
+- **콘티 재생목록**: 콘티를 올리면 레퍼런스 영상으로 'YYMMDD 찬양콘티' 유튜브 재생목록(일부 공개)을 만들고, 카톡 복사 문구에 링크를 넣어요. 콘티를 고쳐 올리면 같은 재생목록을 고쳐요
+- **악보 사본**: 매주 백업(6번)이 끝나면 곡 악보를 사람이 읽는 이름으로 드라이브 폴더에 올려요. 공유 필기를 그려 넣고, 바뀐 것만 올리고, 지운 악보는 '9 지난 악보'로 옮겨요. 6번 백업을 먼저 켜야 해요
+
+### 7-1. Google Cloud 준비 (한 번)
+1. [console.cloud.google.com](https://console.cloud.google.com)에 팀 구글 계정으로 들어가 새 프로젝트를 만들어요
+2. API 및 서비스 › 라이브러리에서 쓸 것만 사용 설정 — 재생목록은 **YouTube Data API v3**, 악보 사본은 **Google Drive API**
+3. OAuth 동의 화면: 사용자 유형 **외부** · 앱 이름 · 지원 이메일 · 승인된 도메인(사이트 주소, 예: `your-team.vercel.app`) · 개인정보처리방침 `https://<사이트 주소>/privacy.html`
+4. 게시 상태를 **프로덕션으로 게시**해요. '테스트'로 두면 7일마다 연결이 끊겨요. 허용할 때 '확인되지 않은 앱' 경고가 떠도 우리 계정만 쓰는 것이라 '고급 › 이동'으로 넘어가면 돼요
+5. 사용자 인증 정보 › 사용자 인증 정보 만들기 › OAuth 클라이언트 ID: **웹 애플리케이션** · 승인된 리디렉션 URI `https://developers.google.com/oauthplayground` → **클라이언트 ID** · **클라이언트 보안 비밀번호**를 적어 둬요
+
+### 7-2. refresh token 받기 (기능마다 하나)
+유튜브 권한은 다른 권한과 한 번에 받을 수 없어요. 쓰는 기능마다 따로 한 번씩 받아요.
+1. [OAuth Playground](https://developers.google.com/oauthplayground) › 오른쪽 위 ⚙ › **Use your own OAuth credentials** 체크 → 7-1의 클라이언트 ID · 보안 비밀번호
+2. 왼쪽 Step 1 아래 입력칸에 권한 주소를 넣고 **Authorize APIs** → 팀 구글 계정으로 허용
+   - 콘티 재생목록: `https://www.googleapis.com/auth/youtube` — 팀 계정에 유튜브 채널이 있어야 해요(없으면 먼저 만들기). 허용할 때 그 채널을 골라요
+   - 악보 사본: `https://www.googleapis.com/auth/drive.file` — 이 앱이 만든 폴더 · 파일만 보는 권한이에요
+3. Step 2 › **Exchange authorization code for tokens** → 나온 **Refresh token**을 적어 둬요. 비밀번호처럼 다뤄 주세요
+
+### 7-3. 콘티 재생목록 켜기 — Vercel
+1. Vercel 환경 변수(4번)에 `GOOGLE_CLIENT_ID` · `GOOGLE_CLIENT_SECRET` · `GOOGLE_YOUTUBE_REFRESH_TOKEN`(7-2의 유튜브 토큰) → **Redeploy**
+2. 확인: 콘티를 올리면 '유튜브 재생목록을 만들었어요'가 떠요. 못 만들었으면 콘티의 카톡 복사 창에서 '재생목록 만들기'로 다시 만들 수 있어요
+- 유튜브 무료 할당량(하루 10,000)이면 콘티 몇 개는 충분해요
+
+### 7-4. 악보 사본 켜기 — GitHub Actions
+1. GitHub › Settings › Secrets and variables › Actions
+   - Secrets: 6번의 `SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY` + `GOOGLE_CLIENT_ID` · `GOOGLE_CLIENT_SECRET` · `GOOGLE_DRIVE_REFRESH_TOKEN`(7-2의 드라이브 토큰)
+   - Variables(선택): `DRIVE_ROOT_NAME` — 드라이브 맨 위 폴더 이름 (기본 '찬양팀 악보')
+2. Actions › **악보 사본 (드라이브)** › Run workflow — 먼저 '시험만'을 켜고 한 번(드라이브는 그대로 두고 할 일만 보여 줘요) → 끄고 한 번 더. 그다음부터는 매주 백업 뒤에 저절로 돌아요
+3. 폴더는 첫 실행 때 팀 계정 드라이브에 생겨요. **암호화하지 않은 사본**이라 리더십에게만 공유해 주세요
+- 무료 드라이브는 15GB(지메일과 같이 써요) — 처음 올리기 전에 악보 전체 크기를 한 번 봐 두세요
 
 ## 확인해 볼 것
 0. (선택 · 개발자) 설치가 제대로 됐는지 한 번에: `SB_URL=… SB_ANON=… SB_SERVICE=… python3 dev/install/check-install.py` — 테스트 계정 4명 · 곡 4개 · 콘티를 넣고 로그인 · 권한 · 함수 · 악보 저장소를 확인해요(`pip install requests pillow`). 운영 중인 프로젝트에는 돌리지 마세요

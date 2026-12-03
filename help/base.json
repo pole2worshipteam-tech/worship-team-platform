@@ -89,7 +89,7 @@
    "where": "admin.html#backup",
    "title": "백업 · 복원",
    "when": "자동 백업이 잘 되는지 확인할 때",
-   "body": "최근 백업 날짜 · 크기 · 악보 파일 수와 '결과 확인 표'(마지막 백업 때 개수와 지금 개수)가 보여요. 백업은 GitHub Actions가 매주 만들어요 — 처음 설정은 DEPLOY.md 6 · RESTORE-GUIDE.md.",
+   "body": "최근 백업 날짜 · 크기 · 악보 파일 수와 '결과 확인 표'(마지막 백업 때 개수와 지금 개수)가 보여요. 백업은 GitHub Actions가 매주 만들어요 — 처음 설정은 DEPLOY.md 6 · RESTORE-GUIDE.md. 악보를 구글 드라이브에도 두려면 DEPLOY.md 7(악보 사본).",
    "keys": [
     "백업",
     "복원",
