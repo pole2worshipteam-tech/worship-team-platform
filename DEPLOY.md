@@ -42,6 +42,7 @@
 - GitHub › Settings › Secrets and variables › Actions에 `SUPABASE_DB_URL` · `SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY` · `BACKUP_PASSPHRASE`를 넣으면 매주 암호화한 백업을 만들어요(`.github/workflows/backup.yml`). 되살리기는 `RESTORE-GUIDE.md`
 
 ## 확인해 볼 것
+0. (선택 · 개발자) 설치가 제대로 됐는지 한 번에: `SB_URL=… SB_ANON=… SB_SERVICE=… python3 dev/install/check-install.py` — 테스트 계정 4명 · 곡 4개 · 콘티를 넣고 로그인 · 권한 · 함수 · 악보 저장소를 확인해요(`pip install requests pillow`). 운영 중인 프로젝트에는 돌리지 마세요
 1. 관리 화면 › 설정 — 팀 이름 · 정기 예배 · 포지션 · 직책 · 예배 순서 · 서약서를 우리 팀에 맞게
 2. 설정 › 데이터 › 리더십 테스트 데이터 — 가짜 팀원으로 둘러보고, 실제로 쓰기 전에 지우기
 3. 팀원 계정을 하나 만들어 휴대폰에서 로그인 · 알림 받기

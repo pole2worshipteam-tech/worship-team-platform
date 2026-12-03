@@ -1,5 +1,8 @@
 # 업데이트 기록
 
+## 4.4.4 (2026-12-03)
+- `dev/install/check-install.py` — 새로 설치한 Supabase를 한 번에 확인(테스트 계정 · 곡 · 콘티 · 권한 · 악보 저장소)
+
 ## 4.4.3.1 (2026-12-03)
 - `supabase/install.sql`이 Supabase SQL Editor에서 `\restrict` 줄 오류로 멈추던 것 고침
 
