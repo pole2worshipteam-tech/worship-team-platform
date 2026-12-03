@@ -36,7 +36,7 @@ jobs:
           cp api/demo.js _site/api/
           cp supabase/install.sql _site/supabase/
           cp dev/install/shim.sql _site/dev/install/
-          grep -q "DEMO: false" _site/assets/config.js && { echo "::error::assets/config.js에 DEMO: false가 있어서 데모가 안 열려요"; exit 1; } || true
+          if grep -qE '^[[:space:]]*DEMO:[[:space:]]*false' _site/assets/config.js; then echo "::error::assets/config.js에 DEMO: false가 있어서 데모가 안 열려요"; exit 1; fi   # 주석 줄(// DEMO: false)은 괜찮아요
           mv _site/index.html _site/start.html
           printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=builder/"><title>앱 빌더</title><a href="builder/">앱 빌더로 가기</a>\n' > _site/index.html
           touch _site/.nojekyll
