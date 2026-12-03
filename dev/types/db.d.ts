@@ -1,5 +1,5 @@
 // 자동으로 만든 파일 — 고치지 말고 dev/types/gen-db-types.mjs를 다시 돌려요 (migration을 바꿀 때마다)
-// 표 93개 · 바깥 키 153개 · 뷰 3개 · 함수 146개
+// 표 93개 · 바깥 키 153개 · 뷰 3개 · 함수 149개
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -3722,6 +3722,7 @@ export type Database = {
       }
     }
     Functions: {
+      _settings_put: { Args: { p_tbl: string; p_pk: string[]; p_rows: Json; p_missing: string }; Returns: number }
       add_medley_original: { Args: { p_medley: number; p_key: string; p_name: string; p_path: string; p_pages: number; p_size: number; p_thumb: string }; Returns: number }
       add_original_sheet: { Args: { p_song: number; p_key: string; p_name: string; p_path: string; p_pages: number; p_size: number; p_thumb: string }; Returns: number }
       add_song: { Args: { p_title: string }; Returns: number }
@@ -3774,6 +3775,7 @@ export type Database = {
       has_entrance: { Args: { p_service: string }; Returns: boolean }
       has_part: { Args: { p_part: string }; Returns: boolean }
       history_bundle: { Args: Record<PropertyKey, never>; Returns: any }
+      import_settings: { Args: { p: Json }; Returns: any }
       ink_put: { Args: { p_service: string; p_target: string; p_ver: string; p_ops: Json }; Returns: any }
       is_active_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -3854,6 +3856,7 @@ export type Database = {
       set_medley_refs: { Args: { p_id: number; p_refs: Json }; Returns: any }
       set_occasion: { Args: { p_service: string; p_code: string; p_on: boolean }; Returns: string[] }
       set_video_playlist: { Args: { p_playlist: string }; Returns: undefined }
+      settings_fresh: { Args: Record<PropertyKey, never>; Returns: boolean }
       share_live_payload: { Args: { l: unknown }; Returns: any }
       sheet_fork: { Args: { p_service: string; p_ord: number; p_name: string }; Returns: any }
       sheet_in_service: { Args: { p_service: string; p_sheet: number }; Returns: boolean }

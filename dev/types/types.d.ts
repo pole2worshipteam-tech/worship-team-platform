@@ -150,7 +150,8 @@ declare global {
   var APP_CONFIG: any;
   // 4.5.1 데모 모드 (assets/demo/boot.js · client.js) — 빌더(부모 창)가 주는 설정 · DB, 시험이 보는 오류 목록
   interface Window { __DEMO_CONFIG?: any; __DEMO_DB?: any }
-  var DEMO: any; var DEMO_BOOT: { reset: boolean; as: string | null } | undefined; var __DEMO: any; var __DEMO_ERRORS: { what: string; message: string; code: string; demo: boolean }[] | undefined
+  var DEMO: any; var DEMO_BOOT: { reset: boolean; as: string | null; seed: string | null } | undefined;
+  var SETTINGS_FILE: { FORMAT: string; VERSION: number; TABLES: any[]; build(sb: any, meta?: any): Promise<any>; summary(obj: any): [string, number][]; check(obj: any): any; read(file: File): Promise<any>; download(obj: any, name?: string): void; save(blob: Blob, name: string): void };   // 4.5.1.3 var __DEMO: any; var __DEMO_ERRORS: { what: string; message: string; code: string; demo: boolean }[] | undefined
   var __demoRealFetch: typeof fetch | undefined; var __DEMO_FILES: Map<string, Blob> | undefined; var DEMO_PGLITE_URL: string | undefined; var DEMO_ROOT: string | undefined
 
   // ------------------------------------------------------------ DOM은 처음 단계에서 느슨하게 (입력칸 값 · 눌린 곳)

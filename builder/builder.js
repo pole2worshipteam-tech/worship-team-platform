@@ -109,6 +109,12 @@
         <h2 id="hNext">4. 다음 — 설정 화면에서 마무리</h2>
         <p class="small muted x-m0">예배 요일 · 시간 · 포지션 · 직책 · 제품 안 스위치는 오른쪽 실제 설정 화면에서 바꿔요. 바꾼 것은 위 목록에도 바로 보여요.</p>
         <div class="x-row x-wrap" style="gap:8px"><button type="button" class="btn btn-sm btn-ghost" data-go="settings/team">팀 설정 열기</button><button type="button" class="btn btn-sm btn-ghost" data-go="settings/member">포지션 · 직책 열기</button></div>
+      </section>
+      <section class="card bordered x-col x-g12" aria-labelledby="hOut">
+        <h2 id="hOut">5. 결과 받기</h2>
+        <p class="small muted x-m0">설치할 때 쓰는 파일 두 개예요. <b>config.js</b> = 제품 · 이름 · 색(사이트 파일 assets/config.js 자리), <b>설정 파일</b> = 미리보기에서 고친 설정(새 사이트에 첫 관리자로 로그인한 뒤 설정 › 데이터 › 설정 파일 › 가져오기).</p>
+        <div class="x-row x-wrap" style="gap:8px"><button type="button" class="btn btn-sm btn-primary" id="outCfg">config.js 받기</button><button type="button" class="btn btn-sm btn-primary" id="outSet">설정 파일 받기</button></div>
+        <p class="bd-note">테스트 데이터(팀원 · 일정 · 기록)는 설정 파일에 들어가지 않아요. Supabase 주소 · 키는 설치할 때 config.js에 채워요(4.5.3).</p>
       </section>`;
     bind();
   }
@@ -133,9 +139,41 @@
       S.color = v.toUpperCase(); if (from !== "pick") $("#fColorPick").value = v; if (from !== "text") $("#fColor").value = S.color;
       save(); window.__DEMO_CONFIG = demoConfig(); reloadSoon(600);
     };
+    $("#outCfg").onclick = () => { window.SETTINGS_FILE.save(new Blob([configJs()], { type: "text/javascript" }), "config.js"); toast("config.js를 받았어요"); };
+    $("#outSet").onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { window.SETTINGS_FILE.download(await window.SETTINGS_FILE.build(demo.service, { from: "builder", products: S.products.slice() }), "team-settings.json"); toast("설정 파일을 받았어요"); }
+      catch (err) { toast(err.message || "만들지 못했어요"); } finally { b.disabled = false; }
+    };
     $("#fColorPick").oninput = (e) => setColor(e.target.value, "pick");
     $("#fColor").oninput = (e) => setColor(e.target.value.trim(), "text");
   }
+  // 4.5.1.3 config.js (공개판 config.example.js와 같은 칸 · 같은 설명)
+  function configJs() {
+    const J = (v) => JSON.stringify(v);
+    const team = S.teamName.trim() || "○○교회 찬양팀", name = S.name.trim() || "○○ 찬양팀", short = S.short.trim() || "○○";
+    return `// 설치 설정 — 앱 빌더에서 만들었어요 (${new Date().toLocaleDateString("sv-SE")})
+// Supabase → Project Settings → API 에서 복사해 넣으세요. 이 두 값은 웹페이지에 공개되어도 괜찮은 값입니다. (service_role 키는 절대 여기에 넣지 마세요)
+window.APP_CONFIG = {
+  SUPABASE_URL: "https://xxxx.supabase.co",
+  SUPABASE_ANON_KEY: "공개 anon 키",
+  TEAM_NAME: ${J(team)},          // 긴 이름 — 안내 문구에 들어가요
+  BRAND: {
+    name: ${J(name)},                 // 앱 이름 — 창 제목 · 알림 · 배치표 이미지
+    short: ${J(short)},                       // 짧은 이름 — 파일 이름 · 로고 대신 글자
+    color: ${J(S.color || "#18181B")},                  // 브랜드 색
+    logo: null,                        // 밝은 바탕용 로고 경로 (예: "assets/logo.png"). 없으면 짧은 이름 글자로
+    logoWhite: null,                   // 어두운 바탕용 흰 로고 경로
+    storagePrefix: "wt",               // 브라우저 저장 키 앞부분 — 설치 뒤에는 바꾸지 마세요
+  },
+  CONTACT_EMAIL: null,                 // 개인정보처리방침 문의 메일 (없으면 '찬양팀 리더십'만)
+  // 켤 제품 — 서버 알림 · 예약 알림도 같이 맞추려면 Vercel 환경 변수 PRODUCTS=${S.products.join(",")}
+  PRODUCTS: ${J(S.products)},
+  DEMO: false,                         // 팀원이 쓰는 사이트는 데모 모드(?demo=1)를 막아요
+};
+`;
+  }
+  window.__BUILDER.configJs = configJs;
   function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 
   // ---------------------------------------------------------------- 오른쪽 미리보기

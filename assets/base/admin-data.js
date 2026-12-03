@@ -287,6 +287,43 @@
       },
     }));
     }, });
+  // ---------------------------------------------------------------- 4.5.1.3 설정 파일 (assets/settings-file.js · migration_063)
+  //  내보내기: 지금 설정을 파일로 · 가져오기: 새 설치(멤버 1명 · 지원서 0건)에서만 import_settings 한 번
+  const freshNow = async () => { try { const r = await sb.rpc("settings_fresh"); return r.error ? null : r.data === true; } catch { return null; } };
+  AD.card("fileCard", { cat: "data", at: 15, name: "설정 파일",
+    prep: async (c) => { c.fresh = await freshNow(); },
+    html: (c) => `
+      <section class="card bordered x-col x-g12" id="fileCard">
+        <h2 class="x-h">설정 파일</h2>
+        <p class="small muted x-m0">팀 설정 · 포지션 · 직책 · 정기 활동 · 특별순서 · 예배 순서 · 알림 설정 · 안내 문구 · 서약서 · 공고를 파일 하나로 주고받아요. 사람 · 기록 · 곡 · 악보는 들어가지 않아요.</p>
+        <div class="x-row x-wrap x-g8"><button type="button" class="btn btn-ghost btn-sm" id="sfExport">내보내기</button><button type="button" class="btn btn-primary btn-sm" id="sfImport" ${c.fresh ? "" : "disabled"}>가져오기</button><input type="file" id="sfFile" accept=".json,application/json" hidden></div>
+        <p class="small muted x-m0">${c.fresh === null ? "가져오기는 migration_063을 실행하면 쓸 수 있어요." : c.fresh ? "앱 빌더에서 받은 설정 파일을 가져오면 이 사이트 설정이 파일 내용으로 바뀌어요." : "가져오기는 새로 설치한 사이트(멤버 1명 · 지원서 0건)에서만 돼요. 쓰고 있는 사이트의 설정은 각 설정 화면에서 바꿔요."}</p>
+      </section>`,
+    bind: (c) => {
+      $("#sfExport").onclick = async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        try { SETTINGS_FILE.download(await SETTINGS_FILE.build(sb, { from: "site", products: PRODUCTS.active() }), `settings-${todayISO()}.json`); toast("설정 파일을 받았어요"); }
+        catch (err) { toast(err.message || "내보내지 못했어요", 4000); } finally { b.disabled = false; }
+      };
+      $("#sfImport").onclick = () => $("#sfFile").click();
+      $("#sfFile").onchange = async (e) => {
+        const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+        let obj; try { obj = await SETTINGS_FILE.read(f); } catch (err) { return toast(err.message, 4000); }
+        const rows = SETTINGS_FILE.summary(obj).map(([n, k]) => `<li>${esc(n)} ${k}</li>`).join("");
+        modal({ title: "설정 가져오기", confirmLabel: "가져오기", danger: true,
+          body: `<p class="x-m0">이 사이트의 설정이 파일 내용으로 바뀌어요. 되돌릴 수 없어요.</p><ul class="x-ul x-13">${rows}</ul>
+            <p class="small muted x-m0">파일에 없는 포지션은 숨기고, 공고 · 서약서는 파일 것으로 새로 넣어요. 제품 · 이름 · 색은 config.js에서 정해요.</p>`,
+          onConfirm: async (close) => {
+            const { error } = await sb.rpc("import_settings", { p: obj });
+            if (error) return toast("가져오지 못했어요: " + error.message, 5000);
+            close(); toast("설정을 가져왔어요 — 화면을 새로 불러와요", 3000); setTimeout(() => location.reload(), 1200);
+          } });
+      };
+    }, });
+  // 새 설치면 대시보드 할 일에 한 줄
+  AD.dash({ at: 1, load: async (d) => { d.fresh = await freshNow(); },
+    todo: (d, item) => (d.fresh ? { todos: [item("", "설정 파일 가져오기", "새 설치", "#settings/data")] } : {}) });
+
   AD.card("resetCard", { cat: "data", at: 30, name: "초기화",
     html: (c) => { const owner = ownerOf(); return `
       <section class="card bordered danger-zone" id="resetCard">

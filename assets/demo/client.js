@@ -389,7 +389,7 @@
                       values ($1, $2, 'leader@demo.team', 'leader', 'active', 'admin', true, false, true, current_date - 400, 'm')`, [u, opts.leaderName || "리더(T)"]);
       return { id: u };
     }, "service");
-    const r = await run.bulk(() => mod.seed(svc, lead));
+    const r = opts.seed === "lead" ? { members: 1 } : await run.bulk(() => mod.seed(svc, lead));   // 4.5.1.3 seed=0: 첫 관리자만(새 설치처럼)
     await run.inRole((tx) => tx.query("insert into auth.demo_meta values ('seeded', now()::text) on conflict (k) do update set v = excluded.v"), "service", true);
     return r;
   }
@@ -447,7 +447,7 @@
     let shared = null;
     const parent = /** @type {any} */ (G.parent);
     try { if (parent !== G && parent.__DEMO_DB) shared = parent.__DEMO_DB; } catch {}
-    const demo = createDemo({ fresh: boot.reset, as: boot.as, shared });
+    const demo = createDemo({ fresh: boot.reset, as: boot.as, shared, seed: boot.seed === "0" ? "lead" : undefined });
     G.__DEMO = demo;
     const fake = { createClient: () => demo.client };
     Object.defineProperty(G, "supabase", { configurable: true, get: () => fake, set() {} });

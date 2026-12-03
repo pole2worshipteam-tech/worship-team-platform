@@ -42,6 +42,7 @@
     "../../assets/products/worship/backup.js",
     "../../assets/products/worship/share.js",
     "../../assets/demo/boot.js",
-    "../../assets/demo/client.js"
+    "../../assets/demo/client.js",
+    "../../assets/settings-file.js"
   ]
 }
