@@ -2854,7 +2854,7 @@
     bindActs();
     }, });
   // 배치 추천 기준 — 4.2.8 섬김을 쓸 때만
-  AD.card("recCard", { cat: "ops", at: 40, name: "배치 추천 기준", on: () => PRODUCTS.on("ops.serve"),
+  AD.card("recCard", { adv: true, cat: "ops", at: 40, name: "배치 추천 기준", on: () => PRODUCTS.on("ops.serve"),
     prep: (c) => {
       c.order = (c.set.rec_order || ["skill", "balance", "consecutive", "gender"]).slice();
       c.orderHTML = () => c.order.map((k, i) => `<div class="ordrow"><span class="n">${i + 1}</span><span><b>${REC_LABEL[k][0]}</b><br><span class="small muted">${REC_LABEL[k][1]}</span></span>

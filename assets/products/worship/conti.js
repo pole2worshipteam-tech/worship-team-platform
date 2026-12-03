@@ -3562,7 +3562,7 @@
             <div class="ca-acts2">${pub ? `<button type="button" class="btn btn-ghost btn-sm" data-ca="view">악보</button>` : ""}<button type="button" class="btn ${s.published || s.setlist ? "btn-primary" : "btn-ghost"} btn-sm" data-ca="edit">${s.setlist ? "수정" : "쓰기"}</button>${LEAD && !s.ministry_id ? `<button type="button" class="btn btn-ghost btn-sm" data-ca="lead">인도자</button>` : ""}<button type="button" class="ca-more" data-ca="more" aria-label="${esc(svcShort(s, rows))} 더보기" title="더보기"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div></div>`; }).join("")
           || `<p class="muted small ca-empty">앞으로 8주 안에 배치된 예배가 없어요.</p>`}</div></section>
       <section class="panel" id="caSet"><h2>기본값 <small>예배마다 '마감 · 목표'로 따로 바꿀 수 있어요</small></h2>
-        <div class="row"><span class="small">${esc(defaultsText(C))}</span><a class="btn btn-ghost btn-sm" href="#settings/worship">설정에서 바꾸기</a></div></section>`;
+        <div class="row"><span class="small">${esc(defaultsText(C))}</span><a class="btn btn-ghost btn-sm" href="#settings/worship+">설정에서 바꾸기</a></div></section>`;
     function blankRow(s) {   // 4.2.9 아직 예배가 없는 정기 예배일
       return `<div class="ca-row" data-sid="${s.id}"><div class="ca-main"><div class="ca-t"><b>${esc(md(s.date))} ${esc(window.WK?.name || "주일")}</b><span class="chip chip-gray">인도자 전</span></div>
             <small>인도 — · 인도자를 정하면 콘티를 쓸 수 있어요</small></div>

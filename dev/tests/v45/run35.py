@@ -67,7 +67,7 @@ async def main():
         got = await menus(pg)
         check(got == areas_expected(PRODS), f"처음(통합 운영) 미리보기 메뉴 {got if got != areas_expected(PRODS) else ''}")
         fe = await pg.evaluate("(async () => (await window.__BUILDER.demo.service.from('team_settings').select('features').single()).data.features)()")
-        check(fe == {"people.gift": False, "people.nurture": False}, f"처음 열면 통합 운영 스위치 처음 값이 들어감 {fe}")
+        check(fe == {"people.gift": False, "people.nurture": False, "settings.simple": True}, f"처음 열면 통합 운영 스위치 처음 값이 들어감 · 고급 접힘은 남음(4.5.4) {fe}")
         e = await errs(pg); check(not e and not perr, f"오류 없음 {e[:3]} {perr[:3]}"); perr.clear()
 
         print("2) 프리셋")
@@ -78,8 +78,8 @@ async def main():
             cfg = await F(pg, "w.APP_CONFIG.PRODUCTS")
             check(cfg == P, f"프리셋 {key}: 미리보기 APP_CONFIG.PRODUCTS {cfg}")
             fe = await pg.evaluate("(async () => (await window.__BUILDER.demo.service.from('team_settings').select('features').single()).data.features)()")
-            core = {k: v for k, v in fe.items() if not k.startswith("ops.serve")}
-            check(core == featx, f"프리셋 {key}: 제품 안 스위치 처음 값 {fe}")
+            core = {k: v for k, v in fe.items() if not k.startswith("ops.serve") and k != "settings.simple"}
+            check(core == featx and fe.get("settings.simple") is True, f"프리셋 {key}: 제품 안 스위치 처음 값 {fe}")
             lst = await pg.evaluate("[...document.querySelectorAll('.bd-feat li')].map((x) => x.dataset.feat + ':' + x.querySelector('.st').textContent)")
             check(all((k + ":끔") in lst for k in featx), f"프리셋 {key}: 왼쪽 목록에 끈 기능 {lst}")
             await pg.screenshot(path=f"{OUT}/preset-{key}.png")
@@ -134,7 +134,7 @@ async def main():
         pg.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await pg.click("#resetBtn"); await pg.wait_for_timeout(1500); await frame_ready(pg, "admin.html", 120000)
         f3 = await pg.evaluate("(async () => (await window.__BUILDER.demo.service.from('team_settings').select('features').single()).data.features)()")
-        check(f3 == {"people.gift": False, "people.nurture": False}, f"처음 데이터로 → 고른 프리셋(통합)의 스위치 처음 값 {f3}")
+        check(f3 == {"people.gift": False, "people.nurture": False, "settings.simple": True}, f"처음 데이터로 → 고른 프리셋(통합)의 스위치 처음 값 {f3}")
         r = await pg.evaluate("[window.__BUILDER.S.name, window.__BUILDER.S.preset]")
         check(r == ["새벽이슬 찬양팀", "all"], f"처음 데이터로 해도 고른 이름 · 프리셋은 그대로 {r}")
 

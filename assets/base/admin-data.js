@@ -236,7 +236,7 @@
           <a class="btn btn-ghost btn-sm" href="#backup">백업 · 복원</a><a class="btn btn-ghost btn-sm" href="#backup-guide">사고 대응 · 이관 안내서</a></div>
       </section>
 `; }, });
-  AD.card("demoCard", { cat: "data", at: 20, name: "테스트 데이터",
+  AD.card("demoCard", { adv: true, cat: "data", at: 20, name: "테스트 데이터",
     prep: async (c) => { c.st = { members: 0, applications: 0, password: "" }; try { c.st = await api("/api/demo", { action: "status" }); } catch (e) { toast(e.message); } },
     html: (c) => { const st = c.st, has = st.members + st.applications > 0; return `
       <section class="card bordered x-col x-g14" id="demoCard">
@@ -290,7 +290,7 @@
   // ---------------------------------------------------------------- 4.5.1.3 설정 파일 (assets/settings-file.js · migration_063)
   //  내보내기: 지금 설정을 파일로 · 가져오기: 새 설치(멤버 1명 · 지원서 0건)에서만 import_settings 한 번
   const freshNow = async () => { try { const r = await sb.rpc("settings_fresh"); return r.error ? null : r.data === true; } catch { return null; } };
-  AD.card("fileCard", { cat: "data", at: 15, name: "설정 파일",
+  AD.card("fileCard", { adv: true, cat: "data", at: 15, name: "설정 파일",
     prep: async (c) => { c.fresh = await freshNow(); },
     html: (c) => `
       <section class="card bordered x-col x-g12" id="fileCard">
@@ -322,9 +322,9 @@
     }, });
   // 새 설치면 대시보드 할 일에 한 줄
   AD.dash({ at: 1, load: async (d) => { d.fresh = await freshNow(); },
-    todo: (d, item) => (d.fresh ? { todos: [item("", "설정 파일 가져오기", "새 설치", "#settings/data")] } : {}) });
+    todo: (d, item) => (d.fresh ? { todos: [item("", "설정 파일 가져오기", "새 설치", "#settings/data+")] } : {}) });
 
-  AD.card("resetCard", { cat: "data", at: 30, name: "초기화",
+  AD.card("resetCard", { adv: true, cat: "data", at: 30, name: "초기화",
     html: (c) => { const owner = ownerOf(); return `
       <section class="card bordered danger-zone" id="resetCard">
         <h2 class="x-h">초기화</h2>

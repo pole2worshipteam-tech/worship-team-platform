@@ -108,7 +108,7 @@ async def main():
 
         print("3) 제품 15조합 (?products=)")
         feat = await pg.evaluate("(async () => (await sb.from('team_settings').select('features').single()).data.features)()")
-        check(feat == {}, f"제품 안 스위치는 처음 값 그대로(features {feat})")
+        check(feat == {"settings.simple": True}, f"제품 안 스위치는 처음 값 그대로 + 새 설치 고급 접힘(4.5.4) (features {feat})")
         for r_ in range(1, 5):
             for P in itertools.combinations(PRODS, r_):
                 P = list(P); f = flags(P); lab = "+".join(P)

@@ -45,7 +45,7 @@ async def main():
         path = await (await dl.value).path(); F = json.load(open(path, encoding="utf-8")); json.dump(F, open(f"{OUT}/team-settings.json", "w"), ensure_ascii=False, indent=1)
         T = F["tables"]
         check(F["format"] == "worship-team-settings" and F["version"] == 1 and F["from"] == "builder" and F["products"] == ["worship", "comm"], f"설정 파일 머리 {F['format']} {F['version']} {F.get('products')}")
-        check(T["team_settings"]["features"] == {"worship.backup": False, "worship.video": False}, f"스위치 = 찬양 운영 처음 값(자동 섬김 끔은 빠짐) {T['team_settings']['features']}")
+        check(T["team_settings"]["features"] == {"worship.backup": False, "worship.video": False, "settings.simple": True}, f"스위치 = 찬양 운영 처음 값 + 고급 접힘(4.5.4) · 자동 섬김 끔은 빠짐 {T['team_settings']['features']}")
         check(any(x["code"] == "p_violin" for x in T["positions"]) and any(x["code"] == "t_snd" for x in T["role_titles"]), "미리보기에서 더한 포지션 · 직책이 들어감")
         check(all(k not in F["tables"] for k in ["members", "applications", "songs", "services"]) and not any("(T)" in json.dumps(v, ensure_ascii=False) for v in T.values()), "사람 · 기록 · 테스트 데이터((T))는 없음")
         check(len(T["pledge_versions"]) == 1 and "id" not in T["pledge_versions"][0], "서약서 = 쓰는 판 하나(번호 없이)")
@@ -63,7 +63,7 @@ async def main():
         check(r == [1, True], f"seed=0 → 멤버 1명 · 새 설치 {r}")
         todo = await pg.evaluate("document.body.innerText.includes('설정 파일 가져오기')")
         check(todo, "대시보드 할 일에 '설정 파일 가져오기'")
-        await pg.goto(f"{U}/admin.html#settings/data"); await pg.wait_for_function(READY, timeout=120000); await pg.wait_for_timeout(2000)   # 주소에서 reset을 빼야 새로 불러와도 그대로
+        await pg.goto(f"{U}/admin.html#settings/data+"); await pg.wait_for_function(READY, timeout=120000); await pg.wait_for_timeout(2000)   # 주소에서 reset을 빼야 새로 불러와도 그대로
         r = await pg.evaluate("[!!document.getElementById('fileCard'), document.getElementById('sfImport')?.disabled]")
         check(r == [True, False], f"설정 › 데이터 › 설정 파일 카드 · 가져오기 켜짐 {r}")
         m = await sizes(pg, "#sfExport, #sfImport")
@@ -79,7 +79,7 @@ async def main():
         r = await pg.evaluate("""(async () => { const ts = (await sb.from('team_settings').select('features').single()).data;
           const pos = (await sb.from('positions').select('code, active')).data; const rt = (await sb.from('role_titles').select('code')).data.map((x) => x.code);
           return [ts.features, pos.some((p) => p.code === 'p_violin' && p.active), rt.includes('t_snd'), location.hash]; })()""")
-        check(r[0] == {"worship.backup": False, "worship.video": False} and r[1] and r[2], f"가져온 뒤: 스위치 · 포지션 · 직책 {r}")
+        check(r[0] == {"worship.backup": False, "worship.video": False, "settings.simple": True} and r[1] and r[2], f"가져온 뒤: 스위치 · 포지션 · 직책 {r}")
         e = await pg.evaluate("(window.__DEMO_ERRORS || []).map((x) => x.what + ' ' + x.message)")
         check(not perr and not e, f"오류 없음 {perr[:3]} {e[:3]}"); perr.clear()
         await pg.screenshot(path=f"{OUT}/after-import.png")
@@ -88,7 +88,7 @@ async def main():
         print("3) 쓰고 있는 사이트(테스트 데이터 있음)")
         ctx, _ = await open_ctx(b, 1280, 900); ctx.set_default_timeout(60000)
         pg = await ctx.new_page(); pg.on("pageerror", lambda e: perr.append(str(e)[:200]))
-        await pg.goto(f"{U}/admin.html?demo=1#settings/data"); await pg.wait_for_function(READY, timeout=120000); await pg.wait_for_timeout(2500)
+        await pg.goto(f"{U}/admin.html?demo=1#settings/data+"); await pg.wait_for_function(READY, timeout=120000); await pg.wait_for_timeout(2500)
         r = await pg.evaluate("[document.getElementById('sfImport')?.disabled, document.getElementById('fileCard')?.innerText.includes('새로 설치한 사이트')]")
         check(r == [True, True], f"가져오기 꺼짐 · 안내 {r}")
         async with pg.expect_download() as dl: await pg.click("#sfExport")

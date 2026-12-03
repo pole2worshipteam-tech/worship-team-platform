@@ -44,6 +44,7 @@
     return feat;
   }
   async function writeFeatures(f) {
+    if ("settings.simple" in feat && !("settings.simple" in f)) f = { ...f, "settings.simple": feat["settings.simple"] };   // 4.5.4 프리셋이 스위치를 바꿔 써도 '고급 접힘' 처음 값은 남김
     const { error } = await demo.service.from("team_settings").update({ features: f }).eq("id", 1);
     if (error) console.error("[빌더] 스위치 저장", error);
     feat = f;

@@ -182,6 +182,12 @@ declare global {
     saveRpc(name: string, args: Record<string, any>): Promise<{ conflict?: { field: string; label: string; now: any }[]; [k: string]: any }>;
     /** 4.3.3.3 지원자의 수습 주 수 (사람 제품이 등록) */
     traineeWeeksOf?: (a: Row<"applications">) => number;
+    /** 4.5.4 기본 · 고급: 이 분류(또는 "posting")의 고급을 펼칠지 — 기기 기억 > features["settings.simple"] */
+    advOpen(key: string): boolean;
+    advSet(key: string, open: boolean): void;
+    /** 접기 줄 HTML (n = 접힌 개수, what = 한 줄 설명) */
+    advRow(key: string, n: number, what?: string): string;
+    advBind(root: ParentNode, key: string, again: () => void): void;
     [k: string]: any;
   }
   interface MEBox { [k: string]: any }

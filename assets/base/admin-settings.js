@@ -116,7 +116,7 @@
   //  4.2.7.1: 콘티 기본값 · 인원 전망 기준 · 알림 설정 · 재생목록도 여기로 (원래 자리 탭 · 단추는 누르면 여기로 와요)
   //  4.3.1 분류 · 카드는 등록해요. 바탕 분류(팀 · 멤버 · 알림 · 안내 문구 · 데이터)와 바탕 카드는 바탕에서, 제품 분류 · 카드는 제품 코드가
   //   AD.setCat({ key, name, at: 목록 순서, product: 꺼지면 분류째 숨김, href: 누르면 다른 화면, desc: 목록 설명(없으면 카드 이름들), extra: async () => 목록 줄 오른쪽 표시 })
-  //   AD.card(id, { cat, at: 분류 안 순서, name: 목록 설명에 쓰는 이름, on: () => 보일지, prep: async (c) => 그리기 전에 읽기, html: (c) => 카드, bind: (c) => 단추 잇기 })
+  //   AD.card(id, { cat, at: 분류 안 순서, adv: 고급이면 true(4.5.4), name: 목록 설명에 쓰는 이름, on: () => 보일지, prep: async (c) => 그리기 전에 읽기, html: (c) => 카드, bind: (c) => 단추 잇기 })
   //     c = { set: S.settings, after: 이 분류를 다시 그리기, …prep이 넣은 값 }
   const CATS = [], CARDS = [];
   const setCat = (c) => { CATS.push({ at: 50, ...c }); };
@@ -125,6 +125,17 @@
   const SET_CATS = () => CATS.slice().sort(byAt).filter((c) => PRODUCTS.on(c.product))
     .map((c) => ({ ...c, cards: CARDS.filter((k) => k.cat === c.key).sort(byAt) }));
   const setCardOn = (k) => !k.on || k.on();
+  // 4.5.4 기본 · 고급 — 카드에 adv: true면 분류 아래 '고급 설정 N개'에 접혀요. 펼침은 기기마다 기억(localStorage wt-adv { 분류: true/false })
+  //  처음 값: team_settings.features["settings.simple"] = true(새 설치 · 빌더 — install.sql 처음 값)면 접힘, 없으면(이미 쓰는 사이트) 펼침
+  //  공고 화면(전형 · 신청서 탭)도 같은 기억을 씀 — 키 "posting"
+  const ADV_KEY = "wt-adv";
+  const advMem = () => { try { return JSON.parse(localStorage.getItem(ADV_KEY) || "{}") || {}; } catch { return {}; } };
+  const advOpen = (key) => { const m = advMem(); return key in m ? !!m[key] : !(S.settings?.features || {})["settings.simple"]; };
+  const advSet = (key, open) => { const m = advMem(); m[key] = !!open; try { localStorage.setItem(ADV_KEY, JSON.stringify(m)); } catch {} };
+  // 접기 줄: 단추(줄 안 단추 .btn.btn-sm) + 한 줄 설명. 누르면 onToggle(펼칠지)
+  const advRow = (key, n, what = "처음에는 몰라도 되는 설정이에요") => { const o = advOpen(key);
+    return `<div class="x-row x-wrap x-g8 set-adv" style="align-items:center" data-adv="${key}"><button type="button" class="btn btn-ghost btn-sm" aria-expanded="${o}">${o ? "고급 설정 접기" : `고급 설정 ${n}개`}</button><span class="small muted">${what}</span></div>`; };
+  const advBind = (root, key, again) => { const b = root.querySelector(`[data-adv="${key}"] button`); if (b) b.onclick = () => { advSet(key, !advOpen(key)); again(); }; };
   const SET_CHEV = `<svg class="set-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
   async function renderSettingsList(cats) {
     const row = (c) => {
@@ -137,16 +148,21 @@
     for (const c of cats) if (c.extra) try { const h = await c.extra(), el = $(`[data-setcat="${c.key}"] .set-cx`); if (el && h) el.innerHTML = h; } catch (e) { console.error(e); }
   }
   async function renderSettings(catKey) {
+    if (catKey && catKey.endsWith("+")) { catKey = catKey.slice(0, -1); advSet(catKey, true); }   // 4.5.4 '#settings/<분류>+' = 고급을 펼쳐서 열기(고급 카드로 가는 바로가기 · 주소는 그대로 둠 — 라우터 기록과 어긋나지 않게)
     const cats = SET_CATS(), cat = cats.find((c) => c.key === catKey && !c.href);
     if (!cat) return renderSettingsList(cats);
     $("#content").innerHTML = `<a href="#settings" class="back x-ss">‹ 설정</a><div class="page-head"><h1 class="page-title">${cat.name}</h1></div>${UI.skel(2, 3)}`;
-    const shown = cat.cards.filter(setCardOn);
+    const all = cat.cards.filter(setCardOn), adv = all.filter((k) => k.adv), open = advOpen(catKey);
+    const shown = all.filter((k) => !k.adv).concat(open ? adv : []);   // 4.5.4 기본 카드 다음에 고급 카드
     const c = { set: S.settings, after: () => renderSettings(catKey) };
     for (const k of shown) if (k.prep) await k.prep(c);
     $("#content").innerHTML = `<a href="#settings" class="back x-ss">‹ 설정</a>
       <div class="page-head"><h1 class="page-title">${cat.name}</h1></div>
-      ${shown.map((k) => k.html(c)).join("")}`;
+      ${shown.filter((k) => !k.adv).map((k) => k.html(c)).join("")}
+      ${adv.length ? advRow(catKey, adv.length) : ""}
+      ${open ? adv.map((k) => k.html(c)).join("") : ""}`;
     for (const k of shown) k.bind?.(c);
+    advBind($("#content"), catKey, c.after);
   }
 
   // ---------------------------------------------------------------- 제품 안 스위치 공통 틀 (4.2.13 ~ 4.2.16 · 4.3.1 이름 SW)
@@ -155,7 +171,7 @@
   const SW = {};
   function sw(key, o) {
     SW[key] = o;
-    card(o.id, { cat: o.cat, at: o.at, name: o.list || o.name, on: o.on, html: () => swHTML(key), bind: (c) => bindSw($(`[data-feat="${key}"]`), c.after) });
+    card(o.id, { cat: o.cat, at: o.at, adv: o.adv, name: o.list || o.name, on: o.on, html: () => swHTML(key), bind: (c) => bindSw($(`[data-feat="${key}"]`), c.after) });
   }
   function swHTML(key) {
     const c = SW[key], on = PRODUCTS.on(key), mig = "features" in (S.settings || {});
@@ -349,7 +365,7 @@ ${PRODUCTS.on("ops") ? `          <div class="field"><span>${ACT.n("practice")} 
       toast(`'${p.name}'${eul(p.name)} 숨겼어요 · 지난 기록은 그대로예요`); reload();
     }));
     }, });
-  card("listCard", { cat: "member", at: 20, name: "고르기 목록",
+  card("listCard", { cat: "member", at: 20, adv: true, name: "고르기 목록",
     html: (c) => { return `
       <section class="card bordered x-col x-g14" id="listCard">
         <h2 class="x-h">고르기 목록</h2>
@@ -367,6 +383,6 @@ ${PRODUCTS.on("ops") ? `          <div class="field"><span>${ACT.n("practice")} 
 
   //  swOf(분류, 순서, 키, 글, 확인 창 함수, 더 넣을 것) — 제품 파일이 스위치 글 표와 함께 AD.sw를 부르는 짧은 모양 (4.3.5.1 assets/admin.js에서)
   const swOf = (cat, at, key, o, impact, extra = {}) => sw(key, { cat, at, ...o, impact: (off) => impact(key, off), ...extra });
-  Object.assign(AD, { setCat, card, sw, swOf, headCount, eul });
+  Object.assign(AD, { setCat, card, sw, swOf, headCount, eul, advOpen, advSet, advRow, advBind });
   AD.page("settings", renderSettings, { arg: true });
 })();

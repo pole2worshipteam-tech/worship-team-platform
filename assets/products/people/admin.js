@@ -905,16 +905,20 @@
   function renderPosting(id) {
     const p = postingOf(id);
     if (!p) { $("#content").innerHTML = `<div class="empty">공고를 찾을 수 없어요. <a href="#postings">‹ 공고 목록</a></div>`; return; }
-    const tabs = [["basic", "기본"], ["stages", "전형"], ["form", "신청서"]];
+    const adv = AD.advOpen("posting");   // 4.5.4 전형(단계 · 평가표) · 신청서(질문)는 고급 — 접혀 있으면 기본 탭만
+    if (!adv) PB.tab = "basic";
+    const tabs = adv ? [["basic", "기본"], ["stages", "전형"], ["form", "신청서"]] : [];
     $("#content").innerHTML = `
       <a href="#postings" style="font-size:13px;font-weight:600;text-decoration:none;align-self:flex-start">‹ 공고 목록</a>
       <div class="page-head"><h1 class="page-title">${esc(p.title)}</h1>
         <div class="x-row x-wrap x-g8" style="align-items:center"><span class="chip ${p.status === "open" ? "chip-ok" : p.status === "draft" ? "chip-mid" : ""}">${POST_STATUS[p.status]}</span>
           <a class="btn btn-sm" href="${esc(applyUrl(p))}" target="_blank" rel="noopener">신청서 미리 보기</a></div></div>
       ${S.apps.some((a) => a.posting_id === p.id) ? `<p class="notice warn x-m0">지원자가 있는 공고예요. 바꾸면 저장하기 전에 영향을 보여 드려요. 빼거나 숨긴 것은 지우지 않아요.</p>` : ""}
-      <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PB.tab === k}">${l}</button>`).join("")}</div>
-      <div id="tabBody" class="x-col x-g16"></div>`;
-    $(".tabs").onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) { PB.tab = b.dataset.tab; renderPosting(id); } };
+      ${tabs.length ? `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${PB.tab === k}">${l}</button>`).join("")}</div>` : ""}
+      <div id="tabBody" class="x-col x-g16"></div>
+      ${AD.advRow("posting", 2, "전형 단계 · 평가표 · 신청서 질문")}`;
+    if (tabs.length) $(".tabs").onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) { PB.tab = b.dataset.tab; renderPosting(id); } };
+    AD.advBind($("#content"), "posting", () => renderPosting(id));
     const body = $("#tabBody");
     if (PB.tab === "basic") drawPostingBasic(p, body);
     if (PB.tab === "stages") drawPostingStages(p, body);
@@ -1981,8 +1985,8 @@
   // 사람
   AD.setCat({ key: "people", name: "사람", at: 50, product: "people" });
   AD.card("fcCard", { cat: "people", at: 10, name: "기수 · 졸업 · 인원 기준 · 직책 후보 조건", html: () => `<div class="x-col x-g16" id="fcBody"></div>`, bind: (c) => drawFcSettings(fcCfg(), c.after) });
-  swOf("people", 20, "people.gift", SW_TEXT["people.gift"], peopleImpact);
-  swOf("people", 30, "people.nurture", SW_TEXT["people.nurture"], peopleImpact);
+  swOf("people", 20, "people.gift", SW_TEXT["people.gift"], peopleImpact, { adv: true });
+  swOf("people", 30, "people.nurture", SW_TEXT["people.nurture"], peopleImpact, { adv: true });
   AD.on("settings", applyLists);   // 설정을 다시 읽으면 이탈 사유 표를 새로
   // ---- 사람: 모집 · 수습 · 생일
   AD.dash({ product: "people", at: 60, todo: (d, item) => {

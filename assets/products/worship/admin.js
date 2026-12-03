@@ -464,9 +464,9 @@
   // 찬양
   AD.setCat({ key: "worship", name: "찬양", at: 30, product: "worship" });
   swOf("worship", 10, "worship.backup", WSW["worship.backup"], worshipImpact, { saved: () => window.HISTORY?.reset?.() });   // 4.2.16 기록(영상 · 적용찬양)을 다시 읽게
-  swOf("worship", 20, "worship.code", WSW["worship.code"], worshipImpact, { on: () => PRODUCTS.on("worship.backup"), saved: () => window.HISTORY?.reset?.() });   // 악보집 코드는 백업찬양을 쓸 때만
+  swOf("worship", 20, "worship.code", WSW["worship.code"], worshipImpact, { adv: true, on: () => PRODUCTS.on("worship.backup"), saved: () => window.HISTORY?.reset?.() });   // 악보집 코드는 백업찬양을 쓸 때만
   // 4.3.4.2 백업찬양 주제 (코드 둘째 자리 숫자 1 ~ 9의 이름) — 악보집이 없을 때 · 새 악보집의 처음 값. 공개판 기본은 비어 있음
-  AD.card("bkTopicCard", { cat: "worship", at: 25, name: "백업찬양 주제", on: () => PRODUCTS.on("worship.backup") && PRODUCTS.on("worship.code"),
+  AD.card("bkTopicCard", { adv: true, cat: "worship", at: 25, name: "백업찬양 주제", on: () => PRODUCTS.on("worship.backup") && PRODUCTS.on("worship.code"),
     prep: async (c) => {
       const [ts, bk] = await Promise.all([sb.from("team_settings").select("conti").eq("id", 1).maybeSingle(), sb.from("backup_books").select("label, topics").eq("active", true).maybeSingle()]);
       c.conti = ts.data?.conti || {}; c.book = bk.data || null;
@@ -492,7 +492,7 @@
       };
     } });
   swOf("worship", 30, "worship.applied", WSW["worship.applied"], worshipImpact, { saved: () => window.HISTORY?.reset?.() });
-  AD.card("procCard", { cat: "worship", at: 40, name: "예배 순서",
+  AD.card("procCard", { adv: true, cat: "worship", at: 40, name: "예배 순서",
     html: (c) => { return `
       <section class="card bordered x-col x-g14" id="procCard">
         <h2 class="x-h">예배 순서</h2>
@@ -504,10 +504,10 @@
     bind: (c) => {
     bindProcs();
     }, });
-  AD.card("contiCard", { cat: "worship", at: 50, name: "콘티 기본값", html: () => `<div id="contiSetBox">${UI.skel(1, 2)}</div>`,   // 4.2.7.1 원래 화면의 그리는 함수를 그대로 씀 (상자만 여기)
+  AD.card("contiCard", { adv: true, cat: "worship", at: 50, name: "콘티 기본값", html: () => `<div id="contiSetBox">${UI.skel(1, 2)}</div>`,   // 4.2.7.1 원래 화면의 그리는 함수를 그대로 씀 (상자만 여기)
     bind: (c) => CONTI.mountDefaults($("#contiSetBox"), { after: c.after }) });
-  swOf("worship", 60, "worship.video", WSW["worship.video"], worshipImpact, { saved: () => window.HISTORY?.reset?.() });
-  AD.card("ytCard", { cat: "worship", at: 70, name: "예배 영상 재생목록", on: () => PRODUCTS.on("worship.video"),   // 4.2.16 재생목록 주소는 예배 영상 연결을 쓸 때만 (주소는 지우지 않아요)
+  swOf("worship", 60, "worship.video", WSW["worship.video"], worshipImpact, { adv: true, saved: () => window.HISTORY?.reset?.() });
+  AD.card("ytCard", { adv: true, cat: "worship", at: 70, name: "예배 영상 재생목록", on: () => PRODUCTS.on("worship.video"),   // 4.2.16 재생목록 주소는 예배 영상 연결을 쓸 때만 (주소는 지우지 않아요)
     prep: async (c) => { c.yt = await sb.from("video_sync").select("*").eq("id", 1).maybeSingle(); }, html: (c) => ytHTML(c.yt), bind: (c) => bindYt(c.yt, c.after) });
   // ---- 찬양
   AD.dash({ product: "worship", on: () => !PRODUCTS.on("ops.serve"), at: 20, todo: (d, item) => {   // 4.2.9 찬양 단독: 다가오는 예배 인도자를 아직 안 정했으면 할 일
