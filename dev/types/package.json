@@ -1,0 +1,7 @@
+{
+  "name": "worship-team-types",
+  "private": true,
+  "description": "4.3.3.5 타입 검사 (JSDoc + tsc --checkJs) — 사이트에는 안 올라가요(dev/는 .vercelignore)",
+  "scripts": { "check": "node check.mjs", "gen": "node gen-db-types.mjs" },
+  "devDependencies": { "typescript": "5.6.3" }
+}

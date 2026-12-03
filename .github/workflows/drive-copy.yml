@@ -1,0 +1,52 @@
+# 악보 사본 (드라이브) — 4.3.3.6
+#  매주 'DB 백업'이 성공한 뒤 곡 단위 악보를 공용 구글 드라이브 폴더에 사람이 읽는 이름으로 올려요 (바뀐 것만).
+#  공유 필기는 사본에 그려 넣고, 플랫폼에서 지운 악보는 '9 지난 악보'로 옮겨요. 콘티 · 개인 메모는 넣지 않아요.
+#  필요한 Secrets: SUPABASE_URL · SUPABASE_SERVICE_ROLE_KEY (백업과 같은 것)
+#                  GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET · GOOGLE_DRIVE_REFRESH_TOKEN (공용 구글 계정 · drive.file)
+#  Variables(선택): DRIVE_ROOT_NAME — 맨 위 폴더 이름 (기본 '찬양팀 악보')
+#  지금 바로: Actions › 악보 사본 (드라이브) › Run workflow (시험만 켜면 드라이브는 바꾸지 않고 할 일만 보여 줘요)
+name: 악보 사본 (드라이브)
+
+on:
+  workflow_run:
+    workflows: ["DB 백업"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "시험만 (드라이브는 바꾸지 않고 할 일만 보여 주기)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drive-copy
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: pdf-lib 설치
+        run: |
+          mkdir -p "$RUNNER_TEMP/nm" && (cd "$RUNNER_TEMP/nm" && npm i --silent --no-audit --no-fund pdf-lib@1.17.1)
+          ln -sfn "$RUNNER_TEMP/nm/node_modules" scripts/node_modules
+      - name: 드라이브에 올리기
+        env:
+          SB_URL: ${{ secrets.SUPABASE_URL }}
+          SB_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          G_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          G_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          G_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
+          DRIVE_ROOT_NAME: ${{ vars.DRIVE_ROOT_NAME }}
+          DRY: ${{ inputs.dry && '1' || '' }}
+        run: node scripts/drive-copy.mjs

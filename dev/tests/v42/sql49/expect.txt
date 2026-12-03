@@ -1,0 +1,14 @@
+serve_off=false
+리더 | up=1 bandW=0 bandM=0 sheetsW=1 inkW=1 inkM=1 inkL=1
+인도 | up=1 bandW=0 bandM=0 sheetsW=1 inkW=1 inkM=0 inkL=0
+건반 | up=1 bandW=0 bandM=1 sheetsW=0 inkW=0 inkM=1 inkL=0
+싱어드럼 | up=0 bandW=0 bandM=0 sheetsW=0 inkW=0 inkM=0 inkL=0
+싱어 | up=0 bandW=0 bandM=0 sheetsW=0 inkW=0 inkM=0 inkL=1
+쉬는건반 | up=0 bandW=0 bandM=0 sheetsW=0 inkW=0 inkM=0 inkL=0
+serve_off=true
+리더 | up=1 bandW=0 bandM=0 sheetsW=1 inkW=1 inkM=1 inkL=1
+인도 | up=1 bandW=0 bandM=0 sheetsW=1 inkW=1 inkM=0 inkL=1
+건반 | up=1 bandW=1 bandM=1 sheetsW=1 inkW=1 inkM=1 inkL=1
+싱어드럼 | up=1 bandW=1 bandM=0 sheetsW=1 inkW=1 inkM=0 inkL=1
+싱어 | up=0 bandW=0 bandM=0 sheetsW=0 inkW=1 inkM=0 inkL=1
+쉬는건반 | up=0 bandW=0 bandM=0 sheetsW=0 inkW=0 inkM=0 inkL=0

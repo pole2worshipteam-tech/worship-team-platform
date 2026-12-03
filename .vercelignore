@@ -1,0 +1,7 @@
+# 사이트에 올리지 않는 것 (문서 · 시험 · SQL · 운영 스크립트) — 화면 파일과 api/는 그대로 올라가요
+*.md
+docs/
+dev/
+supabase/
+scripts/
+github-workflows-*.yml

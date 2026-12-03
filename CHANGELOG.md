@@ -1,0 +1,5 @@
+# 업데이트 기록
+
+## 4.4 (2026-12) — 처음 공개
+- 제품 4개(찬양 · 팀 운영 · 사람 · 소통) · 새 설치 한 파일(`supabase/install.sql`, migration_061까지) · 중립 처음 값 · MIT
+- 이 뒤 버전부터 여기에 적어요. 새 버전에 `supabase/migration_0NN.sql`이 있으면 SQL Editor에서 먼저 실행하고 코드를 올려요

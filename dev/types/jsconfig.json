@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ],
+    "strict": false,
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+    "skipLibCheck": true,
+    "types": [],
+    "module": "esnext",
+    "moduleResolution": "bundler"
+  },
+  "files": [
+    "types.d.ts",
+    "db.d.ts",
+    "../../assets/common.js",
+    "../../assets/products/people/shared.js",
+    "../../assets/base/admin-core.js",
+    "../../assets/base/member-core.js",
+    "../../assets/products/people/admin.js",
+    "../../assets/products/people/member.js",
+    "../../assets/products/people/apply.js",
+    "../../assets/base/admin-members.js",
+    "../../assets/base/member-home.js",
+    "../../assets/products/ops/admin.js",
+    "../../assets/products/ops/member.js",
+    "../../assets/base/live.js",
+    "../../assets/products/worship/admin.js",
+    "../../assets/products/worship/member.js",
+    "../../assets/products/worship/ytp.js",
+    "../../assets/products/worship/pedal.js",
+    "../../assets/products/worship/history.js",
+    "../../assets/products/worship/conti.js",
+    "../../assets/products/worship/ink.js",
+    "../../assets/products/worship/backup.js",
+    "../../assets/products/worship/share.js"
+  ]
+}

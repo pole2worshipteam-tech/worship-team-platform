@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#410A85">
+  <title>찬양팀</title>
+  <link rel="icon" href="assets/favicon.svg?v=96" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png?v=96" sizes="32x32">
+  <link rel="icon" href="assets/favicon-16.png?v=96" sizes="16x16">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="찬양팀" data-brand>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=96">
+  <link rel="stylesheet" href="assets/ui.css?v=96">
+</head>
+<body>
+<div class="m-wrap">
+  <header class="topbar">
+    <img src="assets/logo-violet.png" alt="" data-brand-logo="color">
+    <span class="who"><span id="whoName" class="u-sr"></span><span id="whoBadge"></span><a href="#alerts" class="bell" id="bell" aria-label="알림"></a><a href="#info" class="u-avbtn" id="meBtn" aria-label="내 정보"><span class="u-av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span></a></span>
+  </header>
+
+  <div class="m-subnav hidden" id="serveNav"><div class="segbar" role="tablist" aria-label="섬김">
+    <button type="button" data-sv="lineup" aria-pressed="false">배치표</button><button type="button" data-sv="respond" aria-pressed="false">섬김 응답</button></div></div>
+  <div class="m-subnav hidden" id="prayNav"><div class="segbar" role="tablist" aria-label="나눔">
+    <button type="button" data-pv="pray" aria-pressed="true">기도제목</button><button type="button" data-pv="pledge" aria-pressed="false">내 다짐</button></div></div>
+  <div class="m-subnav hidden" id="worshipNav"><div class="segbar" role="tablist" aria-label="찬양">
+    <button type="button" data-ws="conti" aria-pressed="true">콘티</button><button type="button" data-ws="backup" aria-pressed="false">백업찬양</button><button type="button" data-ws="history" aria-pressed="false">기록</button></div></div>
+
+  <main class="m-main" id="view-home"></main>
+
+  <main class="m-main hidden" id="view-respond"></main>
+  <main class="m-main hidden" id="view-lineup"></main>
+  <main class="m-main hidden" id="view-alerts"></main>
+  <main class="m-main hidden" id="view-install"></main>
+  <main class="m-main hidden" id="view-pray"></main>
+  <main class="m-main hidden" id="view-worship"><div class="x2-6" id="wsLive"></div><div id="wsConti"></div><div id="wsBackup" class="hidden"></div><div id="wsHist" class="hidden"></div></main>
+
+  <main class="m-main hidden" id="view-info">
+    <div class="u-hd"><h1 id="infoName">내 정보</h1><p>포지션 · 지원서 · 이 기기 알림 · 로그아웃</p></div>
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">내 포지션</h2></div>
+      <dl class="kv" id="posInfo"></dl>
+    </section>
+    <section class="card" id="appCard">
+      <div class="card-head"><h2 class="card-title">내 지원서와 서약</h2></div>
+      <p class="muted small" style="margin: -4px 0 12px">지원할 때 작성한 내용이에요. 고칠 부분이 있으면 리더에게 말씀해 주세요.</p>
+      <dl class="kv" id="appInfo" style="margin-bottom: 14px"></dl>
+      <details open><summary style="cursor: pointer; font-weight:600; color: var(--violet); margin-bottom: 8px" id="pledgeTitle"></summary>
+        <div class="pledge-box" id="pledge"></div>
+        <p class="muted small" id="pledgedAt" style="margin: 8px 0 0"></p>
+      </details>
+    </section>
+    <section class="card" id="newsCard"><div class="card-head"><h2 class="card-title">업데이트 소식</h2></div><div id="newsList"></div></section>
+    <section class="card" id="devCard"></section>
+    <button type="button" class="btn btn-ghost" onclick="logout()">로그아웃</button>
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="하단 메뉴"><div class="tabbar-inner" id="tabbar"></div></nav>
+
+<script src="assets/config.js?v=96"></script>
+<script src="assets/brand.js?v=96"></script>
+<script src="assets/products.js?v=96"></script>
+<script src="assets/products/worship/ytp.js?v=96"></script><script src="assets/products/worship/pedal.js?v=96"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/ui.js?v=96"></script>
+<script src="assets/proc.js?v=96"></script>
+<script src="assets/common.js?v=96"></script>
+<script src="assets/base/live.js?v=96"></script>
+<script src="assets/products/worship/history.js?v=96"></script>
+<script src="assets/products/worship/conti.js?v=96"></script>
+<script src="assets/products/worship/ink.js?v=96"></script>
+<script src="assets/products/worship/backup.js?v=96"></script>
+<script src="assets/news.js?v=96"></script>
+<script src="assets/base/member-core.js?v=96"></script>
+<script src="assets/base/member-alerts.js?v=96"></script>
+<script src="assets/base/member-home.js?v=96"></script>
+<script src="assets/products/worship/member.js?v=96"></script>
+<script src="assets/products/ops/member.js?v=96"></script>
+<script src="assets/products/people/member.js?v=96"></script>
+<script src="assets/products/comm/member.js?v=96"></script>
+<script src="assets/base/member-start.js?v=96"></script>
+</body>
+</html>

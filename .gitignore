@@ -1,0 +1,4 @@
+node_modules
+.env*
+.vercel
+scripts/node_modules

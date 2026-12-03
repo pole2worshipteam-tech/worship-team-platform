@@ -1,0 +1,1 @@
+{ "extends": "./jsconfig.json", "files": ["types.d.ts", "db.d.ts", "canary.js"] }

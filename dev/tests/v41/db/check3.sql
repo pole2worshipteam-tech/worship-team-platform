@@ -1,0 +1,22 @@
+\set ON_ERROR_STOP 0
+set request.uid = '00000000-0000-0000-0000-000000000001';
+insert into activity_types (code, name, short, offset_days, start_time, end_time, rule, target, has_status, sort_order) values ('k_wed', '수요 기도회', '기도회', -4, '20:00', '21:30', '{"type":"every","n":2,"from":"2026-11-22"}', 'all', true, 4);
+insert into activity_types (code, name, offset_days, streak) values ('k_bad', '잘못', -2, true);
+insert into activity_types (code, name, offset_days, start_time, end_time) values ('k_bad2', '시간 거꾸로', -2, '21:00', '20:00');
+update activity_types set offset_days = -3, name = '목요 기도회' where code = 'k_wed';
+update activity_types set code = 'k_x' where code = 'k_wed';
+update activity_types set offset_days = -2 where code = 'practice';
+insert into attendance values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000001', 'k_wed', 'present');
+insert into activity_days (meeting_id, kind, status) values ('00000000-0000-0000-0000-0000000000a1', 'practice', 'no');
+insert into activity_days (meeting_id, kind, start_time, end_time) values ('00000000-0000-0000-0000-0000000000a1', 'k_wed', '19:00', '20:30');
+select kind, status from attendance;
+update activity_days set status = 'no' where kind = 'k_wed';
+select count(*) as after_no from attendance where kind = 'k_wed';
+insert into attendance values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000001', 'k_wed', 'present');
+update activity_days set status = 'yes' where kind = 'k_wed';
+insert into attendance values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000001', 'k_wed', 'late');
+delete from activity_types where code = 'k_wed';
+select count(*) days_after_delete from activity_days;
+delete from activity_types where code = 'k_wed';
+delete from attendance where kind = 'k_wed'; delete from activity_types where code = 'k_wed';
+select code from activity_types order by sort_order;
