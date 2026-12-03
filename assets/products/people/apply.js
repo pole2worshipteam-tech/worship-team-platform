@@ -119,7 +119,7 @@ ${long.length ? `
     const req = [...el("qs").querySelectorAll("[data-agree='1']")].filter((x) => !x.closest("[data-q]").classList.contains("hidden"));   // 이 포지션에 보이는 것만
     const ok = req.every((x) => x.checked), b = el("submit");
     b.disabled = !ok;
-    b.textContent = ok ? "지원서 제출" : "지원 자격을 모두 확인해 주세요";
+    b.textContent = ok ? "지원서 제출" : "자격 확인 후 제출";
   }
   function bindForm() {
     el("qs").querySelectorAll("[data-agree]").forEach((x) => x.addEventListener("change", updateButton));
@@ -199,7 +199,7 @@ ${long.length ? `
   let armed = false;
   function openCancel() {
     try { const s = JSON.parse(localStorage.getItem(CODE_KEY) || "null"); if (s) { el("cPhone").value ||= s.phone; el("cCode").value ||= s.code; } } catch {}
-    armed = false; el("cGo").textContent = "지원 취소하고 지원서 지우기"; el("cancelMsg").classList.add("hidden");
+    armed = false; el("cGo").textContent = "지원 취소 · 삭제"; el("cancelMsg").classList.add("hidden");
     show("cancel");
   }
   el("cGo").addEventListener("click", async () => {
@@ -208,7 +208,7 @@ ${long.length ? `
     if (!armed) { armed = true; el("cGo").textContent = "한 번 더 누르면 지원서가 지워져요"; return; }
     el("cGo").disabled = true;
     const { data, error } = await sb.rpc("cancel_application", { p_phone: el("cPhone").value.trim(), p_code: el("cCode").value.trim() });
-    el("cGo").disabled = false; armed = false; el("cGo").textContent = "지원 취소하고 지원서 지우기";
+    el("cGo").disabled = false; armed = false; el("cGo").textContent = "지원 취소 · 삭제";
     if (error || !data?.ok) return msg(data?.error || (typeof error === "string" ? error : "") || "취소하지 못했어요. 잠시 후 다시 해 주세요.");
     try { localStorage.removeItem(CODE_KEY); } catch {}
     msg(`${data.posting ? data.posting + " " : ""}지원을 취소하고 지원서를 지웠어요. 이제 다른 공고에 지원할 수 있어요.`, true);

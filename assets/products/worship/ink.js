@@ -174,7 +174,7 @@
     sheets.forEach((s) => {
       const m = new Map();
       data.filter((r) => r.sheet_id === s).forEach((r) => m.set(r.cid, r));
-      // 아직 올리지 못한 내 획 · 지우기를 다시 얹음
+      // 아직 올리지 못한 내 획 · 삭제를 다시 얹음
       shPending().filter((o) => o.sheet === s).forEach((o) => shApplyLocal(m, o));
       const old = SH.rows.get(s), sig = (mm) => [...mm.values()].map((r) => `${r.cid}${r.deleted_from || ""}`).join();
       if (!old || sig(old) !== sig(m)) changed = true;
@@ -510,7 +510,7 @@
           <span class="iv-on sh">${ICON_PEN}<span>${orig ? "원본 악보예요" : "새 악보로 저장"}</span></span>
           <span class="small iv-tip">${orig ? "원본은 그대로 두고, 이름을 붙인 새 악보에 고쳐요" : "지금 필기를 옮긴 새 악보를 만들어 이 콘티에 써요"}</span>
           <input class="iv-name" id="ivForkName" maxlength="60" value="${esc(V.forkName || "")}" aria-label="새 악보 이름" placeholder="새 악보 이름">
-          <button type="button" data-iv="fork-ok" class="iv-ok">만들고 고치기</button>${orig ? "" : `<button type="button" data-iv="fork-cancel">취소</button>`}</div>
+          <button type="button" data-iv="fork-ok" class="iv-ok">만들고 수정</button>${orig ? "" : `<button type="button" data-iv="fork-cancel">취소</button>`}</div>
           <button type="button" class="iv-done" data-iv="done">완료</button></div>`;
       }
       const hl = tool === "hl", pal = hl ? HPAL : PAL, cur = colOf(hl ? "hl" : "pen"), rec = (hl ? pref.hrec : pref.rec).filter((c) => c !== cur).slice(0, 4);
@@ -521,11 +521,11 @@
       // v37: 팔레트 · 굵기 창 (도구 막대 아래에 떠요)
       const pop = V.pop === "pal" && tool !== "eraser" && tool !== "tape" ? `<div class="iv-pop" role="dialog" aria-label="${hl ? "형광펜" : "펜"} 색"><span class="iv-ph">${hl ? "형광펜 색" : "펜 색"}</span><div class="iv-pal">${pal.map(([c]) => sw(c)).join("")}</div>${rec.length ? `<span class="iv-ph">최근</span><div class="iv-pal">${rec.map(sw).join("")}</div>` : ""}${hl ? `<span class="iv-ph">형광펜은 반투명으로 칠해요</span>` : ""}</div>`
         : V.pop === "w" && tool !== "eraser" ? `<div class="iv-pop iv-popw" role="dialog" aria-label="굵기"><span class="iv-ph">굵기 <b>${wNow}</b></span>${slider("wide")}<i class="iv-wprev" style="--c:${tool === "tape" ? "#fff" : cur};--h:${Math.max(2, Math.round(sizeOf(tool) / 12))}px" aria-hidden="true"></i></div>` : "";
-      // v37: 내 메모 | 악보 고치기 (고칠 수 있는 악보일 때)
-      const seg = V.sh?.canEdit && (V.ink || sh) ? `<span class="iv-grp iv-lay" role="group" aria-label="쓰는 곳"><button type="button" data-iv="lay-memo" aria-pressed="${!sh}" ${V.ink ? "" : "disabled"}>내 메모</button><button type="button" data-iv="lay-shared" class="iv-lsh" aria-pressed="${sh}">악보 고치기</button></span>` : "";
+      // v37: 내 메모 | 악보 수정 (고칠 수 있는 악보일 때)
+      const seg = V.sh?.canEdit && (V.ink || sh) ? `<span class="iv-grp iv-lay" role="group" aria-label="쓰는 곳"><button type="button" data-iv="lay-memo" aria-pressed="${!sh}" ${V.ink ? "" : "disabled"}>내 메모</button><button type="button" data-iv="lay-shared" class="iv-lsh" aria-pressed="${sh}">악보 수정</button></span>` : "";
       const note = sh ? "" : !V.ink ? "이 악보에는 메모를 쓰지 않아요" : V.oldVer ? "이전 판 메모" : "";
       const myUndo = V.undo.filter((u) => u.layer === V.layer).length;
-      return `<div class="iv-bar ${sh ? "iv-shared" : ""}" role="toolbar" aria-label="${sh ? "악보 고치기 도구" : "메모 도구"}"><div class="iv-scroll">
+      return `<div class="iv-bar ${sh ? "iv-shared" : ""}" role="toolbar" aria-label="${sh ? "악보 수정 도구" : "메모 도구"}"><div class="iv-scroll">
         ${seg || `<span class="iv-on ${sh ? "sh" : ""}">${ICON_PEN}<span>${sh ? "악보 고치는 중" : "필기 중"}</span></span>`}
         <span class="iv-grp">${[["pen", "펜"], ["hl", "형광펜"], ["tape", "수정 테이프"], ["eraser", "지우개"]].map(([k, n]) => `<button type="button" data-iv-tool="${k}" aria-pressed="${tool === k}">${n}</button>`).join("")}</span>
         ${tool === "eraser" ? `<span class="iv-grp iv-er" role="group" aria-label="지우개 방식"><button type="button" data-iv-er="stroke" aria-pressed="${pref.er !== "part"}">획</button><button type="button" data-iv-er="part" aria-pressed="${pref.er === "part"}">부분</button></span>
@@ -535,7 +535,7 @@
           : `<span class="iv-grp iv-sw"><button type="button" class="iv-colb" data-iv="pal" aria-pressed="${V.pop === "pal"}" aria-label="색 고르기 · 지금 ${nameOfC(cur)}"><i style="--c:${cur}"></i><span aria-hidden="true">▾</span></button>${rec.slice(0, 2).map(sw).join("")}</span>`}
         ${tool !== "eraser" ? `<span class="iv-grp">${slider("inl")}<button type="button" class="iv-wb" data-iv="wpop" aria-pressed="${V.pop === "w"}" aria-label="굵기 ${wNow}"><i style="--h:${Math.max(2, Math.round(sizeOf(tool) / 14))}px"></i><b>${wNow}</b></button></span>` : ""}
         <button type="button" data-iv="undo" ${myUndo ? "" : "disabled"}>되돌리기</button>
-        ${sh ? `<button type="button" data-iv="who" aria-pressed="${pref.who}">고친 사람 보기</button>${V.sh?.kind === "extra" || !V.sh?.fork ? "" : `<button type="button" data-iv="fork">새 악보로 저장</button>`}${V.sh?.canEraseAll ? `<button type="button" data-iv="wipe">전부 지우기</button>` : ""}` : ""}
+        ${sh ? `<button type="button" data-iv="who" aria-pressed="${pref.who}">고친 사람 보기</button>${V.sh?.kind === "extra" || !V.sh?.fork ? "" : `<button type="button" data-iv="fork">새 악보로 저장</button>`}${V.sh?.canEraseAll ? `<button type="button" data-iv="wipe">모두 삭제</button>` : ""}` : ""}
         <button type="button" data-iv="finger" aria-pressed="${pref.finger}" title="애플펜슬이 없으면 켜요">손가락으로 쓰기</button>
         <span class="iv-sp"></span>
         ${sh ? `<span class="iv-me sh">모두에게 보여요 · 알림 없음</span>` : note ? `<span class="chip ${V.oldVer ? "chip-warn" : "chip-gray"}">${note}</span>` : S.local ? `<span class="iv-me" title="아이폰 · 아이패드는 사파리와 홈 화면 앱이 따로 저장해요">이 기기에만 저장돼요</span>` : `<span class="iv-me">나만 보여요</span>`}</div>
@@ -545,7 +545,7 @@
     function renderBar() {
       if (bar) { bar.innerHTML = V.pen ? barHTML() : ""; bar.classList.toggle("hidden", !V.pen); }
       root.querySelectorAll("[data-iv=pen]").forEach((b) => {
-        // v37: 한 단추 '필기' — 열면 내 메모부터, 도구 막대에서 '악보 고치기'로 바꿔요 (share.html은 메모만)
+        // v37: 한 단추 '필기' — 열면 내 메모부터, 도구 막대에서 '악보 수정'으로 바꿔요 (share.html은 메모만)
         const one = b.hasAttribute("data-one");
         b.disabled = !V.ink && !(one && V.sh?.canEdit); b.setAttribute("aria-pressed", String(one ? V.pen : V.pen && V.layer === "memo"));
         b.innerHTML = `${ICON_PEN}<span>${one ? (pref.hide && !V.pen ? "필기 · 메모 숨김" : "필기") : pref.hide && !V.pen ? "메모 숨김" : "메모"}</span>`;
@@ -554,7 +554,7 @@
       root.querySelectorAll("[data-iv=fix]").forEach((b) => {
         const can = !!V.sh?.canEdit;
         b.classList.toggle("hidden", !can); b.disabled = !can; b.setAttribute("aria-pressed", String(V.pen && V.layer === "shared"));
-        b.innerHTML = `${ICON_FIX}<span>악보 고치기</span>`;
+        b.innerHTML = `${ICON_FIX}<span>악보 수정</span>`;
       });
       root.querySelectorAll("[data-iv=hide]").forEach((b) => { b.setAttribute("aria-pressed", String(!pref.hide)); b.textContent = pref.hide ? "메모 보이기" : "메모 숨기기"; b.classList.toggle("hidden", !V.ink || V.pen || (!V.strokes.length && !pref.hide)); });
       stage.classList.toggle("iv-pen", V.pen);
@@ -634,7 +634,7 @@
     function renderHint() {
       const parts = [];
       if (V.oldVer && visible()) parts.push(`<span class="iv-oldtag">이전 판 악보집에 쓴 메모</span>`);
-      if (V.hist?.length) parts.push(`<button type="button" data-iv="hist">이 곡 지난 메모 보기</button>`);
+      if (V.hist?.length) parts.push(`<button type="button" data-iv="hist">지난 메모</button>`);
       if (V.shHist?.length) parts.push(`<button type="button" data-iv="shhist" class="sh">${String(V.sh?.sheet).startsWith("b:") ? "이전 판 필기 보기" : "이 곡 지난 필기 보기"}</button>`);
       hint.innerHTML = parts.join("");
       hint.classList.toggle("hidden", !parts.length);
@@ -645,7 +645,7 @@
       if (t !== V.token || !h.length || V.shared.length) return;
       V.shHist = h; renderHint();
     }
-    // 027: 전부 지우기 — 이 곡(모든 쪽)에 이 예배 날짜에 보이는 공유 필기를 모두 (인도자 · 밴드 마스터 · 리더십)
+    // 027: 모두 삭제 — 이 곡(모든 쪽)에 이 예배 날짜에 보이는 공유 필기를 모두 (인도자 · 밴드 마스터 · 리더십)
     function wipeShared() {
       if (!V.sh?.canEraseAll) return;
       const all = shVisible(V.sh.sheet, null, V.sh.date, V.sh.ver);
@@ -666,7 +666,7 @@
       const pagesOf = (v) => v.notes.map((x) => x.page).sort((a, b) => a - b);
       ref.innerHTML = `<div class="iv-ref-top"><select class="iv-ref-sel" aria-label="악보">${h.map((v, i) => `<option value="${i}">${esc(v.label)}</option>`).join("")}</select>
         <span class="iv-ref-pg"></span><button type="button" data-ref="prev" aria-label="이전">‹</button><button type="button" data-ref="next" aria-label="다음">›</button><button type="button" data-ref="close" aria-label="닫기">닫기</button></div>
-        <div class="iv-ref-body"><canvas></canvas></div><div class="iv-ref-foot small">${sh ? "지난 필기는 보기만 해요. 필요한 건 '악보 고치기'로 이 악보에 다시 적어 주세요." : "지난 메모는 보기만 해요. 필요한 건 이 악보에 다시 적어 주세요."}</div>`;
+        <div class="iv-ref-body"><canvas></canvas></div><div class="iv-ref-foot small">${sh ? "지난 필기는 보기만 해요. 필요한 건 '악보 수정'으로 이 악보에 다시 적어 주세요." : "지난 메모는 보기만 해요. 필요한 건 이 악보에 다시 적어 주세요."}</div>`;
       stage.appendChild(ref);
       const draw = async () => {
         const v = h[R.s], ps = pagesOf(v), page = ps[R.n];
@@ -1042,7 +1042,7 @@
   function setup({ lib, local } = /** @type {any} */ ({})) { if (lib) LIB = lib; if (local) { S.local = String(local); S.uid = "local"; } }
 
   // =================================================================== 030: 두 쪽 · 세로 보기
-  //  쪽 그림 = 악보 + 공유 필기 + 내 메모(쪽 안만) — 보기만. 필기는 '메모' · '악보 고치기'를 누르면 한 쪽 보기로 잠깐 바꿔서
+  //  쪽 그림 = 악보 + 공유 필기 + 내 메모(쪽 안만) — 보기만. 필기는 '메모' · '악보 수정'를 누르면 한 쪽 보기로 잠깐 바꿔서
   //  v36: o.memo — 악보 받기에서 내 메모를 넣을지 (비우면 화면 설정 '메모 숨기기'를 따라요)
   async function pageImage(pg, wpx, o = {}) {
     await uid();

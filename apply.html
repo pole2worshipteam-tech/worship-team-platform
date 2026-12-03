@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#410A85">
   <title>지원서</title>
-  <link rel="icon" href="assets/favicon.svg?v=99" type="image/svg+xml">
-  <link rel="icon" href="assets/favicon-32.png?v=99" sizes="32x32">
-  <link rel="icon" href="assets/favicon-16.png?v=99" sizes="16x16">
+  <link rel="icon" href="assets/favicon.svg?v=100" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png?v=100" sizes="32x32">
+  <link rel="icon" href="assets/favicon-16.png?v=100" sizes="16x16">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="찬양팀" data-brand>
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=99">
-  <link rel="stylesheet" href="assets/ui.css?v=99">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=100">
+  <link rel="stylesheet" href="assets/ui.css?v=100">
 </head>
 <body>
 <div class="m-wrap m-form">
@@ -58,7 +58,7 @@
       <p style="margin: 0" id="dupText"></p>
       <p class="muted small" style="margin: 0">다른 공고로 바꾸고 싶으면 먼저 앞 지원을 취소해 주세요. 쓰던 답은 이 화면에 그대로 남아 있어요.</p>
       <button type="button" class="btn btn-primary" id="dupCancel">앞 지원 취소하기</button>
-      <button type="button" class="btn" id="dupBack">신청서로 돌아가기</button>
+      <button type="button" class="btn" id="dupBack">‹ 신청서</button>
     </section>
 
     <section id="cancel" class="card hidden" style="display: flex; flex-direction: column; gap: 14px">
@@ -69,9 +69,9 @@
       <div id="cancelMsg" class="notice hidden" role="alert"></div>
       <label class="field">연락처<input type="tel" id="cPhone" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel"></label>
       <label class="field">취소 코드<input type="text" id="cCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" autocomplete="one-time-code"></label>
-      <button type="button" class="btn btn-danger" id="cGo">지원 취소하고 지원서 지우기</button>
+      <button type="button" class="btn btn-danger" id="cGo">지원 취소 · 삭제</button>
       <p class="muted small" style="margin: 0">지우면 신청서 답이 모두 지워지고, 바로 다른 공고에 지원할 수 있어요. 코드를 잃어버렸으면 찬양팀 리더십에게 말해 주세요.</p>
-      <button type="button" class="linkbtn" id="cBack" style="align-self: flex-start">신청서로 돌아가기</button>
+      <button type="button" class="linkbtn" id="cBack" style="align-self: flex-start">‹ 신청서</button>
     </section>
 
     <form id="form" class="hidden" novalidate style="display: flex; flex-direction: column; gap: 16px">
@@ -95,19 +95,19 @@
         <label class="checkrow"><input type="checkbox" id="privacyAgree"><span><b>개인정보 수집·이용에 동의합니다</b></span></label>
       </section>
 
-      <button type="submit" class="btn btn-primary btn-block" id="submit" disabled>지원 자격을 모두 확인해 주세요</button>
+      <button type="submit" class="btn btn-primary btn-block" id="submit" disabled>자격 확인 후 제출</button>
       <p class="muted small" style="margin: 0; text-align: center">제출하면 접수 확인 안내를 카톡으로 보내드려요.</p>
       <p style="margin: 0; text-align: center" id="otherLinks"><button type="button" class="linkbtn hidden" id="toPick">다른 공고 보기</button><button type="button" class="linkbtn" id="toCancel">지원을 취소하려면</button></p>
     </form>
   </main>
 </div>
 
-<script src="assets/config.js?v=99"></script><script src="assets/demo/boot.js?v=99"></script>
-<script src="assets/brand.js?v=99"></script>
-<script src="assets/products.js?v=99"></script>
+<script src="assets/config.js?v=100"></script><script src="assets/demo/boot.js?v=100"></script>
+<script src="assets/brand.js?v=100"></script>
+<script src="assets/products.js?v=100"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/ui.js?v=99"></script>
-<script src="assets/common.js?v=99"></script>
-<script src="assets/products/people/apply.js?v=99"></script>
+<script src="assets/ui.js?v=100"></script>
+<script src="assets/common.js?v=100"></script>
+<script src="assets/products/people/apply.js?v=100"></script>
 </body>
 </html>

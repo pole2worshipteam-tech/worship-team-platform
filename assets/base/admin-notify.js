@@ -141,7 +141,7 @@
     if (k === "remind" || k === "conti_remind") {
       const sc = [].concat(d.schedule || []);
       whenHTML = [0, 1].map((i) => { const x = sc[i]; return `<div class="row x-13">
-          <span>${i ? "두 번째" : "첫 번째"}</span><div class="seg" data-sc-on="${i}" role="group" aria-label="${i ? "두 번째" : "첫 번째"} 알림"><button type="button" data-v="1" aria-pressed="${!!x}">보내요</button><button type="button" data-v="0" aria-pressed="${!x}">안 보내요</button></div>
+          <span>${i ? "두 번째" : "첫 번째"}</span><div class="seg" data-sc-on="${i}" role="group" aria-label="${i ? "두 번째" : "첫 번째"} 알림"><button type="button" data-v="1" aria-pressed="${!!x}">보내기</button><button type="button" data-v="0" aria-pressed="${!x}">안 보내기</button></div>
           <select data-sc-days="${i}" ${x ? "" : "disabled"} aria-label="며칠 전">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${x?.days === n ? "selected" : ""}>${dayLabel(n)}</option>`).join("")}</select>
           <select data-sc-hour="${i}" ${x ? "" : "disabled"} aria-label="시각">${hours(x?.hour ?? 18)}</select></div>`; }).join("")
         + (k === "remind" ? `<span class="small muted">${[PRODUCTS.on("ops") && "월말 응답 · 따로 받는 사역 응답 · 연습 시간 취합", PRODUCTS.on("comm") && "공지 투표"].filter(Boolean).join(" · ")} 마감에 모두 적용돼요. 마감일을 정해 둔 것만 보내요. 같은 알림은 한 번만 가요.</span>`

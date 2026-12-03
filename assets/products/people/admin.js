@@ -98,7 +98,7 @@
     const list = data || [];
     const box = $("#purgeBox"); if (!box) return;
     box.innerHTML = list.length
-      ? `<button type="button" class="btn btn-danger btn-sm" id="purgeBtn">종료 3개월 지난 지원서 ${list.length}건 삭제</button>`
+      ? `<button type="button" class="btn btn-danger btn-sm" id="purgeBtn">3개월 지난 ${list.length}건 삭제</button>`
       : `<span class="small muted">종료 후 3개월 지난 지원서 없음</span>`;
     $("#purgeBtn")?.addEventListener("click", () => modal({
       title: `지원서 ${list.length}건 삭제`,
@@ -169,7 +169,7 @@
     modal({
       step: t.timing, title: `${a.name}님 · ${t.title}`,
       body: (t.sensitive ? sensitiveNote : "") + msgBox(text),
-      confirmLabel: "문구 복사하고 보냄 기록",
+      confirmLabel: "복사 · 보냄 기록",
       onConfirm: async (close) => {
         await copyText($("#mMsg").textContent);
         await logMessage(a.id, code);
@@ -248,9 +248,9 @@
         $("#startWrap").classList.toggle("hidden", rj);
         $("#condWrap").classList.toggle("hidden", rj || pick?.then !== "next_cond");
         $("#mMsg").textContent = rj ? rejoinMsg() : fillTemplate(t.body, ctxOf(a, { traineeStart: $("#start").value }));
-        $("#mOk").textContent = rj ? "계정 만들고 바로 정식 전환" : "계정 만들고 수습 시작";
+        $("#mOk").textContent = rj ? "바로 정식 전환" : "수습 시작";
       },
-      confirmLabel: "계정 만들고 수습 시작",
+      confirmLabel: "수습 시작",
       onConfirm: async (close) => {
         const rj = !!$("#rejoin")?.checked;
         const result = fromDoc ? "pass" : $("#res [aria-pressed=true]").dataset.v, pick = nexts.find((r) => r.key === result);
@@ -284,7 +284,7 @@
     modal({
       step: t.timing, title: `${a.name}님 · 수습 → 정식 전환`,
       body: `<p class="x-m0">수습 ${planOf(a).weeks}주를 함께 돌아보고 전환을 결정했다면 진행해 주세요. 멤버 화면에서 '수습' 표시가 사라지고 섬김 배치 대상이 돼요.</p>${msgBox(fillTemplate(t.body, ctxOf(a)))}`,
-      confirmLabel: "문구 복사하고 정식 전환",
+      confirmLabel: "복사 · 정식 전환",
       onConfirm: async (close) => {
         const { error } = await sb.rpc("advance_application", { p_id: a.id, p_to: "member" });
         if (error) throw new Error(error.message);
@@ -317,7 +317,7 @@
         $("#condWrap").classList.toggle("hidden", pickNow().then !== "next_cond");
         $("#mMsg").textContent = text();
       },
-      confirmLabel: "계정 만들고 정식 전환",
+      confirmLabel: "정식 전환",
       onConfirm: async (close) => {
         const pk = nexts.length ? pickNow() : null, t = tNow();
         if (pk?.then === "next_cond" && !$("#cond").value.trim()) throw new Error("조건을 적어 주세요.");
@@ -416,7 +416,7 @@
     if (!tabs.some(([k]) => k === detailTab.tab)) detailTab.tab = evalTabs[0][0];
 
     $("#content").innerHTML = `
-      <a href="#pipeline" style="font-size:13px;font-weight:600;text-decoration:none;align-self:flex-start">모집·수습으로 돌아가기</a>
+      <a href="#pipeline" style="font-size:13px;font-weight:600;text-decoration:none;align-self:flex-start">‹ 모집·수습</a>
       <section class="headcard">
         <div class="x-col x-g6">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1 class="page-title">${esc(a.name)}</h1>
@@ -844,7 +844,7 @@
   function renderPostings() {
     const list = postings();
     $("#content").innerHTML = `
-      <a href="#pipeline" style="font-size:13px;font-weight:600;text-decoration:none;align-self:flex-start">모집·수습으로 돌아가기</a>
+      <a href="#pipeline" style="font-size:13px;font-weight:600;text-decoration:none;align-self:flex-start">‹ 모집·수습</a>
       <div class="page-head">
         <h1 class="page-title">공고</h1>
         <div class="x-row x-wrap x-g8">${list.length ? `<button type="button" class="btn" id="pCopy">지난 공고에서 복사</button>` : ""}<button type="button" class="btn btn-primary" id="pNew">+ 새 공고</button></div>
@@ -904,10 +904,10 @@
 
   function renderPosting(id) {
     const p = postingOf(id);
-    if (!p) { $("#content").innerHTML = `<div class="empty">공고를 찾을 수 없어요. <a href="#postings">공고 목록으로</a></div>`; return; }
+    if (!p) { $("#content").innerHTML = `<div class="empty">공고를 찾을 수 없어요. <a href="#postings">‹ 공고 목록</a></div>`; return; }
     const tabs = [["basic", "기본"], ["stages", "전형"], ["form", "신청서"]];
     $("#content").innerHTML = `
-      <a href="#postings" style="font-size:13px;font-weight:600;text-decoration:none;align-self:flex-start">공고 목록으로</a>
+      <a href="#postings" style="font-size:13px;font-weight:600;text-decoration:none;align-self:flex-start">‹ 공고 목록</a>
       <div class="page-head"><h1 class="page-title">${esc(p.title)}</h1>
         <div class="x-row x-wrap x-g8" style="align-items:center"><span class="chip ${p.status === "open" ? "chip-ok" : p.status === "draft" ? "chip-mid" : ""}">${POST_STATUS[p.status]}</span>
           <a class="btn btn-sm" href="${esc(applyUrl(p))}" target="_blank" rel="noopener">신청서 미리 보기</a></div></div>
@@ -944,7 +944,7 @@
         <label class="field">소개 글<textarea class="input" id="pbIntro" maxlength="500" rows="2">${esc(p.intro || "")}</textarea><span class="hint">지원서 맨 위 '지원부터 정식 팀원까지 N단계로 함께합니다.' 뒤에 붙어요</span></label>
         <label class="field">'지원 자격 확인' 칸 설명<textarea class="input" id="pbAgree" maxlength="300" rows="2">${esc(p.agree_note || "")}</textarea><span class="hint">동의 체크박스 질문이 있을 때 보여요</span></label>
         <label class="field">개인정보 '수집 항목'<input class="input" id="pbPrivacy" maxlength="500" value="${esc(p.privacy_items || "")}"><span class="hint">비우면 질문 이름으로 만들어요</span></label>
-        <button type="button" class="btn btn-primary x-ss" id="pbSave">기본 저장</button>
+        <button type="button" class="btn btn-primary x-ss" id="pbSave">저장</button>
       </section>`;
     const pressed = (sel) => [...body.querySelectorAll(`${sel} [aria-pressed=true]`)].map((b) => b.dataset.v);
     const drawOverlap = () => {
@@ -979,7 +979,7 @@
     const atStage = (x) => S.apps.filter((a) => a.stage_id === x.id && a.stage !== "closed").length;
     body.innerHTML = `<section class="card bordered x-col x-g12">
         <div class="x-row x-wrap x-g8" style="align-items:center"><h2 class="x-h">전형</h2>
-          <span class="x-row x-g8 x-mla">${ss.some((x) => x.kind === "trainee") ? "" : `<button type="button" class="btn btn-sm" id="stAddTr">+ 수습 단계</button>`}<button type="button" class="btn btn-sm btn-primary" id="stAdd">+ 평가 단계 더하기</button></span></div>
+          <span class="x-row x-g8 x-mla">${ss.some((x) => x.kind === "trainee") ? "" : `<button type="button" class="btn btn-sm" id="stAddTr">+ 수습 단계</button>`}<button type="button" class="btn btn-sm btn-primary" id="stAdd">+ 평가 단계 추가</button></span></div>
         <p class="small muted x-m0">위에서 아래로 진행돼요. 서류 접수는 늘 처음, 정식 전환은 늘 끝이에요. 평가 단계는 몇 개든, 수습은 하나까지 둘 수 있어요. 수습이 없으면 정식 전환 때 계정을 만들어요.</p>
         <ol class="x-col x-g6" style="list-style:none;margin:0;padding:0">${ss.map((x, i) => {
           const ei = evs.indexOf(x), n = atStage(x);
@@ -1022,16 +1022,16 @@
     };
   }
 
-  // 평가 단계 더하기: 마지막 평가 단계 뒤(없으면 서류 뒤) · 척도 = 충분 / 보완 필요 / 미흡 · 평가표는 비어 있어요(앞 평가 단계에서 가져올 수 있어요)
+  // 평가 단계 추가: 마지막 평가 단계 뒤(없으면 서류 뒤) · 척도 = 충분 / 보완 필요 / 미흡 · 평가표는 비어 있어요(앞 평가 단계에서 가져올 수 있어요)
   function addEvalStage(p) {
     const ss = pStages(p.id), evs = ss.filter((x) => x.kind === "eval"), after = evs.slice(-1)[0] || ss.find((x) => x.kind === "doc");
     const nextOrder = ss.find((x) => x.sort_order > after.sort_order)?.sort_order;
-    modal({ title: "평가 단계 더하기",
+    modal({ title: "평가 단계 추가",
       body: `<label class="field">단계 이름<input class="input" id="nsName" maxlength="20" placeholder="예: 오디션 · 실기 · 면접"></label>
         ${evs.length ? `<div class="field"><span>평가표</span><div class="seg" id="nsCopy"><button type="button" data-v="" aria-pressed="true">비워서 시작</button>${evs.map((x) => `<button type="button" data-v="${x.id}" aria-pressed="false">${esc(x.name)}에서 가져오기</button>`).join("")}</div></div>` : ""}
         <p class="small muted x-m0">${esc(after.kind === "eval" ? after.name : "서류 접수")} 다음에 들어가요. 순서는 전형 탭에서 바꿀 수 있어요.</p>`,
       onInput: (e) => { const b = e?.target?.closest?.("#nsCopy button"); if (b) $$("#nsCopy button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); },
-      confirmLabel: "더하기",
+      confirmLabel: "추가",
       onConfirm: async (close) => {
         const name = $("#nsName").value.trim(); if (!name) throw new Error("단계 이름을 적어 주세요");
         const from = evs.find((x) => x.id === $("#nsCopy [aria-pressed=true]")?.dataset.v);
@@ -1048,7 +1048,7 @@
       } });
   }
 
-  // 4.3.3.3 수습 단계 더하기 (공고에 하나까지): 마지막 평가 단계 뒤 · 정식 전환 앞 · 공개판 기본 4주
+  // 4.3.3.3 수습 단계 추가 (공고에 하나까지): 마지막 평가 단계 뒤 · 정식 전환 앞 · 공개판 기본 4주
   async function addTraineeStage(p) {
     const ss = pStages(p.id), fin = ss.find((x) => x.kind === "final"), before = ss.filter((x) => x.kind !== "final").slice(-1)[0];
     const order = fin && before ? Math.floor((before.sort_order + fin.sort_order) / 2) : (before?.sort_order || 0) + 10;
@@ -1126,7 +1126,7 @@
           ${opsOn ? `<div class="x-row x-wrap x-g8" style="align-items:center"><span class="chip">팀 운영</span><span class="small muted">'출석에서 가져와요'는 출석 › 주간 체크의 그 주 기록을 그대로 보여 줘요. 팀 운영을 안 쓰는 팀은 이 종류가 안 보이고 직접 체크해요.</span></div>` : ""}
           <div class="x-row x-wrap x-g8" style="align-items:center"><span class="small muted x-b">'사람 고르기' 칸의 사람에게</span>${seg("trRemind", [["1", "주마다 기록 알림 보내요"], ["0", "안 보내요"]], D.remind ? "1" : "0", "기록 알림")}<span class="small muted">(알림 설정의 '수습 기록' 알림 · 사람을 안 골랐으면 리더십 모두)</span></div>
         </div>
-        <div class="x-row x-g8" style="justify-content:flex-end"><button type="button" class="btn" id="trCancel">취소</button><button type="button" class="btn btn-primary" id="trSave">수습 설정 저장</button></div>
+        <div class="x-row x-g8" style="justify-content:flex-end"><button type="button" class="btn" id="trCancel">취소</button><button type="button" class="btn btn-primary" id="trSave">저장</button></div>
       </section>`;
     };
     draw();
@@ -1196,7 +1196,7 @@
       box.innerHTML = `<section class="card x-col x-g16" style="margin:2px 0 8px 36px;border-color:var(--violet-soft)">
         <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
           <label class="field">단계 이름<input class="input" id="seName" maxlength="20" value="${esc(D.name)}"></label>
-          <div class="field"><span>일시 · 장소</span><div class="seg" id="seSched"><button type="button" data-v="1" aria-pressed="${D.schedule}">받아요</button><button type="button" data-v="0" aria-pressed="${!D.schedule}">안 받아요</button></div></div>
+          <div class="field"><span>일시 · 장소</span><div class="seg" id="seSched"><button type="button" data-v="1" aria-pressed="${D.schedule}">받기</button><button type="button" data-v="0" aria-pressed="${!D.schedule}">안 받기</button></div></div>
         </div>
         <div class="field"><span>평가자 <span class="hint">고른 사람만 평가표를 써요. 다른 리더십은 읽기만 해요</span></span>
           <div class="seg" id="seWho"><button type="button" data-v="" aria-pressed="${!D.evaluators.length}">리더십 모두</button>${leaders.map((m) => `<button type="button" data-v="${m.id}" aria-pressed="${D.evaluators.includes(m.id)}">${esc(m.name)}</button>`).join("")}</div></div>
@@ -1235,7 +1235,7 @@
           <div class="x-row x-wrap x-g8" style="align-items:center"><button type="button" class="btn btn-sm" id="seAddRes">+ 결과</button><span class="small muted">'중도 하차'는 늘 있어요. 이미 고른 결과를 빼면 그 지원자 기록에는 이름이 남아요</span></div>
           <label class="field" style="max-width:420px">이 단계에 들어올 때 보낼 문구<select class="select" id="seEnter">${tplOpts(D.enter, enterCode({ ...st, config: { ...(st.config || {}), enter_template: "auto" } }))}</select></label></div>
 
-        <div class="x-row x-g8" style="padding-top:4px"><button type="button" class="btn btn-primary" id="seSave">단계 저장</button><button type="button" class="btn" id="seClose">닫기</button></div>
+        <div class="x-row x-g8" style="padding-top:4px"><button type="button" class="btn btn-primary" id="seSave">저장</button><button type="button" class="btn" id="seClose">닫기</button></div>
       </section>`;
     };
     const pull = () => {   // 입력칸 값을 D로
@@ -1318,10 +1318,10 @@
     const row = (q, i, n) => `<li class="x-row x-wrap x-g8" style="align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px">
         ${qKindChip(q.kind)}<span style="flex:1;min-width:180px">${esc(q.label)}${q.required ? ` <b style="color:var(--bad)" title="필수">*</b>` : ""}${q.positions?.length ? ` <span class="chip chip-gray">${esc(posNames(q.positions))}만</span>` : ""}${q.field ? ` <span class="small muted">· 기본 항목</span>` : ""}</span>
         <span class="x-row x-g6"><button type="button" class="btn btn-sm" data-up="${q.id}" aria-label="위로" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" class="btn btn-sm" data-down="${q.id}" aria-label="아래로" ${i === n - 1 ? "disabled" : ""}>↓</button>
-          <button type="button" class="btn btn-sm" data-edit="${q.id}">고치기</button><button type="button" class="btn btn-sm" data-hide="${q.id}">숨기기</button></span></li>`;
+          <button type="button" class="btn btn-sm" data-edit="${q.id}">수정</button><button type="button" class="btn btn-sm" data-hide="${q.id}">숨기기</button></span></li>`;
     body.innerHTML = `<section class="card bordered x-col x-g12">
         <div class="x-row x-wrap x-g8" style="align-items:center"><h2 class="x-h">신청서 질문</h2><span class="small muted">${qs.length}개 · 이 공고 신청서에만 보여요</span>
-          <button type="button" class="btn btn-sm btn-primary x-mla" id="qAdd">+ 질문 더하기</button></div>
+          <button type="button" class="btn btn-sm btn-primary x-mla" id="qAdd">+ 질문 추가</button></div>
         <p class="small muted x-m0">이름 · 연락처 · 이메일 · 지원 포지션 · 서약 · 개인정보 동의는 늘 있어요. 동의 체크박스는 '지원 자격 확인' 칸에, 장문형은 아래 칸에 모여요. <b style="color:var(--bad)">*</b> = 필수</p>
         <ol class="x-col x-g6" style="list-style:none;margin:0;padding:0">${qs.map((q, i) => row(q, i, qs.length)).join("") || `<li class="small muted">아직 질문이 없어요</li>`}</ol>
         ${hid.length ? `<details><summary class="small">숨긴 질문 ${hid.length}개 (답은 지원서에 '지난 항목'으로 남아요)</summary>
@@ -1359,7 +1359,7 @@
   function editQuestion(p, q) {
     const kind = q?.kind || "short", fixed = !!q?.field;
     const opts = (q?.options || []).map((o) => o.t).join("\n");
-    modal({ title: q ? "질문 고치기" : "질문 더하기",
+    modal({ title: q ? "질문 수정" : "질문 추가",
       body: `<label class="field">질문<input class="input" id="eqLabel" maxlength="200" value="${esc(q?.label || "")}"></label>
         <label class="field">종류${fixed ? ` <span class="hint">기본 항목이라 종류는 그대로예요</span>` : ""}<select class="select" id="eqKind" ${fixed ? "disabled" : ""}>${Object.entries(Q_KIND).map(([k, t]) => `<option value="${k}" ${k === kind ? "selected" : ""}>${t}</option>`).join("")}</select></label>
         <label class="field">설명 <span class="hint">질문 아래 작게 (비워도 돼요)</span><input class="input" id="eqHelp" maxlength="300" value="${esc(q?.help || "")}"></label>
@@ -1375,7 +1375,7 @@
         }
         $("#eqOptWrap").classList.toggle("hidden", !["one", "many"].includes($("#eqKind").value));
       },
-      confirmLabel: q ? "질문 저장" : "더하기",
+      confirmLabel: q ? "질문 저장" : "추가",
       onConfirm: async (close) => {
         const k = $("#eqKind").value, label = $("#eqLabel").value.trim();
         if (!label) throw new Error("질문을 적어 주세요");
@@ -1404,7 +1404,7 @@
   // 지원서 삭제 (리더십) — 되돌릴 수 없어요. 기록을 남기려면 '종료 › 중도 하차'
   function deleteApplication(a) {
     const ev = S.evals.filter((e) => e.application_id === a.id).length, lg = S.logs.filter((l) => l.application_id === a.id).length;
-    modal({ title: `${a.name}님의 지원서를 지울까요?`, danger: true, confirmLabel: "지원서 지우기",
+    modal({ title: `${a.name}님의 지원서를 지울까요?`, danger: true, confirmLabel: "지원서 삭제",
       body: `<ul style="margin:0;padding-left:18px;font-size:13px;display:flex;flex-direction:column;gap:4px"><li>신청서 답 · 서약${ev ? ` · 평가 ${ev}개` : ""}${lg ? ` · 안내 기록 ${lg}개` : ""}가 함께 지워져요.</li><li>지운 뒤에는 되돌릴 수 없어요.</li><li>같은 연락처로 다시 지원할 수 있게 돼요.</li></ul>
         <p class="small muted x-m0">기록을 남기고 싶으면 닫고 '종료'에서 중도 하차로 옮기세요. 다시 지원하는 것도 풀려요.</p>`,
       onConfirm: async (close) => {

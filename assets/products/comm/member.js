@@ -101,10 +101,10 @@
         <p class="pc-body">${esc(p.body)}</p>
         ${p.mine ? pshareHTML(p) : ""}
         <div class="pc-meta"><span>${p.author_id && p.member_id && p.author_id !== p.member_id ? (p.author_id === ME.me.id ? "내가 올림 · " : esc(nameOf(p.author_id) || "팀원") + " 올림 · ") : ""}${mdw(fmtISO(p.created_at))}</span>
-          ${editable ? `<span class="row x2-52"><button type="button" class="linkbtn" data-pe="${p.id}">수정</button><button type="button" class="linkbtn" data-pd="${p.id}">지우기</button></span>` : ""}</div></article>`;
+          ${editable ? `<span class="row x2-52"><button type="button" class="linkbtn" data-pe="${p.id}">수정</button><button type="button" class="linkbtn" data-pd="${p.id}">삭제</button></span>` : ""}</div></article>`;
 
   // ---------- 4.2.10 내 다짐 — 본인과 리더십만 봐요 (migration_050). 정식 팀원만 써요(수습 · 예배MC · 교역자 빼고)
-  //  새 다짐 = pledge_new() (지금 다짐은 '지난 다짐'으로) · 고치기 = 지금 다짐 내용만 · 알림 없음
+  //  새 다짐 = pledge_new() (지금 다짐은 '지난 다짐'으로) · 수정 = 지금 다짐 내용만 · 알림 없음
   ME.praySeg = (() => { try { return sessionStorage.getItem(BRAND.key("pray")) || "pray"; } catch { return "pray"; } })();
   let pledgeForm = null;   // { mode: "new" | "edit", body }
   const canPledge = () => PRODUCTS.on("comm.pledge") && ME.me?.status === "active" && !isObs();   // 4.2.13 다짐 스위치
@@ -129,7 +129,7 @@
     const cur = list.find((p) => !p.ended_at), past = list.filter((p) => p.ended_at);
     if (pledgeForm?.mode === "edit" && !cur) pledgeForm = null;
     const form = !pledgeForm ? "" : `<section class="card pform" id="plForm">
-        <div class="x2-2"><b class="x2-12">${pledgeForm.mode === "edit" ? "다짐 고치기" : cur ? "새 다짐 쓰기" : "다짐 쓰기"}</b>
+        <div class="x2-2"><b class="x2-12">${pledgeForm.mode === "edit" ? "다짐 수정" : cur ? "새 다짐 쓰기" : "다짐 쓰기"}</b>
           <span class="muted small">내가 먼저 지킬 섬김의 모습과 그 행동을 적어 주세요.</span></div>
         <textarea class="input" id="plBody" maxlength="500" rows="4" placeholder="예: 콘티가 올라오면 이틀 안에 곡을 다 듣기">${esc(pledgeForm.body)}</textarea>
         <div class="row x-sb">${plLock()}<span class="muted small" id="plCount">${pledgeForm.body.length} / 500</span></div>
@@ -140,7 +140,7 @@
         <button type="button" class="btn btn-primary x-ss" data-pl="new">다짐 쓰기</button>${plLock()}</section>`)
       : pledgeForm?.mode === "edit" ? "" : `<section class="card x-col x-g10" id="plCur"><div class="row x-sb"><b class="x2-12">지금 다짐</b><span class="muted small">${plDate(cur.created_at)} 씀${cur.updated_at && String(cur.updated_at).slice(0, 10) !== String(cur.created_at).slice(0, 10) ? ` · ${plDate(cur.updated_at)} 고침` : ""}</span></div>
         <p class="pl-body x-m0">${esc(cur.body)}</p>
-        ${pledgeForm ? "" : `<div class="row"><button type="button" class="btn btn-ghost btn-sm" data-pl="edit">고치기</button><button type="button" class="btn btn-ghost btn-sm" data-pl="new">새 다짐 쓰기</button></div>`}
+        ${pledgeForm ? "" : `<div class="row"><button type="button" class="btn btn-ghost btn-sm" data-pl="edit">수정</button><button type="button" class="btn btn-ghost btn-sm" data-pl="new">새 다짐 쓰기</button></div>`}
         ${plLock("나와 리더십만 봐요 · 면담 때 함께 봐요")}</section>`;
     const pastCard = !past.length ? "" : `<section class="card x-col x-g6"><div class="row x-sb"><b class="x2-12">지난 다짐</b><span class="muted small">${past.length}개</span></div>
         <div class="pl-hist">${past.map((p) => `<div><span class="muted small">${plDate(p.created_at)} ~ ${plDate(p.ended_at)}</span><span class="pl-body">${esc(p.body)}</span></div>`).join("")}</div></section>`;
@@ -171,7 +171,7 @@
     const { data } = await sb.from("pledges").select("body, created_at").eq("member_id", ME.me.id).is("ended_at", null).maybeSingle();
     if (!data) return "";
     return `<section class="u-card" id="pledgeCard"><div class="u-ch"><h2 class="u-ct">내 다짐</h2><span class="u-cd">${plDate(data.created_at)} 씀</span>
-        <span class="u-ca"><button type="button" class="linkbtn" data-pl-home="edit">고치기</button></span></div>
+        <span class="u-ca"><button type="button" class="linkbtn" data-pl-home="edit">수정</button></span></div>
       <div class="u-cb x-col x-g8"><p class="pl-body pl-hl x-m0">${esc(data.body)}</p>${plLock()}</div></section>`;
   }
   document.addEventListener("click", (e) => {
@@ -222,7 +222,7 @@
           ${prayForm.rows.length > 1 ? `<button type="button" class="linkbtn" data-rm="${i}" aria-label="이 줄 빼기">빼기</button>` : ""}</div>
         <textarea class="input" data-body maxlength="500" placeholder="기도제목을 적어 주세요">${esc(r.body)}</textarea>
         <label class="pf-anon"><input type="checkbox" data-anon ${r.anon ? "checked" : ""}><span><b>익명으로 올리기</b><small>팀원에게는 이름 없이 보여요 · 리더십은 누구 것인지 볼 수 있어요</small></span></label>
-        <div class="row x-g6"><span class="small muted">중보기도방 공유</span><div class="seg" data-share role="group" aria-label="중보기도방에 공유해도 되는지"><button type="button" data-v="1" aria-pressed="${r.share !== false}">공유해도 돼요</button><button type="button" data-v="0" aria-pressed="${r.share === false}">공유 안 해요</button></div></div></div>`).join("")}
+        <div class="row x-g6"><span class="small muted">중보기도방 공유</span><div class="seg" data-share role="group" aria-label="중보기도방에 공유해도 되는지"><button type="button" data-v="1" aria-pressed="${r.share !== false}">공유</button><button type="button" data-v="0" aria-pressed="${r.share === false}">비공유</button></div></div></div>`).join("")}
       <button type="button" class="btn btn-ghost btn-sm x-ss" id="pAdd">+ 한 명 더</button>
       <label class="checkrow"><input type="checkbox" id="pUrgent" ${prayForm.urgent ? "checked" : ""}><span><b>급한 기도</b><small>올리면 바로 팀원 전체에게 알림이 가요</small></span></label>
       <div class="row x-je"><button type="button" class="btn btn-ghost" id="pCancel">취소</button><button type="button" class="btn btn-primary" id="pSubmit">올리기</button></div>

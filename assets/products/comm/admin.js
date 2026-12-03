@@ -37,7 +37,7 @@
               <div class="row x-je"><button type="button" class="btn btn-ghost" id="tkCancel">취소</button><button type="button" class="btn btn-primary" id="tkSave">저장</button></div></div>`
             : `<button type="button" class="btn btn-ghost btn-sm x-ss" id="tkNew">+ 기록 남기기</button>`}
           ${(tk.data || []).length ? `<div class="pl-hist">${tk.data.map((t) => `<div data-tk="${t.id}"><div class="row x-ac x-g6"><span class="chip chip-violet">${PL_KIND[t.kind] || t.kind}</span>
-              <span class="small muted">${plDay(t.talk_date)} · ${esc(memberName(t.author_id) || "—")}</span><button type="button" class="linkbtn pl-r" data-tk-del="${t.id}">지우기</button></div>
+              <span class="small muted">${plDay(t.talk_date)} · ${esc(memberName(t.author_id) || "—")}</span><button type="button" class="linkbtn pl-r" data-tk-del="${t.id}">삭제</button></div>
               <span class="pl-body">${esc(t.body)}</span></div>`).join("")}</div>`
             : f ? "" : `<span class="small muted">아직 면담 기록이 없어요.</span>`}
         </section></div>`;
@@ -57,7 +57,7 @@
     });
     $$("[data-tk-del]", box).forEach((b) => b.addEventListener("click", () => {
       const t = tk.data.find((x) => x.id === b.dataset.tkDel);
-      modal({ title: "면담 기록 지우기", danger: true, confirmLabel: "지우기",
+      modal({ title: "면담 기록 삭제", danger: true, confirmLabel: "삭제",
         body: `<p class="x-m0">${plDay(t.talk_date)} ${PL_KIND[t.kind]} 기록을 지울까요? 되돌릴 수 없어요.</p>`,
         onConfirm: async (close) => {
           const { error } = await sb.from("pledge_talks").delete().eq("id", t.id);
@@ -289,7 +289,7 @@
           <div class="reach"><i style="width:${people.length ? Math.round((people.length - noSub.length) / people.length * 100) : 0}%"></i></div>
           ${noSub.length ? `<p class="small" style="margin:0;line-height:1.6"><b>아직 안 켠 ${noSub.length}명</b> · ${noSub.map((m) => esc(m.name)).join(", ")}</p>` : `<p class="small" style="margin:0;color:var(--ok);font-weight:600">모두 알림을 켰어요</p>`}
           <p class="small muted x-m0">알림을 안 켠 사람도 앱 안 알림함에는 공지가 남아요. 기기를 여러 개 켠 사람은 모두 받아요.</p>
-          <button type="button" class="btn btn-ghost btn-sm x-ss" id="nGuide">설치 안내 문구 복사 (카톡용)</button></section>
+          <button type="button" class="btn btn-ghost btn-sm x-ss" id="nGuide">안내 문구 복사</button></section>
         <section class="panel"><h2>보낸 공지 <small>최근 10개 · 전체는 보낸 기록 탭</small></h2>
           <div class="sentlist">${(sent.data || []).map((n) => `<div><span class="h">${votedN.has(n.id) ? `<span class="ktag vtag">투표</span>` : ""}<b>${esc(n.title)}</b><span class="small muted">${fmtDateTime(n.created_at)}</span></span>
             ${n.body ? `<span class="small">${esc(n.body)}</span>` : ""}
@@ -395,7 +395,7 @@
     $$("[data-vclose]").forEach((b) => b.addEventListener("click", () => {
       const p = list.find((x) => x.id === +b.dataset.vclose);
       modal({ title: "투표 지금 마감하기", body: `<p class="x-m0">'${esc(p.question)}' 투표를 지금 마감할까요? ${p.voters}/${p.targets}명 참여했어요. 마감하면 팀원에게 결과가 공개되고, 다시 열 수 없어요.</p>`,
-        confirmLabel: "마감하기", danger: true,
+        confirmLabel: "마감", danger: true,
         onConfirm: async (close) => { const { error: e } = await sb.rpc("close_poll", { p_poll: p.id }); if (e) throw new Error(e.message); close(); toast("투표를 마감했어요. 결과가 공개됐어요"); drawVotes(); } });
     }));
     $$("[data-vnudge]").forEach((b) => b.addEventListener("click", () => {

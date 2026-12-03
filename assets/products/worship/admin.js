@@ -55,10 +55,10 @@
             <input type="text" class="input" data-pk="${i}:tag" value="${esc(k.tag)}" maxlength="4" placeholder="짧게" style="width:64px" aria-label="짧은 이름">
             <select class="select x-wa" data-pk="${i}:rule" aria-label="${esc(k.name || "진행곡")} 쓰는 때">${ruleOpts().map(([v, l]) => `<option value="${v}" ${ruleVal(k) === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
             ${mv("pk", i, K.length, k.name || "진행곡")}<button type="button" class="lu-x" data-pk-del="${i}" aria-label="${esc(k.name || "진행곡")} 빼기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join("")}
-          <button type="button" class="btn btn-ghost btn-sm x-ss" data-pk-add ${K.length >= 12 ? "disabled" : ""}>+ 더하기</button>
+          <button type="button" class="btn btn-ghost btn-sm x-ss" data-pk-add ${K.length >= 12 ? "disabled" : ""}>+ 추가</button>
           <span class="small muted">'예배마다 켜고 끔'(예: 등단송)은 사역은 켜진 채, ${WK.name}은 꺼진 채로 시작해요.</span>
           <div style="margin-top:10px"><b class="x-14">정기 특별순서</b><br><span class="small muted">성찬식처럼 주기마다 돌아오는 순서 · ${WK.name} 예배에만 · 그 ${WK.name}엔 '○○ ${WK.name}에만' 진행곡이 보이고 목표 RT가 '특별순서 ${WK.name}' 값으로 · 콘티에서 예배마다 넣기 · 빼기</span></div>
-          ${oAll ? O.map(ruleBox).join("") + `<button type="button" class="btn btn-ghost btn-sm x-ss" data-oc-add ${O.length >= 8 ? "disabled" : ""}>+ 특별순서 더하기</button>` : `<span class="small muted">migration_040을 실행하면 여기서 정해요.</span>`}</div>
+          ${oAll ? O.map(ruleBox).join("") + `<button type="button" class="btn btn-ghost btn-sm x-ss" data-oc-add ${O.length >= 8 ? "disabled" : ""}>+ 특별순서 추가</button>` : `<span class="small muted">migration_040을 실행하면 여기서 정해요.</span>`}</div>
         <div class="x-col x-g8" style="flex:1 1 260px;min-width:0"><div><b class="x-14">기본 순서</b><br><span class="small muted">새 예배는 이 순서로 보여요 · 쓰지 않는 칸(성찬식 아닌 ${WK.name} 등)은 저절로 빠져요</span></div>
           ${FV().map((x, i, V) => `<div class="x-row x-ac x-g6"><span class="small muted" style="width:20px;text-align:right">${i + 1}</span><span style="flex:1;min-width:0"><b>${esc(nm(x))}</b>${GN[x] ? ` <span class="small muted">묶음</span>` : ""}</span>${mv("fl", i, V.length, nm(x))}</div>`).join("")}</div>`;
     };
@@ -165,7 +165,7 @@
         <p class="small muted x-m0">매일 새벽 5시에 이 YouTube 재생목록을 확인해서 새 영상을 그 주 예배 콘티에 붙여요(찬양 › 기록 › 예배 영상 연결). 재생목록 주소나 ID를 넣어요. 비우면 확인하지 않아요.</p>
         ${err || !st ? `<p class="notice warn x-m0">재생목록 상태를 읽지 못했어요. migration_031을 실행했는지 확인해 주세요.</p>` : `
         <div class="row"><input type="text" class="input" id="ytList" value="${esc(st.playlist || "")}" placeholder="https://www.youtube.com/playlist?list=…" style="flex:1;min-width:0;max-width:460px" aria-label="재생목록 주소 또는 ID">
-          <button type="button" class="btn btn-primary btn-sm" id="ytSave">재생목록 저장</button></div>
+          <button type="button" class="btn btn-primary btn-sm" id="ytSave">저장</button></div>
         <span class="small muted">${state}${st.last_run ? ` · 마지막 확인 ${fmtDateTime(st.last_run)}${res.seen != null ? ` (영상 ${res.seen}개 · 새로 ${res.added || 0}개)` : ""}` : ""}</span>`}</section>`;
   }
   function bindYt(r, after) {
@@ -313,7 +313,7 @@
           <td class="n">${x.st.count}</td><td class="small">${x.st.last ? x.st.last.slice(2).replace(/-/g, ".") : "—"}</td>
           <td class="n small">${x.team_sec ? `${Math.floor(x.team_sec / 60)}:${String(x.team_sec % 60).padStart(2, "0")}` : "—"}</td><td class="n small">${shN[x.id] || "—"}</td>
           <td class="wide small muted">${esc(x.st.keys || "")}</td><td class="wide small">${esc(x.memo || "")}</td>
-          <td><button type="button" class="btn btn-ghost btn-sm" data-edit="${x.id}">고치기</button></td></tr>`).join("")
+          <td><button type="button" class="btn btn-ghost btn-sm" data-edit="${x.id}">수정</button></td></tr>`).join("")
         || `<tr><td colspan="9" class="muted">찾는 곡이 없어요.</td></tr>`;
       $("#songMore").hidden = rows.length <= SG.lim;
     };
@@ -334,7 +334,7 @@
     });
     $("#songAdd").addEventListener("click", () => songEdit(null));
     function songEdit(x) {
-      modal({ title: x ? "곡 고치기" : "곡 추가", confirmLabel: "저장",
+      modal({ title: x ? "곡 수정" : "곡 추가", confirmLabel: "저장",
         body: `<label class="field">곡 이름 *<input type="text" id="sgTitle" maxlength="80" value="${esc(x?.title || "")}" autocomplete="off"></label>
           <label class="field">대표 키 <span class="hint">· 비우면 가장 많이 부른 키로 보여요</span><input type="text" id="sgKey" maxlength="12" value="${esc(x?.main_key || "")}" placeholder="예: G" autocomplete="off"></label>
           <label class="field">곡 시간 (팀 기준) <span class="hint">· 4:30처럼 · 비우면 레퍼런스 영상 길이로 셈</span><input type="text" id="sgSec" maxlength="5" inputmode="numeric" value="${x?.team_sec ? `${Math.floor(x.team_sec / 60)}:${String(x.team_sec % 60).padStart(2, "0")}` : ""}" placeholder="예: 4:30" autocomplete="off"></label>
@@ -385,7 +385,7 @@
         ${rows.map((m) => `<tr data-md-id="${m.id}"><td><button type="button" class="linkbtn song-name" data-md="detail">${esc(m.title)}</button>${m.ref_yt ? ` <a class="hx-yt" href="https://youtu.be/${esc(m.ref_yt)}${m.ref_start ? `?t=${m.ref_start}` : ""}" target="_blank" rel="noopener">▶</a>` : ""}${m.from_song ? ` <span class="chip chip-gray">'+' 곡에서</span>` : ""}</td>
             <td class="small">${m.songs.map((x) => `${esc(x.title)}${x.key ? ` <b>${esc(x.key)}</b>` : ""}`).join(" + ")}</td><td class="n">${m.used || 0}</td><td class="small">${m.last ? m.last.slice(2).replace(/-/g, ".") : "—"}</td>
             <td class="n small">${mm(m.team_sec)}</td><td class="n small">${m.sheets || "—"}</td>
-            <td class="ca-acts"><button type="button" class="btn btn-ghost btn-sm" data-md="edit">고치기</button><button type="button" class="btn btn-ghost btn-sm" data-md="del">지우기</button></td></tr>`).join("")
+            <td class="ca-acts"><button type="button" class="btn btn-ghost btn-sm" data-md="edit">수정</button><button type="button" class="btn btn-ghost btn-sm" data-md="del">삭제</button></td></tr>`).join("")
           || `<tr><td colspan="7" class="muted">${list.length ? "찾는 메들리가 없어요." : "아직 메들리가 없어요. 콘티에서 '앞 곡에 이어서'로 묶고 '메들리로 저장'하거나 여기서 만들어요."}</td></tr>`}</tbody></table></div>${cands.length ? "" : songOpts}</section>`;
     };
     draw();
@@ -411,7 +411,7 @@
       const m = list.find((x) => x.id === +b.closest("[data-md-id]")?.dataset.mdId);
       if (b.dataset.md === "detail") return CONTI.medleyDetail(m.id);
       if (b.dataset.md === "del") {
-        modal({ title: `메들리 '${m.title}' 지우기`, confirmLabel: "지우기", danger: true,
+        modal({ title: `메들리 '${m.title}' 삭제`, confirmLabel: "삭제", danger: true,
           body: `<p class="x-m0">메들리만 지워요. 곡 · 부른 기록은 그대로 남고, 메들리 악보 ${m.sheets || 0}개는 첫 곡 악보로 돌아가요.</p>`,
           onConfirm: async (close) => { const { error } = await sb.rpc("delete_medley", { p_id: m.id }); if (error) throw new Error(error.message); close(); toast("메들리를 지웠어요"); renderSongs(); } });
         return;
@@ -422,10 +422,10 @@
       const rows = m ? m.songs.map((x) => ({ title: x.title, key: x.key || "" })) : [{ title: "", key: "" }, { title: "", key: "" }];
       const ref = m?.ref_yt ? `https://youtu.be/${m.ref_yt}${m.ref_start ? `?t=${m.ref_start}` : ""}` : "";
       const songRows = () => rows.map((r, k) => `<div class="row md-srow" data-k="${k}"><span class="small" style="width:18px;font-weight:600">${k + 1}</span><input class="input" list="mdSongs" data-mf="title" value="${esc(r.title)}" placeholder="곡 이름" style="flex:1"><input class="input x2-51" data-mf="key" value="${esc(r.key)}" placeholder="키" maxlength="12">${rows.length > 2 ? `<button type="button" class="btn btn-ghost btn-sm" data-mf="rm">빼기</button>` : ""}</div>`).join("");
-      modal({ title: m ? "메들리 고치기" : "메들리 만들기", confirmLabel: "저장", wide: true,
+      modal({ title: m ? "메들리 수정" : "메들리 만들기", confirmLabel: "저장", wide: true,
         body: `<label class="field">메들리 이름 <span class="hint">· 비우면 '곡 + 곡'</span><input class="input" id="mdTitle" maxlength="120" value="${esc(m?.title || "")}"></label>
           <div class="field">곡 · 키 <span class="hint">· 라이브러리에 있는 곡 이름으로 (없으면 저장하지 않아요)</span><div class="x-col x-g6" id="mdRows">${songRows()}</div>
-            <button type="button" class="btn btn-ghost btn-sm x-ss" data-mf="add">+ 곡 더하기</button></div>
+            <button type="button" class="btn btn-ghost btn-sm x-ss" data-mf="add">+ 곡 추가</button></div>
           <label class="field">레퍼런스 영상<input class="input" id="mdRef" value="${esc(ref)}" placeholder="유튜브 주소"></label>
           <label class="field">메들리 전체 시간 <span class="hint">· 4:30처럼 · 콘티 예상 RT에 이 시간 하나로</span><input class="input" id="mdSec" value="${m?.team_sec ? mm(m.team_sec) : ""}" inputmode="numeric" maxlength="5"></label>
           ${songOpts}<span class="small bk-err" id="mdErr"></span>`,
@@ -479,7 +479,7 @@
         <p class="small muted x-m0">코드 둘째 자리 숫자(예: g<b>4</b>0의 4)의 이름이에요. 악보집 없이 곡을 직접 더할 때 쓰고, 새 악보집을 올릴 때 처음 값으로 채워요. 비운 번호는 안 써요.</p>
         ${c.book ? `<p class="small muted x-m0">지금 악보집(${esc(c.book.label)})은 올릴 때 정한 주제를 써요${Object.keys(BT).length ? ` — ${Object.entries(BT).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(" · ")}` : ""}</p>` : ""}
         <div class="bi-topics">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => `<label><b>${k}</b><input class="input" data-bkt="${k}" value="${esc(T[k] || "")}" maxlength="20" aria-label="주제 ${k}"></label>`).join("")}</div>
-        <button type="button" class="btn btn-primary btn-sm x-ss" id="bktSave">주제 저장</button>
+        <button type="button" class="btn btn-primary btn-sm x-ss" id="bktSave">저장</button>
       </section>
 `; },
     bind: (c) => {
@@ -498,7 +498,7 @@
         <h2 class="x-h">예배 순서</h2>
         <p class="small muted x-m0">예배 진행곡 종류와 기본 순서예요. 곡은 찬양 › 진행곡에서 올려요. 예배마다 순서는 콘티의 '순서 · 특별순서'에서 따로 바꿀 수 있어요(바꾸지 않은 예배는 이 기본 순서). 특별순서는 기본 순서 맨 끝 칸 앞에 들어가요.</p>
         <div id="procBody" style="display:flex;flex-wrap:wrap;gap:22px 32px;align-items:flex-start"></div>
-        <button type="button" class="btn btn-primary btn-sm x-ss" id="pkSave">예배 순서 저장</button>
+        <button type="button" class="btn btn-primary btn-sm x-ss" id="pkSave">저장</button>
       </section>
 `; },
     bind: (c) => {

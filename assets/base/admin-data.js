@@ -123,7 +123,7 @@
         <div class="x-col x-g8">${SECRET_NAMES.map(([k, where, tip]) => { const v = have.get(k);
           return `<div class="sec-row" data-sec="${k}"><span class="sec-k"><b>${k}</b><small>${esc(where)}${tip ? ` · ${esc(tip)}` : ""}</small></span>
             <span class="sec-v">${v ? `<code>${show.has(k) ? esc(v.value) : "•".repeat(Math.min(16, v.value.length))}</code><small class="muted">${fmtDateTime(v.updated_at)}${v.by ? ` · ${esc(v.by)}` : ""}</small>` : `<span class="small muted">비어 있음</span>`}</span>
-            <span class="row" style="gap:4px;flex:none">${v ? `<button type="button" class="btn btn-ghost btn-sm" data-sec-a="show">${show.has(k) ? "숨기기" : "보기"}</button><button type="button" class="btn btn-ghost btn-sm" data-sec-a="copy">복사</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-sec-a="edit">${v ? "고치기" : "적기"}</button></span></div>`; }).join("")}</div>`;
+            <span class="row" style="gap:4px;flex:none">${v ? `<button type="button" class="btn btn-ghost btn-sm" data-sec-a="show">${show.has(k) ? "숨기기" : "보기"}</button><button type="button" class="btn btn-ghost btn-sm" data-sec-a="copy">복사</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-sec-a="edit">${v ? "수정" : "적기"}</button></span></div>`; }).join("")}</div>`;
     };
     draw();
     box.onclick = async (e) => {
@@ -131,7 +131,7 @@
       const k = b.closest("[data-sec]").dataset.sec, v = have.get(k);
       if (b.dataset.secA === "show") { show.has(k) ? show.delete(k) : show.add(k); return draw(); }
       if (b.dataset.secA === "copy") return toast((await copyText(v.value)) ? `${k}를 복사했어요` : "복사하지 못했어요");
-      modal({ title: `${k} ${v ? "고치기" : "적기"}`, confirmLabel: "저장",
+      modal({ title: `${k} ${v ? "수정" : "적기"}`, confirmLabel: "저장",
         body: `<label class="field">값 <span class="hint">· 비우고 저장하면 지워요</span><textarea id="secV" rows="3" maxlength="4000" autocomplete="off" spellcheck="false">${esc(v?.value || "")}</textarea></label>`,
         onConfirm: async (close) => {
           const { error } = await sb.rpc("ops_secret_set", { p_name: k, p_value: $("#secV").value, p_note: null });
@@ -245,7 +245,7 @@
           <span class="chip ${has ? "chip-mid" : "chip-gray"}">${has ? `테스트 팀원 ${st.members}명 · 지원서 ${st.applications}건 있음` : "없음"}</span>
         </div>
         <p class="x-m0">실제 운영 전에 리더십이 기능을 눌러볼 수 있도록 가상의 팀원·지원자·응답·배치표를 만들어요.
-          이름 끝에 <b>(T)</b>, 이메일은 <b>@demo.test</b>로 표시되고, <b>모두 지우기</b>는 이 표시가 있는 데이터만 지워요.</p>
+          이름 끝에 <b>(T)</b>, 이메일은 <b>@demo.test</b>로 표시되고, <b>테스트 데이터 삭제</b>는 이 표시가 있는 데이터만 지워요.</p>
         <div class="grid2 x-13">
           <div class="card x2-14"><b>만들어지는 것</b><ul class="x-ul">
             <li>정식 팀원 11명 + 휴면 1명 (포지션·멀티 포지션·숙련도 포함)</li>
@@ -261,7 +261,7 @@
         </div>
         <div class="x-row x-wrap x-g8">
           <button type="button" class="btn btn-primary" id="demoSeed" ${has ? "disabled" : ""}>테스트 데이터 만들기</button>
-          <button type="button" class="btn btn-danger" id="demoClear" ${has ? "" : "disabled"}>테스트 데이터 모두 지우기</button>
+          <button type="button" class="btn btn-danger" id="demoClear" ${has ? "" : "disabled"}>테스트 데이터 삭제</button>
         </div>
         <p class="small muted x-m0">실제 운영을 시작하기 전에 꼭 지워 주세요. 테스트 중 리더십이 직접 만든 지원서·계정은 @demo.test 이메일을 쓰면 함께 지워져요.</p>
       </section>
@@ -279,8 +279,8 @@
       },
     }));
     $("#demoClear")?.addEventListener("click", () => modal({
-      title: "테스트 데이터 모두 지우기", body: `<p class="x-m0">(T) · @demo.test 표시가 있는 팀원·지원서·응답·배치·사역·객원을 모두 지워요. 되돌릴 수 없어요.</p>`,
-      confirmLabel: "모두 지우기", danger: true,
+      title: "테스트 데이터 삭제", body: `<p class="x-m0">(T) · @demo.test 표시가 있는 팀원·지원서·응답·배치·사역·객원을 모두 지워요. 되돌릴 수 없어요.</p>`,
+      confirmLabel: "모두 삭제", danger: true,
       onConfirm: async (close) => {
         const r = await api("/api/demo", { action: "clear" });
         await loadAll(); close(); toast(`테스트 계정 ${r.removedMembers}개 · 지원서 ${r.removedApplications}건을 지웠어요`); c.after();

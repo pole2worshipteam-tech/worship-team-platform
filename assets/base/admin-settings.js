@@ -21,7 +21,7 @@
       + `<button type="button" class="lu-x" data-ldel="${k}:${i}" aria-label="${esc(label)} 빼기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
     const inp = (k, i, f, v, max, w, ph = "", label = "") => `<input type="text" class="input" data-lin="${k}:${i}:${f}" value="${esc(v ?? "")}" maxlength="${max}" placeholder="${esc(ph)}" style="width:${w}" aria-label="${esc(label)}">`;
     const box = (k, title, hint, rows) => `<div class="x-col x-g8"><div><b class="x-14">${title}</b><br><span class="small muted">${hint}</span></div>
-      ${rows.join("")}<button type="button" class="btn btn-ghost btn-sm x-ss" data-ladd="${k}" ${L[k].length >= MAX[k] ? "disabled" : ""}>+ 더하기</button></div>`;
+      ${rows.join("")}<button type="button" class="btn btn-ghost btn-sm x-ss" data-ladd="${k}" ${L[k].length >= MAX[k] ? "disabled" : ""}>+ 추가</button></div>`;
     const row = (cells) => `<div class="x-row x-ac x-g6 x-wrap">${cells}</div>`;
     const draw = () => {
       $("#listBody").innerHTML = [
@@ -161,7 +161,7 @@
     const c = SW[key], on = PRODUCTS.on(key), mig = "features" in (S.settings || {});
     return `<section class="card bordered x-col x-g12" id="${c.id}"><h2 class="x-h">${c.name}</h2>
         <p class="small muted x-m0">${c.desc} ${c.tail ?? "안 쓰면 화면에서 숨기고 데이터는 지우지 않아요."}</p>
-        <div class="seg x-ss" role="group" aria-label="${c.name}" data-feat="${key}"><button type="button" data-v="on" aria-pressed="${on}">써요</button><button type="button" data-v="off" aria-pressed="${!on}" ${!mig ? "disabled" : ""}>안 써요</button></div>
+        <div class="seg x-ss" role="group" aria-label="${c.name}" data-feat="${key}"><button type="button" data-v="on" aria-pressed="${on}">켜기</button><button type="button" data-v="off" aria-pressed="${!on}" ${!mig ? "disabled" : ""}>끄기</button></div>
         ${!mig ? `<p class="small muted x-m0">migration_048을 실행하면 바꿀 수 있어요.</p>` : ""}</section>`;
   }
   const headCount = async (q) => { try { const { count, error } = await q; return error ? null : count; } catch { return null; } };
@@ -223,7 +223,7 @@
           <select class="select x-wa" id="wkDow" aria-label="예배 요일">${["일", "월", "화", "수", "목", "금", "토"].map((d, i) => `<option value="${i}" ${WK.dow === i ? "selected" : ""}>${d}요일</option>`).join("")}</select>
           <input type="text" class="input" id="wkName" value="${esc(WK.name)}" maxlength="6" style="width:96px" aria-label="예배일 이름"></div>
         <p class="small muted x-m0">예배일 이름은 '…일'로 (주일 · 수요일). 요일은 처음 설정할 때만 바꿀 수 있어요 — 예배 · 출석 기록이 생기면 잠겨요.</p>
-        <button type="button" class="btn btn-primary btn-sm x-ss" id="wkSave">정기 예배 저장</button>
+        <button type="button" class="btn btn-primary btn-sm x-ss" id="wkSave">저장</button>
       </section>
 `; },
     bind: (c) => {
@@ -236,7 +236,7 @@
 ${PRODUCTS.on("ops") ? `          <div class="field"><span>${ACT.n("practice")} <span class="hint">· 사전 모임 30분 포함</span></span><div class="row"><input type="time" id="sA" value="${hm(set.sat_practice_start)}" class="input x-wa"><span>–</span><input type="time" id="sB" value="${hm(set.sat_practice_end)}" class="input x-wa"></div></div>` : ""}
         <div class="field"><span>${WK.name} 섬김</span><div class="row"><input type="time" id="sC" value="${hm(set.sunday_start)}" class="input x-wa"><span>–</span><input type="time" id="sD" value="${hm(set.sunday_end)}" class="input x-wa"></div></div>
         <p class="small muted x-m0">날짜별로 바꾼 시간은 '섬김 일정'에서 그날 시간을 눌러 고쳐요.</p>
-        <button type="button" class="btn btn-primary btn-sm x-ss" id="sTimeSave">기본 시간 저장</button>
+        <button type="button" class="btn btn-primary btn-sm x-ss" id="sTimeSave">저장</button>
       </section>
 `; },
     bind: (c) => {
@@ -271,11 +271,11 @@ ${PRODUCTS.on("ops") ? `          <div class="field"><span>${ACT.n("practice")} 
           ${chips("pMetro", "can_metro", "메트로놈 함께 맞추기")}
           <p class="small muted x-m0">그 예배에 이 포지션으로 배치된 사람이 할 수 있어요. 큐시트는 리더십도, 메트로놈은 밴드 마스터도 늘 할 수 있어요.</p>
         </div>` : ""}
-        <button type="button" class="btn btn-primary btn-sm x-ss" id="sPosSave">포지션 저장</button>
-        ${hasFlags ? `<div class="x-col x-g8" id="pAddBox"><span class="small"><b>포지션 더하기</b></span>
+        <button type="button" class="btn btn-primary btn-sm x-ss" id="sPosSave">저장</button>
+        ${hasFlags ? `<div class="x-col x-g8" id="pAddBox"><span class="small"><b>포지션 추가</b></span>
           <div class="x-row x-ac x-g8 x-wrap"><input type="text" class="input" id="pAddN" maxlength="12" placeholder="예: 바이올린" style="width:140px" aria-label="새 포지션 이름">
             <div class="seg" role="group" aria-label="새 포지션 종류" id="pAddK"><button type="button" data-v="band" aria-pressed="true">밴드</button><button type="button" data-v="vocal" aria-pressed="false">보컬</button></div>
-            <button type="button" class="btn btn-sm" id="pAdd">더하기</button></div></div>` : ""}
+            <button type="button" class="btn btn-sm" id="pAdd">추가</button></div></div>` : ""}
       </section>
 `; },
     bind: (c) => {
@@ -318,7 +318,7 @@ ${PRODUCTS.on("ops") ? `          <div class="field"><span>${ACT.n("practice")} 
       toast(`포지션을 저장했어요 · ${changed.map((x) => `${POS_SHORT[x.p.code] || x.p.name} ${x.b}/${x.m}`).join(", ")}`, 3500);
       if (changed.some(flagsChanged)) adDraw();
     };
-    // 4.4.6 더하기 · 숨기기 (지우지 않아요)
+    // 4.4.6 추가 · 숨기기 (지우지 않아요)
     if ($("#pAdd")) $("#pAdd").onclick = async () => {
       const P = window.__posAll || [], n = $("#pAddN").value.trim(), kind = $("#pAddK button[aria-pressed=true]")?.dataset.v || "band";
       if (!n) return toast("새 포지션 이름을 적어 주세요");
@@ -358,7 +358,7 @@ ${PRODUCTS.on("ops") ? `          <div class="field"><span>${ACT.n("practice")} 
         <div class="x-row x-ac x-g8 x-wrap"><span class="small x-b">${ACT.n("meeting")} 연속 결석 경고</span>
           <select class="select x-wa" id="lStreak" aria-label="${ACT.n("meeting")} 연속 결석 경고 기준">${Array.from({ length: 19 }, (_, i) => i + 2).map((n) => `<option value="${n}" ${n === streakLimit() ? "selected" : ""}>${n}회부터</option>`).join("")}</select>
           <span class="small muted">멤버 · 출석 · 대시보드에 빨간 표시</span></div>
-        <button type="button" class="btn btn-primary btn-sm x-ss" id="lSave">목록 저장</button>
+        <button type="button" class="btn btn-primary btn-sm x-ss" id="lSave">저장</button>
       </section>
 `; },
     bind: (c) => {

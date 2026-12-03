@@ -106,7 +106,7 @@
     e.preventDefault(); e.stopPropagation();
     pickFrom(inp);
   }, true);
-  // 031 → v34.1: 악보 지우기 (곡 · 메들리 상세 · 콘티 쓰기) — 원본 · 저장된 악보 모두
+  // 031 → v34.1: 악보 삭제 (곡 · 메들리 상세 · 콘티 쓰기) — 원본 · 저장된 악보 모두
   //  올라온 콘티에 쓰였어도 지워요: 그 콘티에서는 그 곡이 '악보 없이'가 되고 '악보 바뀜'으로 표시돼요 (알림 없음)
   //  누가: 리더십 · 올린 사람 · 그 예배 인도자 · 밴드 마스터 (서버 delete_sheet가 확인해요)
   async function delSheet(id, svcId = null) {
@@ -118,7 +118,7 @@
     else lines.push("아직 어느 콘티에도 쓰이지 않았어요.");
     if (d.ink || d.notes) lines.push(`이 악보에 쓴 ${[d.ink ? `공유 필기 ${d.ink}획` : "", d.notes ? `내 메모 ${d.notes}쪽(팀원 것 포함)` : ""].filter(Boolean).join(" · ")}도 함께 지워져요.`);
     lines.push("되돌릴 수 없어요.");
-    const ok = window.UI ? await UI.confirm({ title: `'${d.name || "이 악보"}' 지우기`, msg: lines.join("\n\n"), ok: "지우기", danger: true })
+    const ok = window.UI ? await UI.confirm({ title: `'${d.name || "이 악보"}' 삭제`, msg: lines.join("\n\n"), ok: "삭제", danger: true })
       : confirm(`'${d.name || "이 악보"}'을(를) 지울까요?\n\n${lines.join("\n\n")}`);
     if (!ok) return false;
     const { data, error } = await sb.rpc("delete_sheet", { p_id: id, p_service: svcId, p_dry: false });
@@ -205,7 +205,7 @@
     const tail = links.length ? "\n\n" + links.map((l) => `${l.label}: ${shareUrl(l.token)}`).join("\n") : "";
     return `${head}\n\n${blocks.join("\n\n")}${pl}${tail}`;
   }
-  // 4.3.3.8 재생목록 만들기 · 고치기 (서버 /api/conti playlist) — loud면 결과를 알려요. 결과: { id } | { skipped } | { error }
+  // 4.3.3.8 재생목록 만들기 · 수정 (서버 /api/conti playlist) — loud면 결과를 알려요. 결과: { id } | { skipped } | { error }
   async function playlistSync(sid, loud) {
     try {
       const r = await meApi("/api/conti", { action: "playlist", service_id: sid });
@@ -413,10 +413,10 @@
     } catch { WAKE.lock = null; }
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && WAKE.want) wake(true); });
-  // BPM 고치기 작은 창 (콘티 곡 보기 · 악보 보기)
+  // BPM 수정 작은 창 (콘티 곡 보기 · 악보 보기)
   function bpmPop(anchor, cur, onSave) {
     document.querySelector(".bpm-pop")?.remove();
-    const el = document.createElement("div"); el.className = "bpm-pop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "BPM 고치기");
+    const el = document.createElement("div"); el.className = "bpm-pop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "BPM 수정");
     let meter = cur.meter || "4/4";
     el.innerHTML = `<b>BPM · 박자</b><div class="row"><input class="input" id="bpmIn" inputmode="numeric" maxlength="3" value="${cur.bpm || ""}" placeholder="예: 72" aria-label="BPM">
       <span class="chips2" id="bpmMeter">${METERS.map((m) => `<button type="button" data-m="${m}" aria-pressed="${m === meter}">${m}</button>`).join("")}</span></div>
@@ -732,7 +732,7 @@
     root.querySelector("[data-vnews-x]").addEventListener("click", (e) => { e.stopPropagation(); ls.set(BRAND.key(`vnews.${v.id}`), 1); root.querySelector(".cv-vnews")?.remove(); });
   }
   // v34.1: 팀원 찬양 › 콘티 — 예배 고르기(◀ 선택 ▶) · 콘티 카드(곡 목록 + 악보 열기) · 콘티 다음 순서(펼침) · 라인업(얼굴 묶음 → 서랍) · 곡 서랍(정보 | 부른 기록)
-  //  data-cv-* 동작(악보 보기 · 고치기 · BPM · 순서 · 적용찬양 · 복사)은 예전 그대로예요
+  //  data-cv-* 동작(악보 보기 · 수정 · BPM · 순서 · 적용찬양 · 복사)은 예전 그대로예요
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = { left: SVG('<path d="m15 18-6-6 6-6"/>'), right: SVG('<path d="m9 18 6-6-6-6"/>'), updown: SVG('<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>'), chev: SVG('<path d="m6 9 6 6 6-6"/>'),
     file: SVG('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'), music: SVG('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
@@ -789,8 +789,8 @@
     const role = my ? (my.pos === "leader" ? "인도" : `${my.sl ? "싱어 리더" : my.bm ? "밴드 마스터" : POS[my.pos] || ""}`) : "";
     const pages = items.reduce((a, x) => a + (x.sheet_pages || 0), 0);
     const shChg = pub && sl.sheet_changes && (!sl.changes?.at || sl.sheet_changes.at > sl.changes.at) ? sl.sheet_changes : null;
-    const editBtn = f.can_edit ? `<button type="button" class="u-b ${pub ? "u-o" : "u-p"}" data-cv-edit="${f.id}">${pub ? "콘티 고치기" : sl ? "이어서 쓰기" : "콘티 쓰기"}</button>`
-      : pub && f.can_edit_sheets ? `<button type="button" class="u-b u-o" data-cv-edit="${f.id}">악보 고치기</button>` : "";
+    const editBtn = f.can_edit ? `<button type="button" class="u-b ${pub ? "u-o" : "u-p"}" data-cv-edit="${f.id}">${pub ? "콘티 수정" : sl ? "이어서 쓰기" : "콘티 쓰기"}</button>`
+      : pub && f.can_edit_sheets ? `<button type="button" class="u-b u-o" data-cv-edit="${f.id}">악보 수정</button>` : "";
     const tgt = f.target_sec || 0, pct = tgt ? Math.min(100, Math.round((100 * rt) / tgt)) : 0;
     const sw = `<div class="u-wsw cvw-sw"><button type="button" class="u-ar" aria-label="이전 예배" data-cv-step="-1" ${fi <= 0 ? "disabled" : ""}>${IC.left}</button>
         <button type="button" class="u-wsel" data-cv-weeks aria-label="예배 고르기"><span class="u-ic"><b>${esc(svcTitle(f, list))}${f.ministry_id ? ` · ${mdw(f.date)}` : ""}</b><small>${esc(wkSub(f, mineIn))}</small></span>${IC.updown}</button>
@@ -894,7 +894,7 @@
         + (log.length > 30 ? `<p class="small muted" style="margin:8px 0 0">${log.length - 30}번 더 · '곡 자세히'에서 모두 봐요</p>` : "")
       : `<p class="small muted x-m0">아직 부른 기록이 없어요.</p>`;
     const body = s.el.querySelector(".cvw-dbody");
-    const show = (t) => { body.innerHTML = `<div class="u-vin">${t ? rec : info}</div><div class="cvw-dacts"><button type="button" class="u-b u-gh u-sm cvw-more" data-cv-detail>곡 자세히 · 악보 · 레퍼런스 모두</button>${f.setlist?.status === "published" && x.sheet_path ? `<button type="button" class="u-b u-o u-sm cvw-sxp" data-cv-sxp>${ICO.dl}이 곡 악보 받기</button>` : ""}</div>`;
+    const show = (t) => { body.innerHTML = `<div class="u-vin">${t ? rec : info}</div><div class="cvw-dacts"><button type="button" class="u-b u-gh u-sm cvw-more" data-cv-detail>곡 자세히</button>${f.setlist?.status === "published" && x.sheet_path ? `<button type="button" class="u-b u-o u-sm cvw-sxp" data-cv-sxp>${ICO.dl}이 곡 악보 받기</button>` : ""}</div>`;
       s.el.querySelectorAll(".cvw-dseg [data-tab]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.tab === t))); };
     show(0);
     s.el.addEventListener("click", (e) => {
@@ -912,14 +912,14 @@
     const ed = list.length && f.applied_meta?.edited_at ? f.applied_meta : null;
     return `<section class="card"><div class="card-title cv-ct">적용찬양 <small>${list.length ? `${list.length}곡` : "아직 없어요"}</small>${ed ? `<span class="chip chip-mid cv-aped" title="${esc(ed.edited_by || "")}">수정됨 · ${esc(fmtDateTime(ed.edited_at))}</span>` : ""}</div>
       ${list.map((x) => `<button type="button" class="cv-prow" data-cv-at="a:${x.id}"><span class="cv-ptag">적용</span><span class="cv-st2"><b>${esc(x.title)}</b><small>${[x.key, `${x.images.length}장`, x.note].filter(Boolean).map(esc).join(" · ")}</small></span><span class="cv-go">보기</span></button>`).join("")}
-      ${f.can_applied ? `<button type="button" class="btn btn-soft btn-sm x-ss" data-cv-applied>${list.length ? "적용찬양 고치기" : "+ 적용찬양 올리기"}</button>` : ""}</section>`;
+      ${f.can_applied ? `<button type="button" class="btn btn-soft btn-sm x-ss" data-cv-applied>${list.length ? "적용찬양 수정" : "+ 적용찬양 올리기"}</button>` : ""}</section>`;
   }
   // 029: 예배 순서 카드 — 본 콘티 · 축복송 · 등단송 · 적용찬양 · 백업찬양 · 성찬 · 봉헌 · 축도 · 특별순서 (예배마다 순서)
   //  누르면 그 순서부터 악보 보기. 인도자 · 밴드 마스터 · 리더십은 '순서 · 특별순서'로 끌어서 바꿔요
   //  v34.1: '콘티 다음 순서' 펼침 목록 — 본 콘티 다음 순서들. 펼치면 설명과 '이 순서부터 악보 열기'
   function flowCard(f) {
     const acc = (k, tag, title, sub, inner, extra = "") => `<div class="u-acc-i"><button type="button" class="u-acc-t" data-cv-acc aria-expanded="false"><span class="u-tag ${k === "backup" ? "u-g" : ""}">${tag}</span><span class="u-ic"><b>${title}</b><small>${sub}</small></span>${extra}<span class="u-chev">${IC.chev}</span></button>
-      <div class="u-coll"><div><div class="u-acc-in">${inner}<button type="button" class="u-b u-gh u-sm cvw-at" data-cv-at="${k}">이 순서부터 악보 열기</button></div></div></div></div>`;
+      <div class="u-coll"><div><div class="u-acc-in">${inner}<button type="button" class="u-b u-gh u-sm cvw-at" data-cv-at="${k}">여기부터 악보</button></div></div></div></div>`;
     // v37: 예배 큐시트 (맨 앞) — 올리기 · 바꾸기는 그 예배 인도자 · 메인건반 · 리더십
     const q = f.cue && (f.cue.path || f.cue.images?.length) ? f.cue : null;
     const cueRow = q ? acc("q:cue", "큐", "예배 큐시트", [q.images?.length ? `사진 ${q.images.length}장` : `${q.pages}쪽`, q.by_name].filter(Boolean).map(esc).join(" · "),
@@ -931,7 +931,7 @@
         if (!f.applied?.length) return f.can_applied ? `<div class="u-acc-i"><div class="u-acc-t cvw-dim"><span class="u-tag">적용</span><span class="u-ic"><b>적용찬양</b><small>아직 없어요</small></span><button type="button" class="u-b u-s u-sm" data-cv-applied>+ 올리기</button></div></div>` : "";
         const ed = f.applied_meta?.edited_at ? f.applied_meta : null;
         return acc(`a:${f.applied[0].id}`, "적용", "적용찬양", f.applied.map((x) => esc(x.title)).join(" · "),
-          `${f.applied.map((x) => `<span>${esc(x.title)} · ${[x.key, `${x.images.length}장`, x.note].filter(Boolean).map(esc).join(" · ")}</span>`).join("")}${ed ? `<span class="cv-aped">수정됨 · ${esc(fmtDateTime(ed.edited_at))}</span>` : ""}${f.can_applied ? `<button type="button" class="u-lnk x-ss" data-cv-applied>적용찬양 고치기</button>` : ""}`,
+          `${f.applied.map((x) => `<span>${esc(x.title)} · ${[x.key, `${x.images.length}장`, x.note].filter(Boolean).map(esc).join(" · ")}</span>`).join("")}${ed ? `<span class="cv-aped">수정됨 · ${esc(fmtDateTime(ed.edited_at))}</span>` : ""}${f.can_applied ? `<button type="button" class="u-lnk x-ss" data-cv-applied>적용찬양 수정</button>` : ""}`,
           ed ? `<span class="u-badge u-mid">수정됨</span>` : "");
       }
       if (k === "backup") return f.past ? "" : acc("backup", "백업", "백업찬양", `<span class="cv-bkst">기도회 때</span>`, `<span>기도회 때 · 인도자가 진행하면 따라가요</span>`);
@@ -987,21 +987,21 @@
         ${PROCK.toggleKind() ? `<section class="card"><label class="checkrow"><input type="checkbox" id="foEnt" ${svc.entrance ? "checked" : ""} ${procE ? "" : "disabled"}><span><b>${esc(entName)} 쓰기</b><small>${procE ? `${esc(procE.title)}${procE.key ? ` · ${esc(procE.key)}` : ""} · ` : `리더십이 ${esc(entName)}을 아직 올리지 않았어요 · `}${svc.ministry_id ? "사역은 기본으로 켜져 있어요" : `${esc(WN())}${(WN().charCodeAt(WN().length - 1) - 44032) % 28 ? "은" : "는"} 기본으로 꺼져 있어요`}</small></span></label></section>` : ""}
         ${svc.can_cue ? `<section class="card"><div class="card-title cv-ct">예배 큐시트 <small>팀원 모두의 악보 보기 맨 앞 · 사람마다 옮길 수 있어요</small></div>
           ${svc.cue ? `<div class="cv-sheet"><span class="cv-ptag">큐</span><span class="cv-st2"><b>예배 큐시트</b><small>${[svc.cue.images?.length ? `사진 ${svc.cue.images.length}장` : `PDF ${svc.cue.pages}쪽`, svc.cue.by_name, fmtDateTime(svc.cue.updated_at)].filter(Boolean).map(esc).join(" · ")}</small></span>
-            <span class="row x2-4"><button type="button" class="btn btn-ghost btn-sm" data-fo="cue">바꾸기 · 지우기</button></span></div>`
+            <span class="row x2-4"><button type="button" class="btn btn-ghost btn-sm" data-fo="cue">교체 · 삭제</button></span></div>`
           : `<button type="button" class="btn btn-soft btn-sm x-ss" data-fo="cue">+ 큐시트 올리기</button>`}</section>` : ""}
         <section class="card"><div class="card-title cv-ct">특별순서 <small>예: 파송식 · 이 예배에만 · RT · 카톡 복사에는 넣지 않아요</small></div>
           ${ex.map((x) => `<div class="cv-sheet" data-fx="${x.id}"><span class="cv-ptag">특별</span><span class="cv-st2"><b>${esc(x.title)}</b><small>${[x.key, bpmText(x.bpm, x.meter), x.images?.length ? `사진 ${x.images.length}장` : x.pages ? `PDF ${x.pages}쪽` : "악보 없음", x.memo].filter(Boolean).map(esc).join(" · ")}</small></span>
-            <span class="row x2-4"><button type="button" class="btn btn-ghost btn-sm" data-fxa="edit">고치기</button><button type="button" class="btn btn-ghost btn-sm" data-fxa="del">지우기</button></span></div>`).join("") || `<p class="small muted x-m0">아직 없어요.</p>`}
+            <span class="row x2-4"><button type="button" class="btn btn-ghost btn-sm" data-fxa="edit">수정</button><button type="button" class="btn btn-ghost btn-sm" data-fxa="del">삭제</button></span></div>`).join("") || `<p class="small muted x-m0">아직 없어요.</p>`}
           ${edit ? formHTML(edit) : `<button type="button" class="btn btn-soft btn-sm x-ss" data-fo="add">+ 특별순서</button>`}</section>`;
     };
-    const formHTML = (x) => `<div class="ap-form fx-form" id="fxForm"><b>${x.id ? "특별순서 고치기" : "특별순서 더하기"}</b>
+    const formHTML = (x) => `<div class="ap-form fx-form" id="fxForm"><b>${x.id ? "특별순서 수정" : "특별순서 추가"}</b>
       <label class="field">이름<input class="input" id="fxT" maxlength="60" value="${esc(x.title || "")}" placeholder="예: 파송식"></label>
       <div class="row x2-26"><label class="field" style="flex:0 0 100px">키<input class="input" id="fxK" maxlength="12" value="${esc(x.key || "")}" placeholder="선택"></label>
         <label class="field x2-27">BPM<input class="input" id="fxB" inputmode="numeric" maxlength="3" value="${x.bpm || ""}" placeholder="선택"></label>
         <label class="field x-f1">메모 <span class="hint">· 팀원에게 보여요</span><input class="input" id="fxM" maxlength="300" value="${esc(x.memo || "")}" placeholder="예: 파송 기도 후 · 1절만"></label></div>
       <label class="btn btn-soft btn-sm cv-upl x-ss">${x.id && (x.path || x.images?.length) ? "악보 바꾸기" : "악보 고르기"} (PDF 1개 또는 사진 여러 장 · 선택)<input type="file" accept="application/pdf,image/*" multiple id="fxF" hidden></label>
       <span class="small muted" id="fxP">${x.id && (x.path || x.images?.length) ? "고르지 않으면 지금 악보를 그대로 써요" : "악보 없이도 순서에 넣을 수 있어요"}</span>
-      <div class="row"><button type="button" class="btn btn-primary btn-sm" data-fo="save">${x.id ? "저장" : "더하기"}</button><button type="button" class="btn btn-ghost btn-sm" data-fo="cancel">취소</button></div></div>`;
+      <div class="row"><button type="button" class="btn btn-primary btn-sm" data-fo="save">${x.id ? "저장" : "추가"}</button><button type="button" class="btn btn-ghost btn-sm" data-fo="cancel">취소</button></div></div>`;
     const el = openLayer("cv-sheetpage", `<div class="cvs-top"><button type="button" class="cvv-back light" data-fo-close aria-label="닫기">${ICO.back}</button><b>예배 순서 · ${esc(svcShort(svc))}</b></div><div class="cvs-body" id="foBody"></div>`, () => after?.());
     const body = $("#foBody", el);
     draw();
@@ -1090,7 +1090,7 @@
           if (error) throw new Error(error.message || "저장하지 못했어요");
           toast(edit.id ? "특별순서를 고쳤어요" : `'${title}'을 순서에 더했어요 · 축도송 앞에 넣었어요`, 3000);
           edit = null; await reload();
-        } catch (err) { toast(err.message || "저장하지 못했어요", 4000); b.disabled = false; b.textContent = edit?.id ? "저장" : "더하기"; }
+        } catch (err) { toast(err.message || "저장하지 못했어요", 4000); b.disabled = false; b.textContent = edit?.id ? "저장" : "추가"; }
       }
     });
     return el;
@@ -1108,7 +1108,7 @@
   // v40: 진행곡 종류 · 기본 순서는 DB(proc_kinds · team_settings.flow_default) — assets/proc.js PROCK (같은 객체를 다시 채워요)
   const PROC = PROCK.PROC, PROC_ORDER = PROCK.ORDER;
   // 024: 쪽마다 내 메모 자리(ink) — 예배 진행곡은 그 곡(id) × 쪽
-  // 027: ctx = { svc, date, canEdit, canEraseAll } 가 있으면 공유 필기(악보 고치기)도 — 리더십이 그 곡을 바꿀 때까지 쌓여요
+  // 027: ctx = { svc, date, canEdit, canEraseAll } 가 있으면 공유 필기(악보 수정)도 — 리더십이 그 곡을 바꿀 때까지 쌓여요
   const procPages = (x, ctx) => (x.images?.length ? x.images.map((img) => ({ img })) : x.path ? (isImg(x.path) ? [{ img: x.path }] : Array.from({ length: x.pages || 1 }, (_, k) => ({ path: x.path, p: k + 1 }))) : [])
     .map((pg, k) => (x.id ? { ...pg, ink: { key: `p:${x.id}`, page: k + 1 },
       shared: ctx?.svc ? { sheet: `p:${x.id}`, page: k + 1, date: ctx.date, svc: ctx.svc, canEdit: !!ctx.canEdit, canEraseAll: !!ctx.canEraseAll, kind: "extra", name: x.title } : null } : pg));
@@ -1162,8 +1162,8 @@
     const leader = (svc.lineup || []).find((x) => x.pos === "leader")?.name || "";
     // 026: 메들리 — 뒤 곡은 '+' 칩. 뒤 곡에 악보가 없으면(합친 악보) 앞 칩 이름에 이어 붙임
     const src0 = pub || svc.can_edit ? sl?.items || [] : [];
-    // 030: 확정 전(임시 저장)에도 콘티를 고칠 수 있는 사람(인도자 · 밴드 마스터 · 리더십)은 악보 고치기
-    // v37: 악보 고치기(공유 필기)는 그 예배 라인업 전원 + 리더십 (can_ink) — BPM · 악보 파일은 그대로 can_edit_sheets
+    // 030: 확정 전(임시 저장)에도 콘티를 고칠 수 있는 사람(인도자 · 밴드 마스터 · 리더십)은 악보 수정
+    // v37: 악보 수정(공유 필기)는 그 예배 라인업 전원 + 리더십 (can_ink) — BPM · 악보 파일은 그대로 can_edit_sheets
     const fixOK = !!svc.can_edit || (!!(svc.can_ink ?? svc.can_edit_sheets) && pub);
     const conti = src0.map((x, i) => ({ id: `c:${i}`, tag: groupInfo(src0, i).join ? "+" : String(groupInfo(src0, i).n), join: groupInfo(src0, i).join, title: x.title, key: keyText(x) === "–" ? "" : keyText(x), ord: x.ord ?? i + 1, bpm: x.bpm, meter: x.meter, song: true, song_id: x.song_id, pt: x.song_id ? `s:${x.song_id}` : null, rawKey: x.key || "",
       ref: refOf(src0, i), refs: refsOf(src0, i),
@@ -1176,7 +1176,7 @@
     for (let k = conti.length - 1; k > 0; k--) if (conti[k].join && !conti[k].src.length && conti[k - 1].song) {
       conti[k - 1].title += ` + ${conti[k].title}`; if (conti[k].key) conti[k - 1].key = [conti[k - 1].key, conti[k].key].filter(Boolean).join(" / "); conti.splice(k, 1);
     }
-    // 027: 적용찬양 · 예배 진행곡도 악보 고치기 (권한 · 지우기는 콘티와 같아요) — 적용찬양은 그 예배 사진에만
+    // 027: 적용찬양 · 예배 진행곡도 악보 수정 (권한 · 삭제는 콘티와 같아요) — 적용찬양은 그 예배 사진에만
     const ctx = { svc: svc.id, date: svc.date, canEdit: !!(svc.can_ink ?? svc.can_edit_sheets), canEraseAll: !!svc.can_edit };
     const out = [];
     // v37: 예배 큐시트 — 기본은 맨 앞 (사람마다 '내 순서'로 옮겨요)
@@ -1194,7 +1194,7 @@
     return out;
   }
   // =================================================================== v37: 예배 큐시트 · 내 쪽 · 내 순서
-  //  큐시트: 예배마다 한 장(cue_sheets) — 악보 보기 맨 앞이 기본 · 내 메모 q:<id> · 악보 고치기(공유 필기) q:<id>
+  //  큐시트: 예배마다 한 장(cue_sheets) — 악보 보기 맨 앞이 기본 · 내 메모 q:<id> · 악보 수정(공유 필기) q:<id>
   //  내 쪽: my_pages — once(이번 예배만) · every(매 예배) · song(이 곡이 있을 때마다) · 나만 / 같은 포지션과 공유 · 내 메모 m:<id>
   //  내 순서: viewer_orders — 이 예배(scope = 예배 id, keys = 칸 순서) · 다음에도(scope = 'default', keys = 종류 순서)
   let MY_ID = null;
@@ -1457,20 +1457,20 @@
     if (error) { toast("빼지 못했어요"); return false; }
     toast("뺐어요"); return true;
   }
-  // 예배 큐시트 올리기 · 바꾸기 · 지우기 (그 예배 인도자 · 메인건반 · 리더십)
+  // 예배 큐시트 올리기 · 바꾸기 · 삭제 (그 예배 인도자 · 메인건반 · 리더십)
   function cueSheet(svc, onDone) {
     const q = svc.cue;
     const s = UI.sheet({ title: q ? "예배 큐시트 바꾸기" : "예배 큐시트 올리기", desc: `${svcShort(svc)} · 팀원 모두의 악보 보기 맨 앞에 보여요 (사람마다 옮길 수 있어요)`,
-      html: `${q ? `<p class="small muted x-m0">지금: ${q.images?.length ? `사진 ${q.images.length}장` : `PDF ${q.pages}쪽`} · ${esc(q.by_name || "")} · ${esc(fmtDateTime(q.updated_at))}<br>바꾸면 큐시트 위에 쓴 '악보 고치기' 필기는 지워져요.</p>` : ""}
+      html: `${q ? `<p class="small muted x-m0">지금: ${q.images?.length ? `사진 ${q.images.length}장` : `PDF ${q.pages}쪽`} · ${esc(q.by_name || "")} · ${esc(fmtDateTime(q.updated_at))}<br>바꾸면 큐시트 위에 쓴 '악보 수정' 필기는 지워져요.</p>` : ""}
         <div class="mp-src"><label class="mp-b"><input type="file" accept="image/*" capture="environment" data-cq-file hidden>사진 찍기</label><label class="mp-b"><input type="file" accept="image/*" multiple data-cq-file hidden>사진 고르기</label><label class="mp-b"><input type="file" accept="application/pdf" data-cq-file hidden>PDF 파일</label></div>
         <p class="small muted" id="cqGot">PDF 1개 또는 사진 여러 장(12장까지)</p>
-        <div class="u-cf-acts">${q ? `<button type="button" class="u-b u-o" data-cq="del">지우기</button>` : `<button type="button" class="u-b u-o" data-u-close>취소</button>`}<button type="button" class="u-b u-p" data-cq="save" disabled>${q ? "바꾸기" : "올리기"}</button></div>` });
+        <div class="u-cf-acts">${q ? `<button type="button" class="u-b u-o" data-cq="del">삭제</button>` : `<button type="button" class="u-b u-o" data-u-close>취소</button>`}<button type="button" class="u-b u-p" data-cq="save" disabled>${q ? "바꾸기" : "올리기"}</button></div>` });
     let files = [];
     s.el.addEventListener("change", (e) => { const f = e.target.closest("[data-cq-file]"); if (!f?.files?.length) return; files = [...f.files]; s.el.querySelector("#cqGot").textContent = files.map((x) => x.name).join(", "); s.el.querySelector("[data-cq=save]").disabled = false; });
     s.el.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-cq]"); if (!b) return;
       if (b.dataset.cq === "del") {
-        if (!(await UI.confirm({ title: "예배 큐시트 지우기", msg: "팀원 악보 보기에서 빠져요. 큐시트 위에 쓴 필기도 지워져요.", ok: "지우기", danger: true }))) return;
+        if (!(await UI.confirm({ title: "예배 큐시트 삭제", msg: "팀원 악보 보기에서 빠져요. 큐시트 위에 쓴 필기도 지워져요.", ok: "삭제", danger: true }))) return;
         const { error } = await sb.from("cue_sheets").delete().eq("service_id", svc.id);
         if (error) return toast(error.message || "지우지 못했어요", 3500);
         s.close(); toast("예배 큐시트를 지웠어요"); return onDone();
@@ -1485,7 +1485,7 @@
       } catch (err) { toast(err.message || "올리지 못했어요", 4000); b.disabled = false; b.textContent = q ? "바꾸기" : "올리기"; }
     });
   }
-  // 030: startFix = 열자마자 '악보 고치기' 켜기 (곡 칸에서 파일로 더한 악보) · noFork = '새 악보로 저장' 없이 (콘티 쓰기의 통합본 보기)
+  // 030: startFix = 열자마자 '악보 수정' 켜기 (곡 칸에서 파일로 더한 악보) · noFork = '새 악보로 저장' 없이 (콘티 쓰기의 통합본 보기)
   //      보기 방식 한 쪽 · 두 쪽 · 세로 (이 기기에 기억) · 파트 악보(일렉 · 드럼 …) — 공용 먼저, 위쪽 단추로 바꿔요
   const VIEW_K = BRAND.key("view.mode"), VIEW_NAME = { one: "한 쪽", two: "두 쪽", scroll: "세로" };
   async function openViewer(svc, { song = 0, at = null, single = null, items: given = null, title: givenTitle = null, follow = false, startFix = false, noFork = false } = {}) {
@@ -1576,7 +1576,7 @@
     const bpmable = (x) => !!x && (x.song || !!x.bt);
     // 027: 메트로놈 함께 맞추기 — 함께 켜져 있으면 다른 순서에서도 깜빡임은 계속
     V.ms = hasBpm ? metroSync(svc, () => drawBpm()) : null;
-    // v37: 메트로놈은 '♩=72' 칩 하나 — 누르면 아래에 창(깜빡임 · 소리 · 쪼개기 · 음량 · BPM 고치기 · 함께 맞추기)
+    // v37: 메트로놈은 '♩=72' 칩 하나 — 누르면 아래에 창(깜빡임 · 소리 · 쪼개기 · 음량 · BPM 수정 · 함께 맞추기)
     const drawBpm = () => {
       const box = $("#cvvBpm", el); if (!box) return;
       const x = V.items[V.pages[V.cur]?.i], ms = V.ms, sync = !!ms?.on, r = ms?.row;
@@ -1602,7 +1602,7 @@
         ? `<button type="button" class="cvv-msync ${sync ? "on" : ""}" data-cvv="sync" aria-pressed="${sync}"><span><b>함께 맞추기${sync ? ` · ♩=${r.bpm}` : ""}</b><small>라인업 기기를 같은 박으로 · 소리는 각자</small></span><i class="cvv-sw" aria-hidden="true"></i></button>`
         : sync ? `<p class="cvv-mnote">${ICO.sync} ${esc(r.by_name || "")}님이 켠 함께 맞추기를 따라가는 중 · ♩=${r.bpm}</p>`
         : `<p class="cvv-mnote">함께 맞추기는 그 예배 ${esc(metroWho())} 켜요. 켜지면 칩에 '함께'가 붙고 자동으로 따라가요.</p>`;
-      pop.innerHTML = `<div class="cvv-mhead"><b>${own?.bpm ? `♩=${own.bpm}` : sync ? `♩=${r.bpm}` : "BPM 없음"}</b><span>${esc([own?.meter || (sync ? r.meter : ""), x?.title].filter(Boolean).join(" · "))}</span>${can ? `<button type="button" class="cvv-med" data-cvv="bpm">${own?.bpm ? "BPM 고치기" : "BPM 입력"}</button>` : ""}</div>
+      pop.innerHTML = `<div class="cvv-mhead"><b>${own?.bpm ? `♩=${own.bpm}` : sync ? `♩=${r.bpm}` : "BPM 없음"}</b><span>${esc([own?.meter || (sync ? r.meter : ""), x?.title].filter(Boolean).join(" · "))}</span>${can ? `<button type="button" class="cvv-med" data-cvv="bpm">${own?.bpm ? "BPM 수정" : "BPM 입력"}</button>` : ""}</div>
         ${own?.bpm || sync ? `<div class="cvv-mrow"><button type="button" class="cvv-dot" data-cvv="metro"></button><span class="cvv-mlab">눌러서 깜빡임 → 소리 → 끄기</span><button type="button" class="cvv-sub hidden" data-cvv="sub"></button><input type="range" class="cvv-vol hidden" min="0" max="100" aria-label="메트로놈 음량"></div>` : ""}
         ${syncHTML}`;
       const d2 = pop.querySelector(".cvv-dot"); if (d2) METRO.bind(d2);
@@ -1638,7 +1638,7 @@
       const back = el.querySelector("[data-cvv=unone]");
       if (back) { back.classList.toggle("hidden", !(V.temp && V.mode !== "one" && !V.penTemp)); back.textContent = `${VIEW_NAME[V.mode]} 보기로`; }
     };
-    // 두 쪽 · 세로일 때도 아래 한 쪽 무대는 지금 쪽을 들고 있어요 (메모 · 악보 고치기 단추가 그 쪽 기준)
+    // 두 쪽 · 세로일 때도 아래 한 쪽 무대는 지금 쪽을 들고 있어요 (메모 · 악보 수정 단추가 그 쪽 기준)
     const syncInk = () => {
       clearTimeout(V.syncT);
       V.syncT = setTimeout(() => { const pg = V.pages[V.cur]; if (!pg || !V.ink) return; if (pg.path || pg.img) Promise.resolve(V.ink.show(pg, () => false)).catch(() => {}); else V.ink.clear(); }, 250);
@@ -1936,7 +1936,7 @@
     if (multiOn()) applyMode(); else draw();
     // v37: 내 순서를 정한 뒤 인도자가 예배 순서를 바꿨으면 한 줄 안내
     if (V.ordChanged) el.querySelector(".cvv-strip")?.insertAdjacentHTML("afterend", `<div class="cvv-ordchg"><span>예배 순서가 바뀌었어요 · 새로 생긴 칸만 기본 자리에 넣었어요</span><button type="button" data-cvv="ordfix">${V.P?.defOrd ? "내 기본 순서로 맞추기" : "기본 순서로 맞추기"}</button><button type="button" data-cvv="ordkeep">그대로</button></div>`);
-    // 030: 곡 칸에서 파일로 더한 악보 — 열자마자 '악보 고치기'
+    // 030: 곡 칸에서 파일로 더한 악보 — 열자마자 '악보 수정'
     if (startFix && V.ink) setTimeout(async () => { for (let i = 0; i < 40 && !V.ink.state.canEdit; i++) await new Promise((ok) => setTimeout(ok, 150)); if (V.ink.state.canEdit) V.ink.setPen(true, "shared"); }, 50);
     return el;
   }
@@ -1963,7 +1963,7 @@
     cv.style.width = `${Math.floor(v1.width * fit)}px`; cv.style.height = `${Math.floor(v1.height * fit)}px`;
   }
 
-  // =================================================================== 023: 적용찬양 올리기 · 고치기 (그림)
+  // =================================================================== 023: 적용찬양 올리기 · 수정 (그림)
   // 025: 같은 곡 묶기 — 이름에서 띄어쓰기 · 괄호 · 문장부호를 뺀 값 (DB applied_songs.norm과 같은 규칙)
   const anorm = (t) => String(t || "").toLowerCase().replace(/[\s()[\]·.,!?'"-]/g, "");
   async function appliedNames() {
@@ -1982,9 +1982,9 @@
         <section class="card"><div class="card-title cv-ct">올린 곡 <small>${list.length}곡</small></div>
           ${list.map((x, i) => `<div class="cv-sheet" data-ap="${x.id}"><span class="cv-thumb ap" data-ap-thumb="${esc(x.images[0])}"></span>
             <span class="cv-st2"><b>${esc(x.title)}</b><small>${[x.key, `${x.images.length}장`, x.note].filter(Boolean).map(esc).join(" · ")}</small></span>
-            <span class="row x2-4">${i ? `<button type="button" class="btn btn-ghost btn-sm" data-apa="up">위로</button>` : ""}<label class="btn btn-ghost btn-sm cv-upl">사진 바꾸기<input type="file" accept="image/*" multiple data-apa-img hidden></label><button type="button" class="btn btn-ghost btn-sm" data-apa="del">지우기</button></span></div>`).join("") || `<p class="muted small x-m0">아직 없어요.</p>`}</section>
+            <span class="row x2-4">${i ? `<button type="button" class="btn btn-ghost btn-sm" data-apa="up">위로</button>` : ""}<label class="btn btn-ghost btn-sm cv-upl">사진 바꾸기<input type="file" accept="image/*" multiple data-apa-img hidden></label><button type="button" class="btn btn-ghost btn-sm" data-apa="del">삭제</button></span></div>`).join("") || `<p class="muted small x-m0">아직 없어요.</p>`}</section>
         <p class="small muted x-m0">${svc.applied_meta?.notified_at ? "처음 올릴 때 라인업에 알렸어요 · 그 뒤로 고치면 알림 없이 '수정됨'으로 보여요" : "처음 올리면 이 예배 라인업에 알림이 가요 · 그 뒤로 고치면 알림 없이 '수정됨'으로 보여요"}</p>
-        <section class="card ap-form"><div class="card-title cv-ct">곡 더하기</div>
+        <section class="card ap-form"><div class="card-title cv-ct">곡 추가</div>
           <label class="field"><span class="lrow">곡 이름<span class="hint">· 전에 쓴 이름을 고르면 같은 곡으로 묶여요</span></span><input class="input" id="apTitle" maxlength="80" list="apSug" autocomplete="off" placeholder="예: 주의 손에 나의 손을 포개고"></label>
           <datalist id="apSug">${SUG.map((x) => `<option value="${esc(x.title)}">${x.n}번</option>`).join("")}</datalist>
           <div class="ap-sug" id="apHint"></div>
@@ -2010,7 +2010,7 @@
     });
     el.addEventListener("change", async (e) => {
       if (e.target.id === "apFiles") $("#apPicked", el).textContent = e.target.files.length ? `사진 ${e.target.files.length}장 · 순서대로 이어서 보여요` : "고른 사진 없음";
-      // 027: 사진 바꾸기 — 그 곡에 쓴 악보 고치기 필기는 함께 지워져요
+      // 027: 사진 바꾸기 — 그 곡에 쓴 악보 수정 필기는 함께 지워져요
       if (e.target.matches("[data-apa-img]")) {
         const files = [...(e.target.files || [])], id = +e.target.closest("[data-ap]").dataset.ap, x = (svc.applied || []).find((y) => y.id === id);
         if (!files.length || !x) return;
@@ -2257,10 +2257,10 @@
     const isAdm = myParts.length ? (await sb.rpc("is_admin").then((r) => r.data === true, () => false)) : false;
     const partRow = (q) => `<div class="cv-sheet"><span class="cv-thumb ${q.thumb ? "" : "none"}">${q.thumb ? `<img src="${q.thumb}" alt="">` : ""}</span>
         <span class="cv-st2"><b><span class="chip chip-violet">${esc(partName(q.part))}</span> ${esc(q.name)}</b><small>${[q.key ? `키 ${esc(q.key)}` : "", `${q.pages}쪽`, q.by_name ? `${esc(q.by_name)} 올림` : "", md(String(q.created_at).slice(0, 10))].filter(Boolean).join(" · ")}</small></span>
-        <span class="row" style="gap:6px;flex:none"><button type="button" class="btn btn-ghost btn-sm" data-sd-part="${q.id}">보기</button><button type="button" class="btn btn-ghost btn-sm" data-sd-pdl="${q.id}" aria-label="${esc(q.name)} 받기">받기</button>${q.created_by === meId || isAdm ? `<button type="button" class="btn btn-ghost btn-sm" data-sd-pdel="${q.id}">지우기</button>` : ""}</span></div>`;
+        <span class="row" style="gap:6px;flex:none"><button type="button" class="btn btn-ghost btn-sm" data-sd-part="${q.id}">보기</button><button type="button" class="btn btn-ghost btn-sm" data-sd-pdl="${q.id}" aria-label="${esc(q.name)} 받기">받기</button>${q.created_by === meId || isAdm ? `<button type="button" class="btn btn-ghost btn-sm" data-sd-pdel="${q.id}">삭제</button>` : ""}</span></div>`;
     const sheetRow = (x) => `<div class="cv-sheet"><span class="cv-thumb ${x.thumb ? "" : "none"}">${x.thumb ? `<img src="${x.thumb}" alt="">` : ""}</span>
         <span class="cv-st2"><b>${esc(x.name)}</b><small>${x.kind === "original" ? `${x.key ? esc(x.key) + " · " : ""}필기 없음 · ${x.pages}쪽${x.by ? ` · ${esc(x.by)} 올림` : ""}` : `${x.from_date ? md(x.from_date) + " · " : ""}${x.pages}쪽 · ${x.used}번 씀${x.ink ? ` · 필기 ${x.ink}` : ""}${x.base_id ? " · 필기본" : ""}`}</small></span>
-        <button type="button" class="btn btn-ghost btn-sm" data-sd-view="${x.id}">보기</button><button type="button" class="btn btn-ghost btn-sm" data-sd-dl="${x.id}" aria-label="${esc(x.name)} 받기">받기</button>${up ? `<button type="button" class="btn btn-ghost btn-sm cv-del" data-sheet-del="${x.id}" aria-label="${esc(x.name)} 지우기">지우기</button>` : ""}</div>`;
+        <button type="button" class="btn btn-ghost btn-sm" data-sd-view="${x.id}">보기</button><button type="button" class="btn btn-ghost btn-sm" data-sd-dl="${x.id}" aria-label="${esc(x.name)} 받기">받기</button>${up ? `<button type="button" class="btn btn-ghost btn-sm cv-del" data-sheet-del="${x.id}" aria-label="${esc(x.name)} 삭제">삭제</button>` : ""}</div>`;
     const el = openLayer("cv-sheetpage", `<div class="cvs-top"><button type="button" class="cvv-back light" data-sd="close" aria-label="닫기">${ICO.back}</button><b>곡</b></div>
       <div class="cvs-body">
         <div class="cvs-head"><h2>${esc(song.title)}</h2><span class="small muted">${[song.main_key || st?.key_main ? `주로 부른 키 ${esc(song.main_key || st.key_main)}` : "", st?.keys ? esc(st.keys) : "", st?.leaders ? `인도 ${esc(st.leaders)}` : ""].filter(Boolean).join(" · ")}</span></div>
@@ -2337,7 +2337,7 @@
     const orig = (sheets || []).filter((x) => x.kind === "original"), saved = (sheets || []).filter((x) => x.kind === "sheet");
     const sheetRow = (x) => `<div class="cv-sheet"><span class="cv-thumb ${x.thumb ? "" : "none"}">${x.thumb ? `<img src="${x.thumb}" alt="">` : ""}</span>
         <span class="cv-st2"><b>${esc(x.name)}</b><small>${x.kind === "original" ? `${x.key ? esc(x.key) + " · " : ""}필기 없음 · ${x.pages}쪽` : `${x.from_date ? md(x.from_date) + " · " : ""}${x.pages}쪽 · ${x.used}번 씀${x.ink ? ` · 필기 ${x.ink}` : ""}`}</small></span>
-        <button type="button" class="btn btn-ghost btn-sm" data-md-view="${x.id}">보기</button>${up ? `<button type="button" class="btn btn-ghost btn-sm cv-del" data-sheet-del="${x.id}" aria-label="${esc(x.name)} 지우기">지우기</button>` : ""}</div>`;
+        <button type="button" class="btn btn-ghost btn-sm" data-md-view="${x.id}">보기</button>${up ? `<button type="button" class="btn btn-ghost btn-sm cv-del" data-sheet-del="${x.id}" aria-label="${esc(x.name)} 삭제">삭제</button>` : ""}</div>`;
     const el = openLayer("cv-sheetpage", `<div class="cvs-top"><button type="button" class="cvv-back light" data-md="close" aria-label="닫기">${ICO.back}</button><b>메들리</b></div>
       <div class="cvs-body">
         <div class="cvs-head"><h2>${esc(m.title)}</h2><span class="small muted">${m.songs.map((x) => `${esc(x.title)}${x.key ? " " + esc(x.key) : ""}`).join(" + ")}</span></div>
@@ -2402,7 +2402,7 @@
     await loadSongMeta(E, E.items.map((x) => x.song_id));
     await loadMedleyMeta(E, E.items.filter((x) => x.medley_id && !x.join).map((x) => x.medley_id));
     const el = openLayer("cv-editor", `<header class="ce-top"><button type="button" class="cvv-back light" data-ce="close" aria-label="닫기">${ICO.back}</button>
-        <span><span class="small muted">${esc(svcShort(svc))}${leaderName ? ` · 인도 ${esc(leaderName)}` : ""}</span><b>${esc(svcTitle(svc))} ${sheetsOnly ? "악보 고치기" : `콘티 ${E.pub ? "고치기" : "쓰기"}`}${E.past ? ` <span class="chip chip-gray">지난 예배</span>` : ""}</b></span>
+        <span><span class="small muted">${esc(svcShort(svc))}${leaderName ? ` · 인도 ${esc(leaderName)}` : ""}</span><b>${esc(svcTitle(svc))} ${sheetsOnly ? "악보 수정" : `콘티 ${E.pub ? "수정" : "쓰기"}`}${E.past ? ` <span class="chip chip-gray">지난 예배</span>` : ""}</b></span>
         <span class="ce2-saved" id="ceSaved" ${restored ? "" : "hidden"}><i></i><span class="l">이 기기에 자동 저장 · </span><em>${restored && saved?.at ? new Date(saved.at).toTimeString().slice(0, 5) : ""}</em></span></header>
       <div class="ce-body" id="ceBody"></div>
       <div class="ce-bar" id="ceBar"></div>`, () => after?.());
@@ -2489,7 +2489,7 @@
         <div class="ce2-g2"><div class="ce2-fl"><span class="ce2-lb">BPM · 박자 <small>· 팀 기준으로 저장돼요</small></span>${bpmCell(x)}</div>
           <label class="ce2-fl"><span class="ce2-lb">메모 <small>· 팀원에게 보여요</small></span><input class="input" data-f="memo" value="${esc(x.memo)}" maxlength="200" placeholder="예: 후렴 2번 반복"></label></div>
         <div class="ce2-tm">${CEI.clock}${x.join ? `<span>곡 시간 · <b>앞 곡 시간에 포함</b> · 메들리는 묶음 전체 시간 하나로</span><span class="ce-tm"><em class="ce-src team">앞 곡 시간에 포함</em></span>`
-          : `<span>${grpHead ? "메들리 전체 시간" : "곡 시간"}</span><span class="ce-tm"><input value="${x.dur ? mmss(x.dur) : ""}" data-f="dur" inputmode="numeric" aria-label="${esc(x.title)} ${grpHead ? "메들리 전체 시간" : "곡 시간"}" placeholder="0:00"><em class="ce-src ${srcTag[0]}">${srcTag[1]}</em></span><small>직접 고치기 · 비우면 다시 계산</small>`}</div>
+          : `<span>${grpHead ? "메들리 전체 시간" : "곡 시간"}</span><span class="ce-tm"><input value="${x.dur ? mmss(x.dur) : ""}" data-f="dur" inputmode="numeric" aria-label="${esc(x.title)} ${grpHead ? "메들리 전체 시간" : "곡 시간"}" placeholder="0:00"><em class="ce-src ${srcTag[0]}">${srcTag[1]}</em></span><small>직접 수정 · 비우면 다시 계산</small>`}</div>
         ${x.join ? "" : rtChips(x, i)}
         ${grpHead ? (x.medley_id ? `<div class="ce-mdl ce2-mdl"><span>메들리 <b>'${esc(x.medley_title || "")}'</b>로 넣었어요 · 악보 · 레퍼런스 · 시간은 메들리 기준</span></div>`
           : `<div class="ce-mdl ce2-mdl"><span>이 묶음을 <b>메들리로 저장</b>하면 다음에 한 번에 넣고, 합친 악보 · 레퍼런스 · 시간을 같이 써요</span><button type="button" class="u-b u-s u-sm" data-ce="save-medley">메들리로 저장</button></div>`) : ""}
@@ -2500,7 +2500,7 @@
       const now = sheet ? `<b>${esc(sheet.name)}</b><small>${[sheet.kind === "original" ? "원본 · 필기 없음" : sheet.from_date ? md(sheet.from_date) : "", `${sheet.pages}쪽`].filter(Boolean).join(" · ")}</small>`
         : x.sheet.mode === "saved" ? `<b>고른 악보</b>` : x.sheet.mode === "new" ? `<b>새 악보로 저장</b><small>통합본을 올리면 이 곡 쪽을 새 이름으로</small>` : `<b>악보 없이</b><small>${x.join ? "메들리 뒷곡은 앞 곡 악보에 함께 들어가요" : "보기 화면에 빈 쪽으로"}</small>`;
       return `<div class="ce2-cur"><span class="ce2-cn">${now}</span>${sheet ? `<button type="button" class="linkbtn ce-unlink" data-ce="sheet-none" aria-label="${esc(x.title)} 악보 이 콘티에서 빼기">빼기</button>` : ""}
-          ${sheet && sheet.kind === "sheet" ? `<button type="button" class="u-b u-o u-sm" data-ce="sheet-fix">${CEI.pen}이 악보 고치기 (필기)</button>` : ""}</div>
+          ${sheet && sheet.kind === "sheet" ? `<button type="button" class="u-b u-o u-sm" data-ce="sheet-fix">${CEI.pen}악보 수정 (필기)</button>` : ""}</div>
         ${x.sheet.mode === "new" ? `<div class="ce-new"><label class="u-b u-s u-sm ce-addfile">＋ 파일로 추가<input type="file" accept="application/pdf,image/*" multiple data-ce-add hidden></label><span class="ce-or small muted">또는 통합본에서</span><span class="ce-tag">새로 저장</span><input value="${esc(x.sheet.name)}" data-f="sheetname" aria-label="${esc(x.title)} 악보 이름" maxlength="60"><button type="button" class="linkbtn" data-ce="sheet-cancel">${list.length ? "취소" : "악보 없이"}</button>${list.length ? "" : `<span class="small muted ce-hint">저장된 악보가 아직 없어요 · PDF나 사진을 바로 더하거나, 아래 '악보 한 번에'로 올려요</span>`}</div>` : ""}
         ${sheetList(x, list)}`;
     }
@@ -2524,7 +2524,7 @@
             : `<span class="small muted">레퍼런스 없음 · 아래에서 고르거나 주소를 붙여 넣어요</span>`}</div>
         ${grp ? `<p class="small muted x-m0">메들리는 곡마다 영상을 넣을 수 있어요 · 메들리 전체 영상은 첫 곡에 넣어요 · 저장하면 다음에 이 메들리를 넣을 때 같이 들어와요</p>` : ""}
         ${refCands(x, st, refs)}
-        ${refs.length < 6 ? `<input class="input" data-f="refurl" placeholder="유튜브 주소 붙여 넣기 → 영상 더하기" value="" aria-label="${esc(x.title)} 레퍼런스 주소 더하기">` : `<span class="small muted">영상은 곡마다 6개까지예요</span>`}
+        ${refs.length < 6 ? `<input class="input" data-f="refurl" placeholder="유튜브 주소 붙여 넣기 → 영상 추가" value="" aria-label="${esc(x.title)} 레퍼런스 주소 추가">` : `<span class="small muted">영상은 곡마다 6개까지예요</span>`}
         ${ref ? `<div class="row ce-range"><span class="small x-b">대표 영상 구간</span><input class="input" data-f="rs" value="${mmss(rng?.start_sec ?? ref[1] ?? 0)}" aria-label="시작"> ~ <input class="input" data-f="re" value="${rng?.end_sec ? mmss(rng.end_sec) : ""}" placeholder="끝" aria-label="끝">
           <span class="small muted">${E.yt[ref[0]]?.duration_sec ? `영상 길이 ${mmss(E.yt[ref[0]].duration_sec)}` : E.ytConfigured ? "" : "영상 길이를 아직 몰라요"}</span></div>` : ""}`;
     }
@@ -2543,7 +2543,7 @@
       return `<div class="ce-refc">${list.map((r) => { const on = refs.some((q) => q[0] === r[0]), t = E.yt[r[0]]?.title || "";
         return `<div class="ce-rc ${on ? "on" : ""}"><button type="button" class="ce-rc-th" ${playAttrs(r[0], r[3] || 0, null, t || x.title)} aria-label="미리 보기"><img src="${ytThumb(r[0])}" alt="" loading="lazy"><span class="pl">${ICO.play}</span></button>
           <span class="ce-rc-t"><b>${esc(t || "영상 " + r[0].slice(0, 5) + "…")}</b><small>${r[1]}번${r[4] ? ` · 마지막 ${r[4].slice(2).replace(/-/g, ".")}` : ""}</small></span>
-          ${on ? `<span class="ce-rc-now">넣은 영상</span>` : `<button type="button" class="btn btn-soft btn-sm" data-ce="ref-use" data-yt="${esc(r[0])}" data-t="${r[3] || 0}" ${refs.length >= 6 ? "disabled" : ""}>${refs.length ? "더하기" : "이 영상으로"}</button>`}</div>`; }).join("")}</div>`;
+          ${on ? `<span class="ce-rc-now">넣은 영상</span>` : `<button type="button" class="btn btn-soft btn-sm" data-ce="ref-use" data-yt="${esc(r[0])}" data-t="${r[3] || 0}" ${refs.length >= 6 ? "disabled" : ""}>${refs.length ? "추가" : "이 영상으로"}</button>`}</div>`; }).join("")}</div>`;
     }
     // 032: 이전 연주 — 우리 팀 예배 영상에서 이 곡 (같은 키 먼저 · 최근 먼저). 누르면 그 곡 시작 지점부터 앱 안에서
     function prevList(sid, key, title) {
@@ -2576,7 +2576,7 @@
             <span class="ce-prev-i"><small>미리보기</small><b>${esc(v.name)}</b><span>${[v.kind === "original" ? "원본 악보" : v.from_date ? fmtDate(v.from_date, { year: "numeric", month: "numeric", day: "numeric" }) : "", v.kind !== "original" && v.from_leaders?.length ? `${esc(v.from_leaders.join(", "))} 콘티` : "", `${v.pages}쪽`].filter(Boolean).join(" · ")}</span>
               <span class="row"><button type="button" class="btn btn-ghost btn-sm" data-ce="sheet-big" data-id="${v.id}">크게 보기</button>${x.sheet.mode === "saved" && x.sheet.id === v.id
                 ? `<button type="button" class="btn btn-ghost btn-sm" data-ce="sheet-none">이 콘티에서 빼기</button>` : `<button type="button" class="btn btn-primary btn-sm" data-ce="sheet-use" data-id="${v.id}">이 악보 쓰기</button>`}
-                ${E.sheetsOnly ? "" : `<button type="button" class="btn btn-danger btn-sm ce-shdel" data-ce="sheet-del" data-id="${v.id}" aria-label="${esc(v.name)} 아예 지우기">지우기</button>`}</span></span></div>` : ""}`).join("")}
+                ${E.sheetsOnly ? "" : `<button type="button" class="btn btn-danger btn-sm ce-shdel" data-ce="sheet-del" data-id="${v.id}" aria-label="${esc(v.name)} 아예 삭제">삭제</button>`}</span></span></div>` : ""}`).join("")}
         <label class="ce-opt new file"><span class="cv-thumb sm plus">＋</span><b>파일로 추가</b><span>PDF · 사진으로 이 곡 악보를 바로 더하고 고쳐요</span><i></i><input type="file" accept="application/pdf,image/*" multiple data-ce-add hidden></label>
         <button type="button" class="ce-opt new" data-ce="sheet-new"><span class="cv-thumb sm plus">+</span><b>새 악보로 저장</b><span>통합본을 올리면 이 곡 쪽을 새 이름으로</span><i></i></button>
         <button type="button" class="ce-opt" data-ce="sheet-none"><span class="cv-thumb sm none"></span><b>악보 없이</b><span>보기 화면에 빈 쪽으로</span><i>${x.sheet.mode === "none" ? "✓" : ""}</i></button></div>`;
@@ -2746,10 +2746,10 @@
               <span class="ce-cmp-a"><b>올린 쪽이 고른 악보와 달라 보여요</b><span class="small muted">필기를 새로 했으면 새로 저장하세요.</span>
                 <button type="button" class="btn btn-primary btn-sm" data-cmp="new" data-i="${p.i}">새 악보로 저장</button><button type="button" class="btn btn-ghost btn-sm" data-cmp="keep" data-i="${p.i}">그대로 쓰기</button></span></div>` : ""}</div>`).join("")}</div>`;
       }
-      // 030: 통합본 보며 고치기 (확정 전에도) · 노트 앱 통합본은 접어서 보조로
+      // 030: 통합본 보며 수정 (확정 전에도) · 노트 앱 통합본은 접어서 보조로
       const fixWho = sheetsOnly ? "이 예배 밴드도 고칠 수 있어요" : E.pub ? "올린 콘티 · 고친 필기는 바로 저장 · 알림 없음" : "확정 전에도 고칠 수 있어요 · 고친 필기는 바로 저장 · 팀원에게는 콘티를 올린 뒤 보여요";
       return `<section class="ce2-card ce2-bulk ce-view"><div class="ce2-ch"><b>악보 한 번에</b><small>곡마다 고른 악보를 콘티 순서대로 이어서</small></div>
-        <div class="ce2-bk"><span class="ce2-ic">${CEI.pen}</span><span class="tx"><b>통합본 보며 고치기</b><small>곡 순서대로 넘기며 바로 필기 · ${n}곡 중 ${haveSheets}곡 악보 · ${fixWho}</small></span>
+        <div class="ce2-bk"><span class="ce2-ic">${CEI.pen}</span><span class="tx"><b>통합본 보며 수정</b><small>곡 순서대로 넘기며 바로 필기 · ${n}곡 중 ${haveSheets}곡 악보 · ${fixWho}</small></span>
           <button type="button" class="u-b u-o u-sm" data-ce="viewall" ${haveSheets ? "" : "disabled"}>열기</button></div>
       <details class="ce-pdf ce2-bk2" ${U ? "open" : ""}><summary><span class="ce2-ic">${CEI.file}</span><span class="tx"><b>노트 앱으로 (통합본 PDF)</b><small>초안 PDF 받기 → 노트 앱에서 고쳐 통째로 올리기 · 예전 방식</small></span><span class="u-b u-o u-sm ce2-op">열기</span></summary>
         <div class="ce-draft"><span><b>① 초안 받기</b><span class="small muted">곡마다 고른 악보(저장된 악보 · 원본)를 콘티 순서대로 이어 붙인 PDF · ${n}곡 중 ${haveSheets}곡 있음${n > haveSheets ? ", 없는 곡은 빈 쪽" : ""}</span></span>
@@ -2986,7 +2986,7 @@
       if (a === "sheet-big") { const v = sheetsOf(E, x).find((s) => s.id === +b.dataset.id); if (v) openViewerOver(x.title, v, svc.date); return; }
       if (a === "sheet-new") { x.sheet = { mode: "new", name: defaultName(x) }; x.cmp = null; persist(); return redrawList(); }
       if (a === "sheet-none") { x.sheet = { mode: "none" }; x.cmp = null; E.preview = null; persist(); return redrawList(); }
-      // v34.1: 저장된 악보를 아예 지우기 — 이 콘티 · 다른 콘티에서 쓰던 곳은 '악보 없이'로
+      // v34.1: 저장된 악보를 아예 삭제 — 이 콘티 · 다른 콘티에서 쓰던 곳은 '악보 없이'로
       if (a === "sheet-del") {
         const id = +b.dataset.id; b.disabled = true;
         const r = await delSheet(id, svc.id);
@@ -3103,7 +3103,7 @@
     // 레퍼런스 · 곡 시간 바뀜 → 다시 계산 (메들리는 묶음 전체, 직접 적은 시간은 그대로)
     function retime(x) { const i = E.items.indexOf(x); if (x.join || E.items[i + 1]?.join) return regroup(); if (x.src !== "manual") Object.assign(x, recompute(E, x, x.src)); }
     function defaultName(x) { return `${leaderName || "인도자"} ${x.medley_id && !x.join && x.medley_title ? x.medley_title : x.key || ""}`.trim().slice(0, 60); }
-    // 030: 곡 칸에서 파일(PDF · 사진)로 바로 더하기 → 저장된 악보로 만들고 → 바로 '악보 고치기'
+    // 030: 곡 칸에서 파일(PDF · 사진)로 바로 추가 → 저장된 악보로 만들고 → 바로 '악보 수정'
     async function addFile(x, files) {
       if (!x) return;
       const name0 = defaultName(x);
@@ -3129,7 +3129,7 @@
           ink: { key: `s:${data.id}`, song: x.song_id }, shared: { sheet: data.id, date: svc.date, svc: svc.id, canEdit: true, canEraseAll: !!svc.can_edit, kind: "sheet", name: data.name } }, startFix: true }));
       } catch (err) { document.querySelectorAll(".toast").forEach((t) => t.remove()); toast(err.message || "올리지 못했어요", 4500); }
     }
-    // 030: 통합본 보며 고치기 — 지금 고른 악보(저장 안 한 것 포함)를 곡 순서대로 이어서 · 공유 필기로 바로 고쳐요
+    // 030: 통합본 보며 수정 — 지금 고른 악보(저장 안 한 것 포함)를 곡 순서대로 이어서 · 공유 필기로 바로 고쳐요
     function viewAll() {
       const items = E.items.map((x, i) => {
         const v = x.sheet.mode === "saved" ? sheetsOf(E, x).find((s) => s.id === x.sheet.id) : null;
@@ -3454,7 +3454,7 @@
           return `<div class="ca-row" data-sid="${s.id}"><div class="ca-main"><div class="ca-t"><b>${esc(svcShort(s, rows))}</b>${s.ministry_id ? `<span class="chip chip-violet">사역</span>` : ""}${p && sl.changes ? `<span class="chip chip-mid">수정됨</span>` : ""}</div>
             <small>인도 ${lead || "—"} · ${p ? `${items.length}곡 · ${items.map((x) => esc(x.title)).slice(0, 3).join(" · ")}${items.length > 3 ? " …" : ""}` : sl ? "임시 저장만" : "콘티 없음"}</small>
             ${AP_ON() && s.applied?.length ? `<small>적용찬양 ${s.applied.map((x) => esc(x.title)).join(" · ")}</small>` : ""}</div>
-            <div class="ca-acts2">${p ? `<button type="button" class="btn btn-ghost btn-sm" data-cap="view">악보</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-cap="edit">${sl ? "고치기" : "쓰기"}</button>${AP_ON() ? `<button type="button" class="btn btn-ghost btn-sm" data-cap="applied">적용찬양${s.applied?.length ? ` ${s.applied.length}` : ""}</button>` : ""}</div></div>`; }).join("")
+            <div class="ca-acts2">${p ? `<button type="button" class="btn btn-ghost btn-sm" data-cap="view">악보</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-cap="edit">${sl ? "수정" : "쓰기"}</button>${AP_ON() ? `<button type="button" class="btn btn-ghost btn-sm" data-cap="applied">적용찬양${s.applied?.length ? ` ${s.applied.length}` : ""}</button>` : ""}</div></div>`; }).join("")
           || `<p class="muted small ca-empty">${monthLabel(m)}에 지난 예배가 없어요.</p>`}</div></section>`;
     root.onclick = (e) => {
       const n = e.target.closest("[data-capm]"); if (n) { CA.month = addMonths(CA.month, +n.dataset.capm); return mountPast(root, outer); }
@@ -3474,14 +3474,14 @@
     if (error) { root.innerHTML = `<div class="empty">링크를 불러오지 못했어요. migration_024를 실행했는지 확인해 주세요.</div>`; return; }
     const list = data || [];
     root.innerHTML = `<section class="panel" id="caShare"><h2>섬김이 팀 링크 <small>자막팀 · 방송팀처럼 팀마다 고정 링크</small></h2>
-        <p class="small muted x-m0">로그인 없이 링크로 열어요. 열 때마다 <b>다가오는 예배</b>의 콘티(곡 순서 · 키 · BPM · 악보) · 적용찬양 · 예배 진행곡(성찬식 주일엔 성찬 찬양) · 백업찬양 후보를 보여 주고, 기도회 중에는 지금 곡 · 다음 곡이 실시간으로 바뀌어요. 라인업 · 멤버 정보 · 내 메모 · 고치기는 보이지 않아요. 홈 화면에 추가하면 앱처럼 쓸 수 있어요.</p>
+        <p class="small muted x-m0">로그인 없이 링크로 열어요. 열 때마다 <b>다가오는 예배</b>의 콘티(곡 순서 · 키 · BPM · 악보) · 적용찬양 · 예배 진행곡(성찬식 주일엔 성찬 찬양) · 백업찬양 후보를 보여 주고, 기도회 중에는 지금 곡 · 다음 곡이 실시간으로 바뀌어요. 라인업 · 멤버 정보 · 내 메모 · 수정은 보이지 않아요. 홈 화면에 추가하면 앱처럼 쓸 수 있어요.</p>
         <p class="notice warn x-m0">링크는 누구에게나 전달될 수 있어요. 팀이 바뀌거나 링크가 퍼졌으면 '새 링크로 바꾸기'나 '끊기'를 눌러 주세요.</p>
         <div class="bk-alist" id="shList">${list.map((x) => `<div class="devrow lk-row ${x.active ? "" : "off"}" data-id="${x.id}"><span class="x2-60">
             <span><b>${esc(x.label)}</b> ${x.active ? `<span class="chip chip-ok">켜짐</span>` : `<span class="chip chip-gray">끊김</span>`}</span>
             <span class="small muted lk-url">${x.active ? esc(shareUrl(x.token)) : "이 링크로는 열리지 않아요"}</span>
             <span class="small muted">${fmtDateTime(x.created_at)} 만듦${x.last_seen_at ? ` · 마지막으로 연 때 ${fmtDateTime(x.last_seen_at)}` : " · 아직 안 열어 봄"}</span></span>
           <div class="row" style="gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end">${x.active ? `<button type="button" class="btn btn-soft btn-sm" data-sh="copy">링크 복사</button><a class="btn btn-ghost btn-sm" href="${esc(shareUrl(x.token))}" target="_blank" rel="noopener">열기</a>` : ""}
-            <button type="button" class="btn btn-ghost btn-sm" data-sh="renew">새 링크로 바꾸기</button><button type="button" class="btn btn-ghost btn-sm" data-sh="toggle">${x.active ? "끊기" : "다시 켜기"}</button><button type="button" class="btn btn-ghost btn-sm" data-sh="del">지우기</button></div></div>`).join("")
+            <button type="button" class="btn btn-ghost btn-sm" data-sh="renew">새 링크로 바꾸기</button><button type="button" class="btn btn-ghost btn-sm" data-sh="toggle">${x.active ? "끊기" : "다시 켜기"}</button><button type="button" class="btn btn-ghost btn-sm" data-sh="del">삭제</button></div></div>`).join("")
           || `<p class="small muted x-m0">아직 만든 링크가 없어요.</p>`}</div>
         <div class="row"><input class="input" id="shLabel" maxlength="30" placeholder="팀 이름 (예: 자막팀)" style="max-width:240px"><button type="button" class="btn btn-primary btn-sm" data-sh="add">링크 만들기</button></div></section>`;
     root.onclick = async (e) => {
@@ -3515,7 +3515,7 @@
         <div class="row"><span class="x2-15">목표 RT</span>${PROCK.OCC.map((o) => `<label class="row x2-4">${esc(o.name)} ${esc(WN())}<input type="number" class="input x2-61" data-occrt="${esc(o.code)}" min="5" max="90" value="${o.rt_sec ? Math.round(o.rt_sec / 60) : ""}" placeholder="—">분</label>
           `).join("")}<label class="row x2-4">${PROCK.OCC.length ? `나머지 ${esc(WN())}` : esc(WN())}<input type="number" class="input x2-61" id="caOther" min="5" max="90" value="${Math.round(C.rt_other / 60)}">분</label></div>
         ${PROCK.OCC.length ? `<p class="small muted x-m0">특별순서 칸을 비우면 나머지 ${esc(WN())}${(WN().charCodeAt(WN().length - 1) - 44032) % 28 ? "과" : "와"} 같아요${PROCK.OCC.length > 1 ? ` · 한 ${esc(WN())}에 특별순서가 둘 이상이면 더 짧은 값을 써요` : ""}. 특별순서는 예배 순서에서 더하고 빼요.</p>` : ""}
-        <div class="row"><button type="button" class="btn btn-primary btn-sm" id="caSave">콘티 기본값 저장</button><span class="small muted">콘티 알림(안내 · 독촉 · 올라옴 · 수정됨)은 설정 › 알림에서 바꿔요.</span></div></section>`;
+        <div class="row"><button type="button" class="btn btn-primary btn-sm" id="caSave">저장</button><span class="small muted">콘티 알림(안내 · 독촉 · 올라옴 · 수정됨)은 설정 › 알림에서 바꿔요.</span></div></section>`;
     $("#caSave", root).onclick = async () => {
       const v = { deadline_dow: +$("#caDow").value, deadline_hour: +$("#caHour").value, min_days: +$("#caMin").value, rt_other: Math.round(+$("#caOther").value * 60) };
       const occ = $$("[data-occrt]", root).map((x) => ({ code: x.dataset.occrt, rt: x.value.trim() === "" ? null : Math.round(+x.value * 60) }));
@@ -3559,7 +3559,7 @@
           const lead = (s.lineup || []).filter((x) => x.pos === "leader").map((x) => esc(x.name)).join(", ");
           return `<div class="ca-row" data-sid="${s.id}"><div class="ca-main"><div class="ca-t"><b>${esc(svcShort(s, rows))}</b>${s.ministry_id ? `<span class="chip chip-violet">사역</span>` : PROCK.occs(s).map((c) => `<span class="chip chip-violet">${esc(PROCK.occName(c))}</span>`).join("")}<span class="chip ${c}">${t}</span></div>
             <small>${[lead ? `인도 ${lead}` : "인도 —", `마감 ${esc(dlText(s.deadline))}${s.setlist?.deadline ? " (바꿈)" : ""}`, items.length ? `${items.length}곡 · ${mmss(rt)}${s.target_sec ? ` / ${mmss(s.target_sec)}` : ""}` : s.target_sec ? `목표 ${mmss(s.target_sec)}` : ""].filter(Boolean).join(" · ")}</small></div>
-            <div class="ca-acts2">${pub ? `<button type="button" class="btn btn-ghost btn-sm" data-ca="view">악보</button>` : ""}<button type="button" class="btn ${s.published || s.setlist ? "btn-primary" : "btn-ghost"} btn-sm" data-ca="edit">${s.setlist ? "고치기" : "쓰기"}</button>${LEAD && !s.ministry_id ? `<button type="button" class="btn btn-ghost btn-sm" data-ca="lead">인도자</button>` : ""}<button type="button" class="ca-more" data-ca="more" aria-label="${esc(svcShort(s, rows))} 더보기" title="더보기"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div></div>`; }).join("")
+            <div class="ca-acts2">${pub ? `<button type="button" class="btn btn-ghost btn-sm" data-ca="view">악보</button>` : ""}<button type="button" class="btn ${s.published || s.setlist ? "btn-primary" : "btn-ghost"} btn-sm" data-ca="edit">${s.setlist ? "수정" : "쓰기"}</button>${LEAD && !s.ministry_id ? `<button type="button" class="btn btn-ghost btn-sm" data-ca="lead">인도자</button>` : ""}<button type="button" class="ca-more" data-ca="more" aria-label="${esc(svcShort(s, rows))} 더보기" title="더보기"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div></div>`; }).join("")
           || `<p class="muted small ca-empty">앞으로 8주 안에 배치된 예배가 없어요.</p>`}</div></section>
       <section class="panel" id="caSet"><h2>기본값 <small>예배마다 '마감 · 목표'로 따로 바꿀 수 있어요</small></h2>
         <div class="row"><span class="small">${esc(defaultsText(C))}</span><a class="btn btn-ghost btn-sm" href="#settings/worship">설정에서 바꾸기</a></div></section>`;
@@ -3568,7 +3568,7 @@
             <small>인도 — · 인도자를 정하면 콘티를 쓸 수 있어요</small></div>
             <div class="ca-acts2"><button type="button" class="btn btn-primary btn-sm" data-ca="lead">인도자 정하기</button></div></div>`;
     }
-    // v35: 줄마다 주 행동(쓰기 · 고치기) 하나 + 악보 · 더보기(카톡 복사 · 적용찬양 · 순서 · 마감 · 목표 · 성찬식)
+    // v35: 줄마다 주 행동(쓰기 · 수정) 하나 + 악보 · 더보기(카톡 복사 · 적용찬양 · 순서 · 마감 · 목표 · 성찬식)
     const moreMenu = (s) => {
       const pub = s.setlist?.status === "published";
       const items = [pub && ["copy", "카톡 복사", "콘티 문구 · 링크"], AP_ON() && ["applied", `적용찬양${s.applied?.length ? ` ${s.applied.length}` : ""}`, "교역자가 정해 준 곡 사진"], ["order", `순서${s.extras?.length ? ` · 특별 ${s.extras.length}` : ""}`, "예배 순서 · 특별순서"],

@@ -90,7 +90,7 @@
         ${P.LIST.map((p) => `
           <div class="bd-prod" data-prod="${p.key}">
             <div class="row"><b class="x-14">${esc(p.name)}</b>
-              <div class="seg" role="group" aria-label="${esc(p.name)}"><button type="button" data-p="${p.key}" data-v="on" aria-pressed="${on(p.key)}">써요</button><button type="button" data-p="${p.key}" data-v="off" aria-pressed="${!on(p.key)}">안 써요</button></div></div>
+              <div class="seg" role="group" aria-label="${esc(p.name)}"><button type="button" data-p="${p.key}" data-v="on" aria-pressed="${on(p.key)}">켜기</button><button type="button" data-p="${p.key}" data-v="off" aria-pressed="${!on(p.key)}">끄기</button></div></div>
             <p class="bd-note">${esc(p.desc)}</p>
             ${on(p.key) ? featList(p.key) : ""}
           </div>`).join("")}

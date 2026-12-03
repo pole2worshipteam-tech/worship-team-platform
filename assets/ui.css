@@ -3163,7 +3163,8 @@ button.ce2-ck:active { transform: scale(.97); }
 .ad-dot.hidden { display: none; }
 .ad-rb-me i { background: none !important; }
 /* 메뉴 칸 */
-.ad-pw { flex: none; width: 220px; overflow: hidden; border-right: 1px solid var(--border); transition: width 220ms var(--e-out), border-color 220ms; }
+.ad-pw { flex: none; width: 220px; overflow: hidden; border-right: 1px solid var(--border); transition: width 220ms var(--e-out), border-color 220ms;
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; height: 100dvh; }   /* 4.5.2 메뉴 칸을 화면에 붙임 — overflow: hidden 안의 .ad-panel sticky는 안 먹어서 본문을 내리면 '팀원 화면으로'가 위로 올라갔어요 */
 .ad-pw.shut { width: 0; border-right-color: transparent; }
 .ad-panel { position: sticky; top: 0; width: 220px; height: 100vh; height: 100dvh; box-sizing: border-box; padding: 18px 12px 16px; display: flex; flex-direction: column; gap: 2px; background: #fff; transition: opacity 160ms, visibility 0s; }
 .ad-pw.shut .ad-panel { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 160ms, visibility 0s 160ms; }

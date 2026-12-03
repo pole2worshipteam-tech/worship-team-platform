@@ -546,7 +546,7 @@
         <div class="card" style="display:flex;flex-direction:column;gap:10px;padding:14px 18px">
           <span class="muted small">${m.deadline ? fmtDate(m.deadline, { month: "long", day: "numeric", weekday: "short" }) + "까지" : "마감일 미정"}</span>
           ${progress(done, total, maybeN)}
-          <button type="button" class="btn btn-soft" id="allYes">${[ACT.n("practice"), ...[...new Set(slots.filter((s) => !["sat_practice", "sunday"].includes(s.kind)).map((s) => s.kind))].map((k) => ACT.n(k))].join("·")}·${WK.name} 전부 가능으로 채우기</button>
+          <button type="button" class="btn btn-soft" id="allYes">${[ACT.n("practice"), ...[...new Set(slots.filter((s) => !["sat_practice", "sunday"].includes(s.kind)).map((s) => s.kind))].map((k) => ACT.n(k))].join("·")}·${WK.name} 전부 가능</button>
         </div>
       </div>
       ${sundaysOf(m.month).map((sun) => `<section class="card" style="display:flex;flex-direction:column;gap:12px;padding:16px 18px">
@@ -653,7 +653,7 @@
         ${dls.length ? `<b class="small x2-13">${fmtDate(dls[0], { month: "long", day: "numeric", weekday: "short" })}까지</b>` : ""}
       </div>
       <div class="wkpager">${pages.length > 1 ? pages.map((p, i) => `<button type="button" class="btn btn-ghost btn-sm" data-page="${i}" aria-pressed="${i === paint.page}">${md(p[0])} 주</button>`).join("") : ""}
-        <span class="x-f1"></span><button type="button" class="btn btn-ghost btn-sm" data-pclear>모두 지우기</button></div>
+        <span class="x-f1"></span><button type="button" class="btn btn-ghost btn-sm" data-pclear>모두 삭제</button></div>
       <span class="small muted x2-37">날짜를 누르면 그날 전체, 시간을 누르면 그 줄 전체가 켜지고 꺼져요.</span>
       <div class="pick2-wrap" data-pwrap>
         <div class="pick2-head"><div class="pick2" style="${cols};padding:0">

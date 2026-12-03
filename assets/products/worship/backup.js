@@ -85,7 +85,7 @@
     const p = procOf(v), name = L().PROC[v]?.[0] || v;
     return { ref, code: L().PROC[v]?.[1] || "", title: p ? `${name} · ${p.title}` : name, proc: p, kind: v };
   }
-  // 027: 악보 고치기(공유 필기) — 이번 백업찬양 예배의 인도자 · 밴드 마스터 · 리더십 · 밴드. 그 예배 날짜 기준
+  // 027: 악보 수정(공유 필기) — 이번 백업찬양 예배의 인도자 · 밴드 마스터 · 리더십 · 밴드. 그 예배 날짜 기준
   const shCtx = () => (B.live?.service_id ? { svc: B.live.service_id, date: B.live.service_date || todayISO(), canEdit: !!(B.live.can_pen ?? B.live.can_ink), canEraseAll: !!B.live.can_ink_all } : null);
   function pagesOf(ref) {
     const r = refInfo(ref); if (!r) return [];
@@ -154,7 +154,7 @@
     try { const c = await caches.open(L().CACHE); B.saved = !!(await c.match(L().ckey(B.book.path))); } catch { B.saved = false; }
     const el = B.root?.querySelector("#bkSaved"); if (el) el.innerHTML = savedHTML();
   }
-  const savedHTML = () => (B.saved ? `<span class="ok">이 기기에 저장됨</span>` : `<button type="button" class="linkbtn" data-bk="save">이 기기에 받아 두기${B.book?.size_bytes ? ` (${L().mb(B.book.size_bytes)})` : ""}</button>`);
+  const savedHTML = () => (B.saved ? `<span class="ok">이 기기에 저장됨</span>` : `<button type="button" class="linkbtn" data-bk="save">기기에 저장${B.book?.size_bytes ? ` (${L().mb(B.book.size_bytes)})` : ""}</button>`);
 
   function listHTML(lead) {
     const q = B.q.trim().toLowerCase().replace(/\s/g, ""), T = topics();
@@ -174,18 +174,18 @@
       const n = picked.indexOf(s.id) + 1, alts = altsOf(s);
       return `<div class="bk-item"><button type="button" class="bk-main" data-bk-song="${s.id}">${codeHTML(s.code)}<span><b>${esc(s.title)}</b><small>${[alts.length ? `다른 키 ${alts.map((a) => a.code).join(" · ")}` : "", s.images ? `그림 ${s.images.length}장` : ""].filter(Boolean).join(" · ")}</small></span>
           ${lead ? `<span class="bk-ck ${n ? "on" : ""}" aria-label="${n ? `${n}번 후보` : "후보 아님"}">${n || ""}</span>` : ""}</button>
-        ${lead && !s.book_id ? `<button type="button" class="btn btn-ghost btn-sm" data-bk-ed="${s.id}" aria-expanded="${B.editing === s.id}">고치기</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-bk-view="${s.id}">악보</button></div>
+        ${lead && !s.book_id ? `<button type="button" class="btn btn-ghost btn-sm" data-bk-ed="${s.id}" aria-expanded="${B.editing === s.id}">수정</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-bk-view="${s.id}">악보</button></div>
         ${B.editing === s.id ? `<div class="bk-edslot" data-bk-edslot></div>` : ""}`;
     }).join("")}`).join("")}</div>`;
   }
   function drawHome() {
     const root = B.root; if (!root) return;
     const focus = document.activeElement?.id === "bkQ", pos = focus ? document.activeElement.selectionStart : null;
-    // 032: 입력 칸(곡 더하기 · 고치기)은 다시 그려도 쓰던 칸에 그대로
+    // 032: 입력 칸(곡 추가 · 수정)은 다시 그려도 쓰던 칸에 그대로
     const act = document.activeElement, actPos = (() => { try { return act?.selectionStart ?? null; } catch { return null; } })();
     const lead = canLead(), live = B.live?.active, T = topics(), cs = cands();
     const slots = Math.max(lead ? 4 : 0, cs.length);
-    // 025: 이미지로 곡 더하기 — 검색창 옆 · 입력 칸은 검색창 바로 아래 (다시 그려도 고른 사진 · 적은 값은 그대로)
+    // 025: 이미지로 곡 추가 — 검색창 옆 · 입력 칸은 검색창 바로 아래 (다시 그려도 고른 사진 · 적은 값은 그대로)
     const keepForm = B.adding ? root.querySelector(".bk-add:not(.bk-edit)") : null;
     root.innerHTML = `${B.offline ? `<div class="notice warn">인터넷 연결이 없어 저장해 둔 목록을 보여 줘요.</div>` : ""}
       ${live ? `<button type="button" class="bk-livecard" data-bk="join"><span class="bk-dot"></span><span><b>기도회 진행 중</b><small>${esc(B.live.leader || "인도자")} 인도${B.live.now ? ` · 지금 ${esc(refInfo(B.live.now)?.code || "")} ${esc(refInfo(B.live.now)?.title || "")}` : ""}</small></span><span class="btn btn-primary btn-sm">${amLeader() ? "진행 화면" : "참여"}</span></button>` : ""}
@@ -198,12 +198,12 @@
             : `<button type="button" class="bk-slot" data-bk-view="${s.id}"><span class="h">${codeHTML(s.code)}<span class="n">${i + 1}</span></span><b>${esc(s.title)}</b></button>`) : `<div class="bk-slot empty">${i + 1}</div>`; }).join("")}</div>`
         : `<p class="muted small" style="margin:0">${lead ? "아직 후보가 없어요. 아래 목록에서 눌러 골라요." : "아직 후보가 없어요. 이번 주 인도자가 확정하면 여기에 보여요."}</p>`}
       ${lead ? `<span class="small muted">누른 순서대로 1 · 2 · 3번 후보가 돼요. 다시 누르면 빠져요</span>${confirmHTML(cs)}` : B.live?.confirmed && cs.length && !live ? `<span class="small muted">${esc(B.live.confirmed_by || "인도자")} 확정 · ${esc(fmtDateTime(B.live.confirmed_at))}${B.live.service_name ? ` · ${esc(B.live.service_name)}` : ""}</span>` : ""}
-      ${B.songs.length || lead ? `<div class="bk-qrow">${B.songs.length ? `<input class="input bk-q" id="bkQ" value="${esc(B.q)}" placeholder="${CODE() ? "코드나 곡 이름 (예: g5, 성령)" : "번호나 곡 이름 (예: 12, 성령)"}" autocomplete="off" aria-label="백업찬양 찾기">` : ""}${lead ? `<button type="button" class="btn btn-soft btn-sm bk-addbtn" data-bk="add" aria-expanded="${B.adding}">+ 이미지로 곡 더하기</button>` : ""}</div>` : ""}
+      ${B.songs.length || lead ? `<div class="bk-qrow">${B.songs.length ? `<input class="input bk-q" id="bkQ" value="${esc(B.q)}" placeholder="${CODE() ? "코드나 곡 이름 (예: g5, 성령)" : "번호나 곡 이름 (예: 12, 성령)"}" autocomplete="off" aria-label="백업찬양 찾기">` : ""}${lead ? `<button type="button" class="btn btn-soft btn-sm bk-addbtn" data-bk="add" aria-expanded="${B.adding}">+ 이미지로 곡 추가</button>` : ""}</div>` : ""}
       ${lead && B.adding ? `<div id="bkAddSlot">${keepForm ? "" : addHTML()}</div>` : ""}
       ${B.songs.length ? `${!CODE() ? "" : `
         <div class="bk-kchips" role="group" aria-label="키">${KEYS.map((k) => `<button type="button" data-bk-key="${k}" aria-pressed="${B.keys.has(k)}">${k}</button>`).join("")}</div>
         ${!Object.keys(T).length && !B.songs.some((s) => !s.book_id) ? "" : `<div class="bk-tchips" role="group" aria-label="주제"><button type="button" data-bk-topic="" aria-pressed="${!B.topics.size}">전체</button>${Object.entries(T).map(([k, v]) => `<button type="button" data-bk-topic="${k}" aria-pressed="${B.topics.has(k)}">${esc(v)}</button>`).join("")}${B.songs.some((s) => !s.book_id) ? `<button type="button" data-bk-topic="x" aria-pressed="${B.topics.has("x")}">직접 더한 곡</button>` : ""}</div>`}`}
-        ${listHTML(lead)}` : `<div class="empty">${B.book ? "곡 목록이 비어 있어요." : "아직 곡이 없어요. 리더십이 관리자 화면 찬양 › 곡에서 악보집을 올리거나, 인도자가 '이미지로 곡 더하기'로 곡을 더하면 여기에 보여요."}</div>`}
+        ${listHTML(lead)}` : `<div class="empty">${B.book ? "곡 목록이 비어 있어요." : "아직 곡이 없어요. 리더십이 관리자 화면 찬양 › 곡에서 악보집을 올리거나, 인도자가 '이미지로 곡 추가'로 곡을 더하면 여기에 보여요."}</div>`}
       ${lead ? `<div class="bk-foot"><span>${live ? "진행 중에는 고른 후보가 팀원 화면에 바로 보여요" : B.live?.confirmed ? "후보를 고쳤으면 '수정'을 눌러야 팀원에게 보여요" : "확정하면 팀원에게 보이고 라인업에 알림이 가요"}</span>
           ${live ? "" : B.live?.confirmed ? `<button type="button" class="btn btn-soft" data-bk="edit" ${sameAsPub() ? "disabled" : ""}>수정</button>` : `<button type="button" class="btn btn-soft" data-bk="confirm" ${cs.length ? "" : "disabled"}>확정</button>`}
           ${live ? `<button type="button" class="btn btn-primary" data-bk="join">진행 화면</button>` : `<button type="button" class="btn btn-primary" data-bk="start" ${cs.length ? "" : "disabled"}>기도회 시작</button>`}</div>` : ""}`;
@@ -293,7 +293,7 @@
     const ed = +form.dataset.edit || null;
     const same = re ? B.songs.filter((x) => x.id !== ed && re.test(x.code)).map((x) => x.code).sort() : [];
     const dup = c && B.songs.some((x) => x.code === c && x.id !== ed);
-    // 032: 고치기 — 코드는 그대로 두고, 키 · 주제와 안 맞으면 추천 코드로 바꾸는 버튼
+    // 032: 수정 — 코드는 그대로 두고, 키 · 주제와 안 맞으면 추천 코드로 바꾸는 버튼
     if (ed && !dup) {
       const sug = suggestCode(k, t, ed);
       form.querySelector("#bkACh").innerHTML = !k || t === "" || (re && re.test(c)) ? "코드를 비우면 지금 코드 그대로예요"
@@ -306,7 +306,7 @@
   }
   function addHTML() {
     const T = topics();
-    return `<section class="card bk-add"><div class="card-title cv-ct">이미지로 곡 더하기 <small>악보집에 없는 곡 · 더하면 바로 후보에 들어가요</small></div>
+    return `<section class="card bk-add"><div class="card-title cv-ct">이미지로 곡 추가 <small>악보집에 없는 곡 · 더하면 바로 후보에 들어가요</small></div>
       <label class="field">곡 이름<input class="input" id="bkAT" maxlength="80"></label>
       <div class="row bk-addrow" style="gap:10px;align-items:flex-end"><label class="field" style="flex:1">키<select class="select" id="bkAK"><option value="">모름</option>${KEYS.map((k) => `<option value="${k}">${k.toUpperCase()}</option>`).join("")}</select></label>
         ${CODE() ? `<label class="field" style="flex:1.4">주제<select class="select" id="bkATp"><option value="">모름</option>${Object.entries(T).map(([k, v]) => `<option value="${k}">${k} ${esc(v)}</option>`).join("")}</select></label>
@@ -316,7 +316,7 @@
       <span class="small muted" id="bkAP">고른 사진 없음</span>
       <div class="row"><button type="button" class="btn btn-primary btn-sm" data-bk="add-save">더하고 후보에 넣기</button><button type="button" class="btn btn-ghost btn-sm" data-bk="add-cancel">취소</button></div></section>`;
   }
-  // ------------------------------------------------------------------ 032: 직접 더한 곡 고치기 · 지우기 (인도자 화면 · 리더십 관리 화면 공통)
+  // ------------------------------------------------------------------ 032: 직접 더한 곡 수정 · 삭제 (인도자 화면 · 리더십 관리 화면 공통)
   function fillEdit() {
     const slot = B.root?.querySelector("[data-bk-edslot]"); if (!slot) return;
     const s = songOf(B.editing); if (!s) { B.editing = null; B.editEl = null; return; }
@@ -327,7 +327,7 @@
     const T = topics(), el = document.createElement("section");
     const opt = (v, label, cur) => `<option value="${v}" ${String(cur ?? "") === String(v) ? "selected" : ""}>${label}</option>`;
     el.className = "card bk-add bk-edit"; el.dataset.edit = s.id;
-    el.innerHTML = `<div class="card-title cv-ct">곡 고치기 <small>직접 더한 곡 · 지금 사진 ${s.images?.length || 0}장 <button type="button" class="linkbtn" data-bke="view">보기</button></small></div>
+    el.innerHTML = `<div class="card-title cv-ct">곡 수정 <small>직접 더한 곡 · 지금 사진 ${s.images?.length || 0}장 <button type="button" class="linkbtn" data-bke="view">보기</button></small></div>
       <label class="field">곡 이름<input class="input" id="bkAT" maxlength="80" value="${esc(s.title)}"></label>
       <div class="row bk-addrow" style="gap:10px;align-items:flex-end"><label class="field" style="flex:1">키<select class="select" id="bkAK">${opt("", "모름", s.key)}${KEYS.map((k) => opt(k, k.toUpperCase(), s.key)).join("")}</select></label>
         ${CODE() ? `<label class="field" style="flex:1.4">주제<select class="select" id="bkATp">${opt("", "모름", s.topic)}${Object.entries(T).map(([k, v]) => opt(k, `${k} ${esc(v)}`, s.topic)).join("")}</select></label>
@@ -337,7 +337,7 @@
       <div class="bk-emode" hidden><label class="small"><input type="radio" name="bkEM${s.id}" value="replace" checked> 전부 바꾸기</label><label class="small"><input type="radio" name="bkEM${s.id}" value="append"> 뒤에 이어 붙이기</label></div>
       <span class="small muted" id="bkAP">안 고르면 지금 사진 그대로예요</span>
       <div class="row bk-erow"><button type="button" class="btn btn-primary btn-sm" data-bke="save">저장</button><button type="button" class="btn btn-ghost btn-sm" data-bke="cancel">취소</button>
-        <button type="button" class="btn btn-danger btn-sm bk-edel" data-bke="del">곡 지우기</button></div>`;
+        <button type="button" class="btn btn-danger btn-sm bk-edel" data-bke="del">곡 삭제</button></div>`;
     const $ = (q) => el.querySelector(q);
     const files = () => [...($("#bkAF").files || [])];
     const mode = () => el.querySelector(`input[name=bkEM${s.id}]:checked`)?.value || "replace";
@@ -543,7 +543,7 @@
       $("#bkMini", el).innerHTML = "";
       const alts = altsOf(now?.song);
       const ap = B.applied || [];
-      $("#bkDock", el).innerHTML = `${ap.length ? `<div class="bk-row bk-prow bk-aprow"><span class="lb">적용찬양</span>${ap.map((x) => `<button type="button" data-bk-tile="a:${x.id}" class="${lv.next === `a:${x.id}` ? "next" : lv.now === `a:${x.id}` ? "now" : ""}">${esc(x.title)}</button>`).join("")}</div>` : ""}<div class="bk-lahead"><span class="lb">백업찬양 후보</span><button type="button" class="btn btn-soft btn-sm" data-bkl="add">+ 곡 더하기</button></div><div class="bk-tiles">${cs.map((s) => { const ref = `b:${s.id}`, st = ref === lv.now ? "now" : ref === lv.next ? "next" : "";
+      $("#bkDock", el).innerHTML = `${ap.length ? `<div class="bk-row bk-prow bk-aprow"><span class="lb">적용찬양</span>${ap.map((x) => `<button type="button" data-bk-tile="a:${x.id}" class="${lv.next === `a:${x.id}` ? "next" : lv.now === `a:${x.id}` ? "now" : ""}">${esc(x.title)}</button>`).join("")}</div>` : ""}<div class="bk-lahead"><span class="lb">백업찬양 후보</span><button type="button" class="btn btn-soft btn-sm" data-bkl="add">+ 곡 추가</button></div><div class="bk-tiles">${cs.map((s) => { const ref = `b:${s.id}`, st = ref === lv.now ? "now" : ref === lv.next ? "next" : "";
           return `<button type="button" class="bk-tile ${st}" data-bk-tile="${ref}">${codeHTML(s.code, st === "now" ? "inv" : "")}<b>${esc(s.title)}</b><span class="st">${st === "now" ? "지금" : st === "next" ? "다음 · 다시 누르면 취소" : "누르면 다음으로"}</span></button>`; }).join("")}</div>
         <div class="bk-row bk-prow"><span class="lb">예배 진행곡</span>${procKinds.map((k) => `<button type="button" data-bk-tile="p:${k}" class="${lv.next === `p:${k}` ? "next" : lv.now === `p:${k}` ? "now" : ""}">${L().PROC[k][0]}</button>`).join("") || `<span class="small muted">없음</span>`}<button type="button" class="cn" data-bkl="conti">콘티 악보 ›</button></div>
         <div class="bk-row"><input class="bk-codein" id="bkCode" placeholder="${CW()}" aria-label="${CW()}로 다음 곡 예약" autocomplete="off" maxlength="6">
@@ -618,14 +618,14 @@
       return !S.q.trim() ? `<p class="small muted" style="margin:6px 0 0">코드(예: g5)나 곡 이름 · 초성으로 찾아요</p>`
         : hs.length ? `<div class="bk-list bk-lalist">${hs.map((x) => `<button type="button" class="bk-main" data-bkla-song="${x.id}">${codeHTML(x.code)}<span><b>${esc(x.title)}</b><small>${in_.includes(x.id) ? "이미 후보예요 · 누르면 다음으로" : x.images ? `그림 ${x.images.length}장` : ""}</small></span></button>`).join("")}</div>`
         : `<p class="small muted" style="margin:6px 0 0">'${esc(S.q)}'에 맞는 곡이 없어요 · 아래에서 사진으로 더해요</p>`; };
-    const s = UI.sheet({ title: "곡 더하기", desc: "기도회 중 · 더하면 팀원 화면에 바로 보여요", cls: "bk-lasheet", html: `
+    const s = UI.sheet({ title: "곡 추가", desc: "기도회 중 · 더하면 팀원 화면에 바로 보여요", cls: "bk-lasheet", html: `
       <input class="input" id="bkLQ" placeholder="코드나 곡 이름" autocomplete="off" aria-label="악보집에서 찾기">
       <div id="bkLL">${listHTML()}</div>
       <div class="seg bk-laseg" role="group" aria-label="더한 곡을"><button type="button" data-bkln="1" aria-pressed="true">다음 곡으로 예약</button><button type="button" data-bkln="0" aria-pressed="false">후보에만 넣기</button></div>
-      <details class="bk-laphoto"><summary class="linkbtn">악보집에 없는 곡 · 사진으로 더하기</summary>
+      <details class="bk-laphoto"><summary class="linkbtn">악보집에 없는 곡 · 사진으로 추가</summary>
         <label class="field">곡 이름<input class="input" id="bkLT" maxlength="80"></label>
         <div class="bk-lafile"><label class="btn btn-ghost btn-sm cv-upl">사진 찍기 · 고르기<input type="file" accept="image/*" multiple id="bkLF" hidden></label><span class="small muted" id="bkLP">고른 사진 없음</span></div>
-        <div class="u-cf-acts"><button type="button" class="u-b u-p" data-bkla="photo">더하기</button></div></details>` });
+        <div class="u-cf-acts"><button type="button" class="u-b u-p" data-bkla="photo">추가</button></div></details>` });
     const $s = (q) => s.el.querySelector(q);
     const put = async (id) => {
       const cs = (B.live?.candidates || []).map(Number), ref = `b:${id}`;
@@ -653,8 +653,8 @@
         if (error) throw new Error(error.message || "더하지 못했어요");
         B.songs.push(data);
         if (await put(data.id)) { s.close(); toast(`${data.code} ${data.title}을 더했어요${S.next ? " · 다음 곡" : ""}`); }
-        else { ph.disabled = false; ph.textContent = "더하기"; }
-      } catch (err) { toast(err.message || "더하지 못했어요", 4000); ph.disabled = false; ph.textContent = "더하기"; }
+        else { ph.disabled = false; ph.textContent = "추가"; }
+      } catch (err) { toast(err.message || "더하지 못했어요", 4000); ph.disabled = false; ph.textContent = "추가"; }
     });
     setTimeout(() => $s("#bkLQ")?.focus(), 50);
   }
@@ -669,7 +669,7 @@
   // =================================================================== 리더십: 찬양 › 곡 — 백업찬양 악보집 · 예배 진행곡
   async function mountAdmin(root) {
     root.innerHTML = window.UI ? UI.skel(1, 3) : `<div class="empty">불러오는 중…</div>`;
-    // 032: 고치기에서 코드가 겹치는지 · 후보에 든 곡인지 보려고 백업찬양 목록도 받아요
+    // 032: 수정에서 코드가 겹치는지 · 후보에 든 곡인지 보려고 백업찬양 목록도 받아요
     const bkOn = BK_ON(), none = /** @type {any} */ ({ data: [] });   // 4.2.16 백업찬양이 꺼지면 악보집 칸을 빼고 예배 진행곡만
     const [bk, cnt, cust, pr] = await Promise.all([
       bkOn ? sb.from("backup_books").select("*").order("created_at", { ascending: false }).limit(5) : none,
@@ -687,19 +687,19 @@
     const P = L().PROC;
     root.innerHTML = `${!bkOn ? "" : `<section class="panel" id="bkAdmin"><h2>백업찬양 악보집 <small>찬양 탭 › 백업찬양 · 기도회 때 함께 넘겨 봐요</small></h2>
         ${act ? `<div class="devrow"><span><b>${esc(act.label)}</b> <span class="small muted">· ${act.pages}쪽 · 곡 ${nIn}개 · ${act.size_bytes ? L().mb(act.size_bytes) + " · " : ""}${fmtDateTime(act.created_at)} 올림</span></span>
-            <div class="row" style="gap:6px;flex:none"><button type="button" class="btn btn-ghost btn-sm" data-bka="songs">곡 목록 고치기</button><button type="button" class="btn btn-ghost btn-sm" data-bka="view">보기</button></div></div>`
+            <div class="row" style="gap:6px;flex:none"><button type="button" class="btn btn-ghost btn-sm" data-bka="songs">곡 목록 수정</button><button type="button" class="btn btn-ghost btn-sm" data-bka="view">보기</button></div></div>`
           : `<p class="small muted" style="margin:0">아직 올린 악보집이 없어요. 악보집 PDF를 올리면 ${CODE() ? "쪽마다 첫 줄의 코드(예: g40)와 곡 이름을 읽어서" : "쪽마다 첫 줄을 곡 이름으로 읽고 번호를 차례로 붙여서"} 목록을 만들어요.</p>`}
         <label class="btn btn-soft btn-sm cv-upl" style="align-self:flex-start">${act ? "새 버전 올리기 (PDF)" : "악보집 PDF 올리기"}<input type="file" accept="application/pdf" id="bkBookFile" hidden></label>
         ${(cust.data || []).length ? `<details ${B.custOpen ? "open" : ""}><summary class="small" style="cursor:pointer;font-weight:700;color:var(--violet)">이미지로 더한 곡 ${(cust.data || []).filter((x) => !x.hidden).length}곡</summary>
           <div class="bk-alist">${(cust.data || []).map((x) => `<div class="devrow"><span>${codeHTML(x.code)} <b>${esc(x.title)}</b> <span class="small muted">${x.images?.length || 0}장${x.hidden ? " · 숨김" : ""}</span></span>
-            <div class="row" style="gap:6px;flex:none"><button type="button" class="btn btn-ghost btn-sm" data-bka="cedit" data-id="${x.id}">고치기</button><button type="button" class="btn btn-ghost btn-sm" data-bka="hide" data-id="${x.id}" data-h="${x.hidden ? 0 : 1}">${x.hidden ? "다시 보이기" : "숨기기"}</button></div></div>`).join("")}</div></details>` : ""}
+            <div class="row" style="gap:6px;flex:none"><button type="button" class="btn btn-ghost btn-sm" data-bka="cedit" data-id="${x.id}">수정</button><button type="button" class="btn btn-ghost btn-sm" data-bka="hide" data-id="${x.id}" data-h="${x.hidden ? 0 : 1}">${x.hidden ? "다시 보이기" : "숨기기"}</button></div></div>`).join("")}</div></details>` : ""}
       </section>`}
       <section class="panel" id="procAdmin"><h2>예배 진행곡 <small>종류마다 1곡${L().PROC_ORDER.some((k) => k.startsWith("communion")) ? "(성찬 찬양은 2곡)" : ""} · 바꿀 때만 고쳐요 · RT에 넣지 않아요</small></h2>
         <div class="bk-alist">${L().PROC_ORDER.map((k) => { const c = cur(k), n = next(k);
           const live = c && !c.removed;
           return `<div class="devrow"><span style="display:flex;flex-direction:column;gap:2px"><span><span class="cv-ptag">${P[k][0]}</span> ${live ? `<b>${esc(c.title)}</b>${c.key ? ` <span class="small muted">${esc(c.key)}</span>` : ""}${c.bpm ? ` <span class="small muted">♩=${c.bpm}</span>` : ""}` : c ? `<span class="muted">없음 · ${md(c.start_date)}부터 지움</span>` : `<span class="muted">아직 없어요</span>`}${PROCK.rule(k) === "toggle" ? ` <span class="small muted">· 예배마다 '${esc(PROCK.name(k))} 쓰기'로 켜요 (사역은 기본 켜짐)</span>` : PROCK.rule(k) === "occasion" ? ` <span class="small muted">· ${esc(PROCK.occName(PROCK.occOf(k)))} ${esc(WK.name)}에만</span>` : ""}</span>
             <span class="small muted">${live ? `${md(c.start_date)}부터 · ${c.images?.length ? `그림 ${c.images.length}장` : c.pages ? `PDF ${c.pages}쪽` : "악보 없음"}` : ""}${n ? (n.removed ? ` · ${md(n.start_date)}부터 지움` : ` · ${md(n.start_date)}부터 '${esc(n.title)}'로 바뀜`) : ""}</span></span>
-            <div class="row" style="gap:6px;flex:none">${live && (c.path || c.images?.length) ? `<button type="button" class="btn btn-ghost btn-sm" data-bka="proc-view" data-id="${c.id}">보기</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-bka="proc" data-k="${k}">${live ? "바꾸기" : "올리기"}</button>${live ? `<button type="button" class="btn btn-ghost btn-sm" data-bka="proc-del" data-k="${k}">지우기</button>` : ""}</div></div>`; }).join("")}</div>
+            <div class="row" style="gap:6px;flex:none">${live && (c.path || c.images?.length) ? `<button type="button" class="btn btn-ghost btn-sm" data-bka="proc-view" data-id="${c.id}">보기</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-bka="proc" data-k="${k}">${live ? "바꾸기" : "올리기"}</button>${live ? `<button type="button" class="btn btn-ghost btn-sm" data-bka="proc-del" data-k="${k}">삭제</button>` : ""}</div></div>`; }).join("")}</div>
         ${procs.some((x) => x !== cur(x.kind) && x !== next(x.kind)) ? `<details><summary class="small" style="cursor:pointer;font-weight:700;color:var(--violet)">지난 곡 기록</summary><div class="bk-alist">${procs.filter((x) => x !== cur(x.kind) && x !== next(x.kind)).map((x) => `<div class="devrow"><span><span class="cv-ptag">${PROCK.name(x.kind)}</span> ${x.removed ? `<span class="muted">지움</span>` : esc(x.title)} <span class="small muted">${md(x.start_date)}부터</span></span></div>`).join("")}</div></details>` : ""}
       </section>`;
     root.onclick = async (e) => {
@@ -707,7 +707,7 @@
       const a = b.dataset.bka;
       if (a === "view" && act) return CONTI.openViewer(null, { single: { title: `백업찬양 악보집 ${act.label}`, path: act.path, pages: act.pages } });
       if (a === "songs" && act) return openSongEditor(act, () => mountAdmin(root));
-      // 032: 직접 더한 곡 고치기 · 지우기 — 줄 바로 아래에 열려요
+      // 032: 직접 더한 곡 수정 · 삭제 — 줄 바로 아래에 열려요
       if (a === "cedit") {
         B.custOpen = true;
         const row = b.closest(".devrow"), open = row.nextElementSibling?.classList.contains("bk-edit");
@@ -719,7 +719,7 @@
       }
       if (a === "hide") { const { error } = await sb.from("backup_songs").update({ hidden: b.dataset.h === "1" }).eq("id", +b.dataset.id); toast(error ? "바꾸지 못했어요" : "바꿨어요"); return mountAdmin(root); }
       if (a === "proc") { const c = cur(b.dataset.k); return openProcEdit(b.dataset.k, c && !c.removed ? c : null, () => mountAdmin(root)); }
-      // 029: 지우기 — 그날부터 그 종류는 없음 (지난 기록은 남아요 · 다시 올리면 돼요)
+      // 029: 삭제 — 그날부터 그 종류는 없음 (지난 기록은 남아요 · 다시 올리면 돼요)
       if (a === "proc-del") {
         const k = b.dataset.k, c = cur(k);
         const d = prompt(`${P[k][0]} '${c?.title || ""}'을 언제부터 뺄까요? (YYYY-MM-DD · 지난 예배 기록은 그대로)`, today);

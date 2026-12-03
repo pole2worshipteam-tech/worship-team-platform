@@ -36,7 +36,7 @@
     unlink: svg('<path d="M18.84 12.25l1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71M5.17 11.75l-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71M8 2v3M2 8h3M16 22v-3M22 16h-3"/>'),
   };
 
-  // 나가는 모션 뒤에 지우기 (동작 줄이기면 바로)
+  // 나가는 모션 뒤에 삭제 (동작 줄이기면 바로)
   function leave(el, done) {
     if (!el || !el.isConnected) { done?.(); return; }
     if (reduced()) { done ? done() : el.remove(); return; }
@@ -81,7 +81,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && stack.length) { e.stopPropagation(); stack[stack.length - 1].close("esc"); } }, true);
 
   // ---------- 확인 창 ----------
-  //  await UI.confirm({ title, msg, ok: "지우기", danger: true }) → true / false
+  //  await UI.confirm({ title, msg, ok: "삭제", danger: true }) → true / false
   function confirm({ title = "확인", msg = "", html = "", ok = "확인", cancel = "취소", danger = false } = {}) {
     return new Promise((resolve) => {
       let done = false;

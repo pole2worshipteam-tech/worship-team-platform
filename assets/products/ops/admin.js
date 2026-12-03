@@ -282,7 +282,7 @@
     const sepChips = mins.filter((x) => x.response_mode === "separate").map((x) =>
       `<span class="chip ${x.response_open ? "chip-solid" : "chip-gray"}">${esc(x.name)} 따로 받기${x.response_open ? (x.response_deadline ? " · " + md(x.response_deadline) + "까지" : "") : " · 마감"}</span>`).join("");
     const actions = curMi ? `<span>${curMi.response_mode === "monthly" ? `${monthLabel(month)} 월말 응답에 포함` : `따로 받기 · ${curMi.response_open ? "응답 받는 중" : "마감됨"}${curMi.response_deadline ? " · " + md(curMi.response_deadline) + "까지" : ""}`}</span>
-        <a class="btn btn-ghost btn-sm" href="#ministry/${curMi.id}">사역 화면에서 응답 열기·마감</a>`
+        <a class="btn btn-ghost btn-sm" href="#ministry/${curMi.id}">응답 열기 · 마감 ›</a>`
       : !info
       ? `<label class="field x2-21">마감일<input class="input x2-22" type="date" id="dl" value="${addDays(sundays[0], -2)}"></label>
          <button type="button" class="btn btn-primary" id="openMonth">${monthLabel(month)} 응답 받기 열기</button>`
@@ -344,7 +344,7 @@
         <tr class="x2-14"><td colspan="2" class="small x-b">가능 인원</td>
           ${cols.map((c, i) => { const mb = shown.filter((m) => isMaybe(val(m, c))).length; return `<td style="font-weight:600;color:var(--violet);${lineAt(i) ? "border-left:1px solid var(--line)" : ""}">${shown.filter((m) => isYes(val(m, c))).length}${mb ? `<small class="a-mbn">+미정 ${mb}</small>` : ""}</td>`; }).join("")}${curMi ? "" : "<td></td>"}</tr></tbody></table></div>
       ${cols.some((c) => c.type === "prac") ? `<p class="small muted" style="margin:-8px 0 0">사역 연습 칸은 본 섬김이 '가능'인 사람만 물어요. 점선 칸은 칠한 시간으로 자동 표시한 것이고, 누르면 직접 정할 수 있어요.</p>` : ""}
-      ${info || mins.length ? `<a class="btn btn-primary x-ss" href="#lineup" id="goLineup">${curMi ? esc(curMi.name) : monthLabel(month)} 배치하러 가기</a>` : ""}`;
+      ${info || mins.length ? `<a class="btn btn-primary x-ss" href="#lineup" id="goLineup">${curMi ? esc(curMi.name) : monthLabel(month)} 배치 ›</a>` : ""}`;
 
     bindMonthNav((n) => { V.month = addMonths(V.month, n); V.respView = "month"; renderRespondAdmin(); });
     $$("[data-view]").forEach((b) => b.addEventListener("click", () => { V.respView = b.dataset.view; renderRespondAdmin(); }));
@@ -373,7 +373,7 @@
       const pr = await pushRow("open", [`open:${month}`], "정식 팀원 전체에게 '응답을 받고 있어요' 알림");
       modal({ title: `${monthLabel(month)} 응답 받기 열기`,
         body: `<p class="x-m0">${dl ? fmtDate(dl, { month: "long", day: "numeric", weekday: "short" }) + "까지 " : ""}${ACT.n("practice")}·${WK.name}${monthlyMins.length ? "·" + esc(monthlyMins.map((x) => x.name).join("·")) : ""} 가능 여부를 받아요.</p>${pr}${msgOnly(msg)}`,
-        confirmLabel: "열고 문구 복사",
+        confirmLabel: "열기 · 복사",
         onConfirm: async (close) => {
           const push = pushChecked();
           const { error } = await sb.from("availability_months").insert({ month, deadline: dl, is_open: true });
@@ -420,7 +420,7 @@
       toast(error ? "바꾸지 못했습니다" : open ? "다시 열었어요" : "응답을 마감했어요"); renderRespondAdmin();
     };
     $("#closeMonth")?.addEventListener("click", () => modal({ title: `${monthLabel(month)} 응답 마감`, body: `<p class="x-m0">마감하면 팀원들이 더 이상 응답을 바꿀 수 없어요. 월말 응답에 포함된 사역도 함께 마감돼요. 필요하면 다시 열 수 있어요.</p>`,
-      confirmLabel: "마감하기", onConfirm: async (close) => { close(); await setOpen(false); } }));
+      confirmLabel: "마감", onConfirm: async (close) => { close(); await setOpen(false); } }));
     $("#reopen")?.addEventListener("click", async () => {
       const pr = await pushRow("open", [`open:${month}`], "정식 팀원 전체에게 '응답을 받고 있어요' 알림");
       modal({ title: `${monthLabel(month)} 응답 다시 열기`, body: `<p class="x-m0">팀원들이 다시 응답을 바꿀 수 있어요.</p>${pr}`, confirmLabel: "다시 열기",
@@ -846,7 +846,7 @@
           <span class="small x-b">골고루 기준</span>
           <div class="seg" id="recBasis"><button type="button" data-v="month" aria-pressed="${V.basis === "month"}">이번 달</button><button type="button" data-v="quarter" aria-pressed="${V.basis === "quarter"}">최근 3개월</button></div></div>
         <div class="row small muted"><span><span class="lu-legend fix">이름</span> 직접 넣음</span><span><span class="lu-legend rec">이름</span> 추천</span>
-          <button type="button" class="btn btn-ghost btn-sm" id="recClear" ${recN ? "" : "disabled"}>추천 지우기${recN ? ` (${recN})` : ""}</button></div>
+          <button type="button" class="btn btn-ghost btn-sm" id="recClear" ${recN ? "" : "disabled"}>추천 삭제${recN ? ` (${recN})` : ""}</button></div>
       </div>${V.recMsg && V.recMsg.part === part ? `<div class="notice ${V.recMsg.warn ? "warn" : "ok"}" style="margin:0">${V.recMsg.text}</div>` : ""}`;
 
     $("#content").innerHTML = `${head}
@@ -950,7 +950,7 @@
     const n = asgOf(col).filter((a) => a.member_id).length;
     const pr = await pushRow("practice", [], `${esc(col.title)}에 넣은 ${n}명에게 '연습 시간이 정해졌어요' 알림`);
     modal({ title: "연습 시간 확정", body: `<p class="x-m0"><b>${esc(col.title)}</b> 연습을 <b>${winText(w)}</b>로 확정할까요? 멤버 화면에 바로 보여요.</p>${pr}${msgOnly(text)}`,
-      confirmLabel: "확정하고 문구 복사",
+      confirmLabel: "확정 · 복사",
       onConfirm: async (close) => {
         const push = pushChecked();
         const { data: np, error } = await sb.from("ministry_practices").insert({ ministry_id: mi.id, service_id: col.svc.id, practice_date: w.d, start_time: w.s, end_time: w.e }).select("id").single();
@@ -1604,7 +1604,7 @@
       if (b.dataset.v === "no" && n) {
         return modal({ title: `${md(ACT.date("meeting", A.sel))} ${ACT.n("meeting")} 없음으로 바꾸기`,
           body: `<p class="x-m0">이 날 적어 둔 ${ACT.n("meeting")} 출석 ${n}건이 지워져요. 연습·${ACT.s("rehearsal")} 출석은 그대로 남아요.</p>`,
-          confirmLabel: "없음으로 바꾸기", danger: true, onConfirm: async (close) => { close(); await setStatus("no"); } });
+          confirmLabel: "없음으로", danger: true, onConfirm: async (close) => { close(); await setStatus("no"); } });
       }
       setStatus(b.dataset.v);
     });
@@ -1640,7 +1640,7 @@
       const b = e.target.closest("button"); if (!b || b.getAttribute("aria-pressed") === "true") return;
       const k = g.dataset.gstat, n = row.attendance.filter((r) => r.kind === k).length;
       const go = () => setDay(k, { status: b.dataset.v }, `${md(ACT.date(k, A.sel))} ${ACT.n(k)} ${MEETING[b.dataset.v]}`);
-      if (b.dataset.v === "no" && n) return modal({ title: `${ACT.n(k)} 없음으로 바꾸기`, body: `<p class="x-m0">이 주 ${esc(ACT.n(k))} 출석 ${n}건이 지워져요.</p>`, confirmLabel: "없음으로 바꾸기", danger: true, onConfirm: async (close) => { close(); await go(); } });
+      if (b.dataset.v === "no" && n) return modal({ title: `${ACT.n(k)} 없음으로 바꾸기`, body: `<p class="x-m0">이 주 ${esc(ACT.n(k))} 출석 ${n}건이 지워져요.</p>`, confirmLabel: "없음으로", danger: true, onConfirm: async (close) => { close(); await go(); } });
       go();
     }));
     content.querySelectorAll("[data-gcancel]").forEach((b) => b.addEventListener("click", () => {
@@ -1671,7 +1671,7 @@
         const cur = recOf(row, mid, kind);
         if (b.dataset.v === "absent") {
           if (A.open?.mid === mid && A.open?.kind === kind) { A.open = null; return drawAttendance(); }
-          if (cur?.status === "absent") {   // 이미 결석 → 기록 지우기
+          if (cur?.status === "absent") {   // 이미 결석 → 기록 삭제
             const { error } = await sb.from("attendance").delete().match(key);
             if (error) return toast("저장하지 못했습니다");
             row.attendance = row.attendance.filter((r) => !(r.member_id === mid && r.kind === kind));
@@ -1941,7 +1941,7 @@
         step: `${WK.name} 섬김 시간`, title: `${mdw(d)} ${WK.name} 섬김`,
         body: `<div class="row"><label class="field">시작<input type="time" id="tA" value="${hm(cur[0])}" step="600"></label><label class="field">끝<input type="time" id="tB" value="${hm(cur[1])}" step="600"></label></div>
           <p class="small muted x-m0">이날만 바뀌어요. 기본 시간: ${hm(st.sunday_start)}–${hm(st.sunday_end)}</p>
-          <button type="button" class="btn btn-ghost btn-sm x-ss" id="tReset">기본 시간으로 되돌리기</button>`,
+          <button type="button" class="btn btn-ghost btn-sm x-ss" id="tReset">기본 시간으로</button>`,
         confirmLabel: "저장",
         onConfirm: async (close) => {
           const a = $("#tA").value, z = $("#tB").value;
@@ -1995,10 +1995,10 @@
         <div id="tAskBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--bg)">
           <span class="small"><b id="tAskN">${pick.size}명</b> <span class="muted">· 자동: ${esc(T.basis)} · 누르면 빠져요</span></span>
           <div class="pick-chips" id="tAskList">${listHTML()}</div>
-          <select class="select" id="tAskAdd"><option value="">+ 다른 팀원 더하기</option>${others().map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select>
+          <select class="select" id="tAskAdd"><option value="">+ 다른 팀원 추가</option>${others().map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select>
           <label class="field">투표 마감<input type="datetime-local" id="tAskDl" class="input" value="${localDT(dl)}"></label>
         </div>
-        <div class="row x-sb"><button type="button" class="btn btn-ghost btn-sm" id="tReset">기본 시간으로 되돌리기</button>
+        <div class="row x-sb"><button type="button" class="btn btn-ghost btn-sm" id="tReset">기본 시간으로</button>
           ${mt?.practice_cancelled ? "" : `<button type="button" class="btn btn-ghost btn-sm x-bad" id="tCancel">이 주 연습 취소 · 당일 ${ACT.s("rehearsal")}만</button>`}</div>`,
       confirmLabel: "저장",
       onInput: (e) => {
@@ -2027,7 +2027,7 @@
     });
     function redraw() {
       $("#tAskList").innerHTML = listHTML(); $("#tAskN").textContent = `${pick.size}명`;
-      $("#tAskAdd").innerHTML = `<option value="">+ 다른 팀원 더하기</option>${others().map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}`;
+      $("#tAskAdd").innerHTML = `<option value="">+ 다른 팀원 추가</option>${others().map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}`;
       if ($("#mOk")) $("#mOk").textContent = `저장하고 ${pick.size}명에게 묻기`;
     }
     $("#tReset").onclick = async () => {
@@ -2061,7 +2061,7 @@
           <p class="small muted x-m0">결과는 리더십만 봐요. '불가'는 월말 응답을 바꾸지 않고, 배치표에 경고로만 보여요 (확정하면 경고 유지, 되돌리거나 취소하면 사라져요).</p>` : ""}
         <div class="row" style="flex-wrap:wrap;gap:8px">
           ${vote.poll_id && vote.state !== "confirmed" ? `<button type="button" class="btn btn-primary btn-sm" data-dec="confirm">바꾼 시간 확정</button>` : ""}
-          ${vote.poll_id && vote.state !== "reverted" ? `<button type="button" class="btn btn-ghost btn-sm" data-dec="revert">원래 시간으로 되돌리기</button>` : ""}
+          ${vote.poll_id && vote.state !== "reverted" ? `<button type="button" class="btn btn-ghost btn-sm" data-dec="revert">원래 시간으로</button>` : ""}
           ${cancelled ? `<button type="button" class="btn btn-ghost btn-sm" data-dec="restore">연습 다시 열기</button>` : `<button type="button" class="btn btn-ghost btn-sm x-bad" data-dec="cancel">연습 취소 · 당일 ${ACT.s("rehearsal")}만</button>`}</div>
         ${vote.poll_id ? `<label class="checkrow"><input type="checkbox" id="dNotify" checked><span><b>결정을 대상자에게 알리기</b><small>투표 대상 ${vote.targets.length}명에게 알림</small></span></label>` : ""}`,
     });
@@ -2289,7 +2289,7 @@
   async function renderMinistry(id) {
     if (MS.id !== id) { MS.id = id; MS.tab = "respond"; MS.open = null; V.sel = 0; V.picked = null; }
     const { data: mi, error } = await sb.from("ministries").select("*, services(*, assignments(*)), ministry_practices(*), ministry_targets(member_id)").eq("id", id).maybeSingle();
-    if (error || !mi) { $("#content").innerHTML = `<div class="empty">사역을 찾을 수 없어요. <a href="#schedule">섬김 일정으로</a></div>`; return; }
+    if (error || !mi) { $("#content").innerHTML = `<div class="empty">사역을 찾을 수 없어요. <a href="#schedule">섬김 일정 ›</a></div>`; return; }
     const svs = mi.services.slice().sort((a, b) => a.service_date.localeCompare(b.service_date) || a.sort_order - b.sort_order || (a.start_time || "").localeCompare(b.start_time || ""));
     const sids = svs.map((s) => s.id);
     const prs = mi.ministry_practices.slice().sort((a, b) => a.practice_date.localeCompare(b.practice_date) || a.start_time.localeCompare(b.start_time));
@@ -2360,11 +2360,11 @@
     if (MS.tab === "respond") {
       body.innerHTML = `<section class="card bordered x-row x-wrap x-ac x-g10">
           ${mi.response_mode === "monthly" ? `<span>월말 응답에 포함 · <b>${monthLabel(month)} 응답 ${monthOpen ? "받는 중" : mo.data ? "마감됨" : "아직 안 열림"}</b></span>
-            <a class="btn btn-ghost btn-sm" href="#respond" id="goResp">${monthLabel(month)} 응답 현황으로</a>`
+            <a class="btn btn-ghost btn-sm" href="#respond" id="goResp">${monthLabel(month)} 응답 현황 ›</a>`
           : `<span class="chip ${mi.response_open ? "chip-ok" : "chip-gray"}">${mi.response_open ? "응답 받는 중" : "마감됨"}</span>
             <label class="field x2-21">마감일<input type="date" id="rdl" value="${mi.response_deadline || ""}" style="min-height:40px;width:auto"></label>
             <button type="button" class="btn btn-ghost" id="rdlSave">마감일 저장</button>
-            <button type="button" class="btn ${mi.response_open ? "btn-danger" : "btn-primary"}" id="rToggle">${mi.response_open ? "마감하기" : "다시 열기"}</button>
+            <button type="button" class="btn ${mi.response_open ? "btn-danger" : "btn-primary"}" id="rToggle">${mi.response_open ? "마감" : "다시 열기"}</button>
             ${mi.response_open ? `<button type="button" class="btn btn-ghost" id="rPush">응답 알림 보내기</button>` : ""}`}
           ${(pendPeople.length || maybePeople.length) && respOpen ? `<button type="button" class="btn btn-soft x-mla" id="rNudge">${[pendPeople.length && `미응답 ${pendPeople.length}명`, maybePeople.length && `미정 ${maybePeople.length}명`].filter(Boolean).join(" · ")} 독촉 보내기</button>` : ""}
         </section>
@@ -2465,7 +2465,7 @@
           <span class="small muted">본 섬김 '가능' ${availPeople.length}명이 대상이에요${mi.poll_deadline ? ` · ${md(mi.poll_deadline)} 마감` : ""}</span>
           <button type="button" class="btn ${mi.poll_open ? "btn-danger" : "btn-primary"}" id="pToggle">${mi.poll_open ? "취합 마감" : "취합 열고 안내 문구 복사"}</button>
           ${multi ? `<span class="small" style="flex-basis:100%;color:var(--violet);font-weight:600">예배가 ${svs.length}개라 연습은 예배마다 따로 정해요. 배치표에서 팀을 짜면서 '연습 시간 맞추기'로 확정하는 게 편해요.</span>` : ""}
-          ${mi.poll_open && pollMissing.length ? `<button type="button" class="btn btn-soft x-mla" id="pNudge">안 낸 ${pollMissing.length}명 독촉 보내기</button>` : ""}
+          ${mi.poll_open && pollMissing.length ? `<button type="button" class="btn btn-soft x-mla" id="pNudge">독촉 · ${pollMissing.length}명</button>` : ""}
         </section>
         <div class="cols2">
           <section class="box"><h2>연습 가능 시간 <small>칸 숫자 = 가능 인원 (${polled.length}명 응답)</small></h2>${heat}
@@ -2504,7 +2504,7 @@
       const w = wins[+b.dataset.win];
       const pr = await practicePush();
       modal({ title: "연습 시간 확정", body: `<p class="x-m0"><b>${mdw(w.d)} ${w.start} – ${w.end}</b>로 확정할까요? 가능 ${w.set.length}명${w.missingReq.length ? ` · <span class="x-bad">${w.missingReq.map((p) => POS_SHORT[p] || positionName(p)).join("·")} 없음</span>` : ""}</p>${svcPick(false)}${pr}${msgOnly(pracMsg({ practice_date: w.d, start_time: w.start, end_time: w.end }))}`,
-        confirmLabel: "확정하고 문구 복사",
+        confirmLabel: "확정 · 복사",
         onConfirm: async (close) => {
           const push = pushChecked();
           const pid = await addPractice(w.d, w.start, w.end, true, pickedSvc()); await copyText($("#mMsg").textContent);
@@ -2546,7 +2546,7 @@
       }
       const msg = `[찬양팀] ${mi.name} 연습 시간을 맞추려고 해요.\n${mi.poll_deadline ? fmtDate(mi.poll_deadline, { month: "long", day: "numeric", weekday: "short" }) + "까지 " : ""}${mi.poll_dates?.length ? pollDays(mi).map(md).join(", ") : `${md(mi.poll_from)}~${md(mi.poll_to)}`} 중 되는 시간을 골라 주세요.\n(본 섬김 '가능'으로 응답한 분만 보여요)\n\n${location.origin}/me.html#respond`;
       const pr = await pushRow("poll", [`poll:${id}`], `본 섬김 '가능' 응답자 ${availPeople.length}명에게 '연습 시간을 골라 주세요' 알림`);
-      modal({ title: `${mi.name} 연습 가능 시간 취합 열기`, body: `${pr}${msgOnly(msg)}`, confirmLabel: "열고 문구 복사",
+      modal({ title: `${mi.name} 연습 가능 시간 취합 열기`, body: `${pr}${msgOnly(msg)}`, confirmLabel: "열기 · 복사",
         onConfirm: async (close) => {
           const push = pushChecked();
           const { error } = await sb.from("ministries").update({ poll_open: true }).eq("id", id);
@@ -2629,7 +2629,7 @@
   //  기본 3개: 이름 · 짧은 이름만 / 새 활동(범용): 이름 · 요일 · 기본 시간 · 주기 · 대상 · 열리는지 확인 · 빼기
   function bindActs() {
     const all = S.settings.activity_all;   // null = 표가 없음(migration_041 전)
-    const canAdd = !!all && all.some((x) => "start_time" in x);   // migration_042 전이면 더하기 없음
+    const canAdd = !!all && all.some((x) => "start_time" in x);   // migration_042 전이면 추가 없음
     const DAY = ["일", "월", "화", "수", "목", "금", "토"];
     const dayText = (off) => (off === 0 ? "예배 당일" : `예배 ${-off}일 전 (${DAY[(WK.dow + 7 + off) % 7]})`);
     const DO = { has_status: "열리는지 확인", asks_response: "섬김 응답", serve_required: "가능해야 배치", streak: "연속 결석 경고", self_report: "불참 미리 알리기", time_vote: "시간 바꾸기 · 투표" };
@@ -2666,7 +2666,7 @@
           <div class="x-row x-ac x-g6 x-wrap">${ruleCtl(a, i)}</div>
           <span class="small muted">${esc(PROCK.ruleText(a.rule))} · 다음 ${nx.length ? nx.map((d) => md(addDays(d, a.offset_days))).join(", ") : "앞으로 1년 안에 없어요"}</span></div>`;
       }).join("") + (all ? "" : `<p class="small muted x-m0">migration_041을 실행하면 여기서 이름을 바꿔요.</p>`)
-        + (canAdd ? `<button type="button" class="btn btn-ghost btn-sm x-ss" style="margin-top:6px" data-actadd ${L.filter((a) => !a.base).length >= 6 ? "disabled" : ""}>+ 정기 활동 더하기</button>
+        + (canAdd ? `<button type="button" class="btn btn-ghost btn-sm x-ss" style="margin-top:6px" data-actadd ${L.filter((a) => !a.base).length >= 6 ? "disabled" : ""}>+ 정기 활동 추가</button>
           <span class="small muted">새 활동은 출석 · 주마다 시간 바꾸기 · 취소 · 열리는지 확인 · 섬김 응답 · 가능해야 배치까지 돼요(응답 · 배치는 migration_043 뒤). 연속 결석 · 미리 알리기 · 시간 투표는 기본 활동에만 있어요.</span>` : all ? `<p class="small muted x-m0">migration_042를 실행하면 활동을 더할 수 있어요.</p>` : "");
     };
     draw();
@@ -2757,7 +2757,7 @@
     const on = PRODUCTS.on("ops.serve"), mig = "features" in (S.settings || {});
     return `<section class="card bordered x-col x-g12" id="servCard"><h2 class="x-h">섬김(배치)</h2>
         <p class="small muted x-m0">월말 응답 · 배치표 · 자동 추천 · 섬김 일정 · 사역을 써요. 안 쓰면 정기 활동 · 출석 · 시간 투표만 남고, ${ACT.n("practice")} · ${ACT.n("rehearsal")} 대상이 팀원 전체가 돼요. 데이터는 지우지 않고 숨겨요.</p>
-        <div class="seg x-ss" role="group" aria-label="섬김(배치)" id="servSeg"><button type="button" data-v="on" aria-pressed="${on}">써요</button><button type="button" data-v="off" aria-pressed="${!on}" ${!mig ? "disabled" : ""}>안 써요</button></div>
+        <div class="seg x-ss" role="group" aria-label="섬김(배치)" id="servSeg"><button type="button" data-v="on" aria-pressed="${on}">켜기</button><button type="button" data-v="off" aria-pressed="${!on}" ${!mig ? "disabled" : ""}>끄기</button></div>
         ${!mig ? `<p class="small muted x-m0">migration_048을 실행하면 바꿀 수 있어요.</p>` : PRODUCTS.on("worship") ? `<p class="small muted x-m0">안 쓰면 콘티를 쓸 인도자는 찬양 › 콘티에서 예배마다 직접 정해요.</p>` : ""}</section>`;
   }
   async function servImpact(off) {
@@ -2847,7 +2847,7 @@
         <h2 class="x-h">정기 활동</h2>
         <p class="small muted x-m0">주기마다 돌아오는 연습 · 모임 · 리허설이에요. 이름을 바꾸면 출석 · 홈 · 섬김 응답 같은 화면 글자가 따라가요(알림 문구는 설정 › 알림에서 따로). 기본 3개는 이름과 연습 · 모임 요일을 바꾸고(리허설은 예배 당일), 활동을 더하면 요일 · 시간 · 주기 · 대상을 정해요. 출석은 출석 › 주간 체크에서.</p>
         <div class="x-col x-g8" id="actBody"></div>
-        <button type="button" class="btn btn-primary btn-sm x-ss" id="actSave">정기 활동 저장</button>
+        <button type="button" class="btn btn-primary btn-sm x-ss" id="actSave">저장</button>
       </section>
 `; },
     bind: (c) => {

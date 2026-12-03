@@ -177,7 +177,7 @@
       ${f === "first" ? `<section class="card bordered" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 18px">
           <span style="flex:1 1 320px;display:flex;flex-direction:column;gap:2px"><b>아직 임시 비밀번호를 쓰고 있어요</b>
             <span class="small muted">첫 로그인 때 비밀번호를 바꾸면 이 목록에서 빠져요. 로그인 전이라 푸시는 못 받으니 카톡으로 챙겨 주세요.</span></span>
-          <button type="button" class="btn btn-soft btn-sm" id="firstCopy" ${list.length ? "" : "disabled"}>카톡 안내 문구 복사 · ${list.length}명</button></section>` : ""}
+          <button type="button" class="btn btn-soft btn-sm" id="firstCopy" ${list.length ? "" : "disabled"}>안내 문구 복사 · ${list.length}명</button></section>` : ""}
       <p class="small muted x-m0">${words ? `줄을 누르면 상세 화면에서 정보 수정${words}을 볼 수 있어요.` : "줄을 누르면 상세 화면에서 정보를 보고 고칠 수 있어요."}${X.map((x) => x.listNote?.(ctx) || "").join("")}</p>
       ${X.map((x) => x.listFoot?.(f, ctx) || "").join("")}
       ${S.memberSelect ? `<div class="selbar" id="selBar"></div>` : ""}`;

@@ -212,7 +212,7 @@
       try { sessionStorage.setItem(BRAND.key("hx"), k); } catch {}
     };
     H.querySelector(".hx-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-hx]"); if (b) { show(b.dataset.hx); H.scrollIntoView({ block: "start" }); } });
-    // 025: 지난 예배 콘티 보기 · 고치기 (리더십 · 그 예배 인도자 · 밴드 마스터 · 밴드는 악보만) — 고치면 기록을 다시 불러옴
+    // 025: 지난 예배 콘티 보기 · 수정 (리더십 · 그 예배 인도자 · 밴드 마스터 · 밴드는 악보만) — 고치면 기록을 다시 불러옴
     // v36: 곡 줄 → 곡 상세 (안의 영상 링크 · 단추는 그대로)
     const openSong = (e) => { const r = e.target.closest(".hx-open[data-sid]"); if (!r || e.target.closest("a, button, summary, details > :not(summary), input, select") || !window.CONTI?.songDetail) return false; CONTI.songDetail(+r.dataset.sid); return true; };
     H.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".hx-open[data-sid]") && openSong(e)) e.preventDefault(); });
@@ -550,8 +550,8 @@
           const acts = el("span", "hx-acts");
           const btn = (t, a, cls) => { const b = el("button", `btn ${cls || "btn-ghost"} btn-sm`, t); b.type = "button"; b.dataset.hxc = a; b.dataset.sid = sx.sid; return b; };
           acts.append(btn("악보", "view"));
-          if (sx.e) acts.append(btn("콘티 고치기", "edit", "btn-soft"), ...(AP_ON() ? [btn("적용찬양", "applied")] : []));   // 4.2.16
-          else if (sx.es) acts.append(btn("악보 고치기", "edit", "btn-soft"));
+          if (sx.e) acts.append(btn("콘티 수정", "edit", "btn-soft"), ...(AP_ON() ? [btn("적용찬양", "applied")] : []));   // 4.2.16
+          else if (sx.es) acts.append(btn("악보 수정", "edit", "btn-soft"));
           h.append(acts);
         }
         const ol = el("ol");
