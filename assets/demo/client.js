@@ -170,10 +170,11 @@
   function makeRunner(getDb, getMeta, getUser) {
     const state = { bulk: false };   // 테스트 데이터를 넣는 동안은 끝에 한 번만 써요
     // write = 고치는 요청 → 끝나면 IndexedDB에 바로 써요(relaxedDurability라 그냥 두면 화면을 옮길 때 마지막 것이 빠질 수 있어요)
-    async function inRole(fn, role, write) {
+    //   user = 이 요청을 보낸 사람(빌더에서는 iframe이 넘겨요). 없으면 getUser()
+    async function inRole(fn, role, write, user) {
       const db = await getDb();
       const out = await db.transaction(async (tx) => {
-        const u = role === "service" ? null : getUser();
+        const u = role === "service" ? null : user !== undefined ? user : getUser();
         if (role === "service") await tx.query(`select set_config('request.jwt.claim.role', 'service_role', true), set_config('request.jwt.claims', '{"role":"service_role"}', true)`);
         else {
           const r = u ? "authenticated" : "anon";
@@ -192,7 +193,7 @@
       if (e instanceof DemoError) console.error("[데모]", what, e.message);
       return { message: e.message || String(e), code: e.code || "", details: e.detail || e.details || null, hint: e.hint || null };
     };
-    async function table(st, role) {
+    async function table(st, role, user) {
       try {
         const M = await getMeta(); const B = builder(); const a = B.alias();
         let sql = null, countSql = null, countArgs = [];
@@ -248,14 +249,14 @@
             let data = want ? [] : null;
             for (const x of stmts) { const r = await tx.query(x.sql, x.params); if (want) data = data.concat(r.rows[0].r || []); }
             return want ? finish(st, data, null) : { data: null, error: null, count: null, status: st.op === "insert" ? 201 : 204 };
-          }, role, true);
+          }, role, true, user);
         }
         return await inRole(async (tx) => {
           let data = null, count = null;
           if (sql) data = (await tx.query(sql, B.params)).rows[0].r;
           if (countSql) count = (await tx.query(countSql, countArgs)).rows[0].n;
           return finish(st, data, count);
-        }, role);
+        }, role, false, user);
       } catch (e) { return { data: null, error: wrapErr(e, `${st.op} ${st.table} ${st.cols ?? ""}`), count: null, status: 400 }; }
     }
     function finish(st, data, count) {
@@ -266,7 +267,7 @@
       }
       return { data, error: null, count, status: 200 };
     }
-    async function rpc(name, args, role) {
+    async function rpc(name, args, role, user) {
       try {
         const M = await getMeta(); args = args || {};
         const keys = Object.keys(args).filter((k) => args[k] !== undefined);
@@ -293,11 +294,13 @@
         const sql = f.set ? `select coalesce(json_agg(x), '[]'::json) as r from ${call} x`
           : f.ret === "void" ? `select ${call}, null::json as r`
           : composite ? `select row_to_json(x) as r from ${call} x` : `select to_json(${call}) as r`;
-        return await inRole(async (tx) => ({ data: (await tx.query(sql, B.params)).rows.at(-1).r ?? null, error: null, status: 200 }), role, f.vol === "v");
+        return await inRole(async (tx) => ({ data: (await tx.query(sql, B.params)).rows.at(-1).r ?? null, error: null, status: 200 }), role, f.vol === "v", user);
       } catch (e) { return { data: null, error: wrapErr(e, `rpc ${name}(${Object.keys(args || {}).join(", ")})`), status: 400 }; }
     }
     async function bulk(fn) { state.bulk = true; try { return await fn(); } finally { state.bulk = false; await flush(await getDb()); } }
-    return { table, rpc, inRole, bulk };
+    // 서비스 역할 SQL 한 줄 (로그인 · 테스트 계정) — 빌더에서도 부모 창 안에서만 돌아요
+    const sql = (text, params, write) => inRole((tx) => tx.query(text, params || []), "service", write).then((r) => r.rows);
+    return { table, rpc, inRole, bulk, sql };
   }
 
   // ------------------------------------------------------------------ supabase-js 모양
@@ -341,8 +344,7 @@
       getSession: async () => ({ data: { session: sess() }, error: null }),
       getUser: async () => ({ data: { user: sess()?.user || null }, error: null }),
       async signInWithPassword({ email }) {
-        const r = await run.inRole((tx) => tx.query("select id, email, coalesce(raw_user_meta_data->>'name', '') as name from auth.users where lower(email) = lower($1)", [String(email || "")]), "service");
-        const u = r.rows[0];
+        const u = (await run.sql("select id, email, coalesce(raw_user_meta_data->>'name', '') as name from auth.users where lower(email) = lower($1)", [String(email || "")]))[0];
         if (!u) return { data: { user: null, session: null }, error: { message: "Invalid login credentials", status: 400 } };
         users.set(u); emit("SIGNED_IN"); return { data: { user: sess().user, session: sess() }, error: null };
       },
@@ -351,16 +353,16 @@
       onAuthStateChange(cb) { listeners.push(cb); setTimeout(() => { try { cb("INITIAL_SESSION", sess()); } catch {} }, 0); return { data: { subscription: { unsubscribe() { const i = listeners.indexOf(cb); if (i >= 0) listeners.splice(i, 1); } } } }; },
       admin: {   // 테스트 데이터(api/demo.js)용 — 서비스 역할에서만
         async createUser({ email, user_metadata }) {
-          const r = await run.inRole((tx) => tx.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, user_metadata || {}]), "service", true);
-          return { data: { user: { id: r.rows[0].id, email } }, error: null };
+          const r = await run.sql("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, user_metadata || {}], true);
+          return { data: { user: { id: r[0].id, email } }, error: null };
         },
-        async deleteUser(id) { await run.inRole((tx) => tx.query("delete from auth.users where id = $1", [id]), "service"); return { data: null, error: null }; },
+        async deleteUser(id) { await run.sql("delete from auth.users where id = $1", [id], true); return { data: null, error: null }; },
       },
     };
   }
   // 악보 파일: 이 창 안에만 (올린 것은 다시 받을 수 있고, 없는 것은 빈 쪽)
-  function makeStorage() {
-    const files = (G.__DEMO_FILES = G.__DEMO_FILES || new Map());
+  function makeStorage(shared) {
+    const files = shared?.files || (G.__DEMO_FILES = G.__DEMO_FILES || new Map());   // 빌더에서는 부모 창 것(다시 불러와도 남게)
     const blank = () => ROOT + "assets/demo/blank.pdf";
     const url = (p) => (files.has(p) ? URL.createObjectURL(files.get(p)) : blank());
     return {
@@ -396,23 +398,29 @@
   function createDemo(opts = {}) {
     let dbP = null, metaP = null;
     const shared = opts.shared || null;   // 빌더의 DB
-    const getDb = () => shared ? shared.db() : (dbP = dbP || openDb(opts));
-    const getMeta = () => shared ? shared.meta() : (metaP = metaP || getDb().then(loadMeta));
+    //  shared = 부모 창이 만든 데모의 share() — 요청을 부모 창 안에서 돌려요(iframe을 다시 불러와도 요청 중인 트랜잭션이 끊기지 않게)
+    const getDb = () => (dbP = dbP || openDb(opts));
+    const getMeta = () => (metaP = metaP || getDb().then(loadMeta));
     const store = opts.userStore || {
       current() { try { return JSON.parse(sessionStorage.getItem(KEY_USER) || "null"); } catch { return null; } },
       set(u) { try { u ? sessionStorage.setItem(KEY_USER, JSON.stringify(u)) : sessionStorage.removeItem(KEY_USER); u ? sessionStorage.removeItem(KEY_USER + "-out") : sessionStorage.setItem(KEY_USER + "-out", "1"); } catch {} },
       out() { try { return sessionStorage.getItem(KEY_USER + "-out") === "1"; } catch { return false; } },
     };
-    const run = makeRunner(getDb, getMeta, () => store.current());
-    const storage = makeStorage();
+    const run = shared
+      ? { table: (st, role) => shared.table(st, role, store.current()), rpc: (n, a, role) => shared.rpc(n, a, role, store.current()), sql: (t, p, w) => shared.sql(t, p, w),
+          inRole() { throw new DemoError("데모: 빌더 미리보기에서는 쓸 수 없어요"); }, bulk: (f) => f() }
+      : makeRunner(getDb, getMeta, () => store.current());
+    const storage = makeStorage(shared);
     const auth = makeAuth(run, store);
     const client = makeClient(run, "user", auth, storage);
     const svc = makeClient(run, "service", auth, storage);
     const ready = (async () => {
-      if (shared) return shared.ready;
-      const db = await getDb();
-      const seeded = await db.query("select v from auth.demo_meta where k = 'seeded'").then((r) => r.rows.length > 0).catch(() => false);
-      if (!seeded && opts.seed !== false) await seed(svc, run, opts);
+      if (shared) await shared.ready;
+      else {
+        const db = await getDb();
+        const seeded = await db.query("select v from auth.demo_meta where k = 'seeded'").then((r) => r.rows.length > 0).catch(() => false);
+        if (!seeded && opts.seed !== false) await seed(svc, run, opts);
+      }
       const AS = { member: "demo02@demo.test", trainee: "trainee1@demo.test", leader: "leader@demo.team" };
       if (opts.as) await auth.signInWithPassword({ email: AS[opts.as] || opts.as });
       else if (!store.current() && opts.autoLogin !== false && !store.out?.()) await auth.signInWithPassword({ email: AS.leader });   // 로그아웃한 뒤에는 로그인 화면 그대로
@@ -424,7 +432,10 @@
       if (k === "auth") return new Proxy(t.auth, { get(au, m) { const fn = au[m]; return typeof fn === "function" && m !== "onAuthStateChange" ? (...a) => ready.then(() => fn.apply(au, a)) : fn; } });
       return t[k];
     } });
-    return { client: gate(client), service: svc, ready, run, getDb, getMeta, users: store };
+    // 빌더(부모 창)가 iframe에 넘기는 것 — window.__DEMO_DB = demo.share()
+    const files = new Map();
+    const share = () => ({ ready, files, table: (st, role, user) => ready.then(() => run.table(st, role, user)), rpc: (n, a, role, user) => ready.then(() => run.rpc(n, a, role, user)), sql: (t, p, w) => run.sql(t, p, w) });
+    return { client: gate(client), service: svc, ready, run, getDb, getMeta, users: store, share };
   }
 
   G.DEMO = { createDemo, openDb, loadMeta, parseSelect, parseOr, DemoError, dropIdb, KEY_USER };
@@ -443,7 +454,7 @@
     const realFetch = (G.__demoRealFetch = G.fetch.bind(G));
     G.fetch = (u, o) => {
       const url = new URL(u instanceof Request ? u.url : String(u), location.href);
-      if (url.origin === location.origin && url.pathname.startsWith("/api/")) {
+      if (url.origin === location.origin && /\/api\//.test(url.pathname)) {   // 빌더 사이트는 /<저장소>/ 아래라 /api/로 시작하지 않을 수 있어요
         setTimeout(() => G.toast && G.toast("데모에서는 보내지 않아요"), 0);
         return Promise.resolve(new Response(JSON.stringify({ ok: true, demo: true }), { status: 200, headers: { "Content-Type": "application/json" } }));
       }

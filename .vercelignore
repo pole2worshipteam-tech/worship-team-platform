@@ -5,3 +5,4 @@ dev/
 supabase/
 scripts/
 github-workflows-*.yml
+builder/

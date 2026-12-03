@@ -1,0 +1,186 @@
+// 4.5.1.1 앱 빌더 — 프리셋 · 제품 · 이름 · 브랜드를 고르면 오른쪽 실제 앱(데모 모드)이 바로 따라 바뀌어요
+//   방식(ROADMAP 4.5): 빌더가 받는 것은 config.js 몫(프리셋 · 제품 · 이름 · 브랜드)만. 요일 · 포지션 · 제품 안 스위치는 미리보기 속 실제 설정 화면에서
+//   DB는 이 창이 하나 들고(window.__DEMO_DB) iframe이 같이 써요 — 다시 불러와도 고친 내용이 남아요
+//   고른 값은 이 브라우저(localStorage)에 남아요. 4.5.1.2에서 config.js + 설정 파일로 내보내요
+(function () {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const P = window.PRODUCTS, ALL = P.LIST.map((p) => p.key);
+  const KEY = "wt-builder";
+
+  // 프리셋 — 운영 목적 기준 (ROADMAP 4.5.1 표). features = 고를 때 제품 안 스위치 처음 값(나머지는 켬)
+  const PRESETS = [
+    { key: "worship", name: "찬양 운영", desc: "콘티 · 악보 · 곡 관리 중심", products: ["worship"], features: { "worship.backup": false, "worship.video": false } },
+    { key: "ops", name: "팀 운영", desc: "출석 · 모임 · 섬김 배치 중심", products: ["ops"], features: {},
+      note: "출석 · 투표만 필요하면 미리보기 설정 › 팀 운영에서 '섬김(배치)'을 꺼요" },
+    { key: "all", name: "통합 운영", desc: "찬양 · 팀 운영 · 사람 · 소통 전체", products: ALL.slice(), features: { "people.gift": false, "people.nurture": false } },
+    { key: "custom", name: "직접 구성", desc: "필요한 제품을 직접 골라요", products: null, features: null },
+  ];
+  const DEF = { applied: false, preset: "all", products: ALL.slice(), teamName: "", name: "", short: "", color: "#18181B", view: "admin", hash: { admin: "dashboard", member: "home", trainee: "home" } };
+  const load = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return { ...DEF }; } };
+  const S = load();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+  // 미리보기가 읽을 설정 (boot.js가 부모 창의 __DEMO_CONFIG를 APP_CONFIG에 덮어써요)
+  function demoConfig() {
+    const brand = { color: S.color || "#18181B" };
+    if (S.name.trim()) brand.name = S.name.trim();
+    if (S.short.trim()) brand.short = S.short.trim();
+    return { PRODUCTS: S.products.slice(), TEAM_NAME: S.teamName.trim() || undefined, BRAND: brand };
+  }
+  window.__DEMO_CONFIG = demoConfig();
+
+  // ---------------------------------------------------------------- DB (한 번)
+  const memUser = { u: null, current() { return this.u; }, set(u) { this.u = u; }, out() { return false; } };
+  const demo = window.DEMO.createDemo({ autoLogin: false, userStore: memUser });
+  window.__DEMO_DB = demo.share();
+  window.__BUILDER = { S, demo, applyPreset, setProducts, reloadFrame, features: () => feat };   // 시험용
+
+  let feat = {};
+  async function readFeatures() {
+    const { data } = await demo.service.from("team_settings").select("features").eq("id", 1).maybeSingle();
+    feat = data?.features || {};
+    return feat;
+  }
+  async function writeFeatures(f) {
+    const { error } = await demo.service.from("team_settings").update({ features: f }).eq("id", 1);
+    if (error) console.error("[빌더] 스위치 저장", error);
+    feat = f;
+  }
+  const featOn = (k) => {
+    const [p] = k.split(".");
+    if (!S.products.includes(p) || feat[k] === false) return false;
+    const DEP = { "ops.ministry": "ops.serve", "worship.code": "worship.backup" };
+    return !DEP[k] || featOn(DEP[k]);
+  };
+
+  // ---------------------------------------------------------------- 고르기
+  async function applyPreset(key) {
+    const p = PRESETS.find((x) => x.key === key); if (!p) return;
+    S.preset = key;
+    if (p.products) S.products = p.products.slice();
+    if (p.features) await writeFeatures({ ...p.features });   // 앞 프리셋의 스위치는 지워요(자동 섬김 끔 표시도 — 팀 운영이 켜지면 다시 켜져요)
+    changed();
+  }
+  function setProducts(list) {
+    S.products = ALL.filter((k) => list.includes(k));
+    const same = PRESETS.find((p) => p.products && p.key !== "custom" && p.products.length === S.products.length && p.products.every((k) => S.products.includes(k)));
+    S.preset = same ? same.key : "custom";
+    changed();
+  }
+  function changed() { save(); window.__DEMO_CONFIG = demoConfig(); draw(); reloadSoon(); }
+
+  // ---------------------------------------------------------------- 왼쪽
+  function draw() {
+    const pr = PRESETS.find((p) => p.key === S.preset) || PRESETS[3];
+    const on = (k) => S.products.includes(k);
+    $("#side").innerHTML = `
+      <div><h1>앱 빌더</h1><p class="small muted x-m0">고르는 대로 오른쪽 실제 화면이 바뀌어요. 데이터는 이 브라우저 안에만 있는 테스트 데이터예요.</p></div>
+      <section class="card bordered x-col x-g12" aria-labelledby="hPreset">
+        <h2 id="hPreset">1. 어떻게 쓸지 고르기</h2>
+        <div class="seg" role="group" aria-label="프리셋" id="presetSeg">${PRESETS.map((p) => `<button type="button" data-preset="${p.key}" aria-pressed="${p.key === S.preset}">${esc(p.name)}</button>`).join("")}</div>
+        <p class="small x-m0"><b>${esc(pr.name)}</b> — ${esc(pr.desc)}</p>
+        ${pr.note ? `<p class="bd-note">${esc(pr.note)}</p>` : ""}
+        <p class="bd-note">고른 뒤에도 아래에서 제품을 더하거나 뺄 수 있어요.</p>
+      </section>
+      <section class="card bordered x-col" aria-labelledby="hProd">
+        <h2 id="hProd">2. 제품</h2>
+        <p class="bd-note">늘 있는 것: 로그인 · 멤버 명부 · 포지션 · 권한 · 알림 · 설정 · 홈</p>
+        ${P.LIST.map((p) => `
+          <div class="bd-prod" data-prod="${p.key}">
+            <div class="row"><b class="x-14">${esc(p.name)}</b>
+              <div class="seg" role="group" aria-label="${esc(p.name)}"><button type="button" data-p="${p.key}" data-v="on" aria-pressed="${on(p.key)}">써요</button><button type="button" data-p="${p.key}" data-v="off" aria-pressed="${!on(p.key)}">안 써요</button></div></div>
+            <p class="bd-note">${esc(p.desc)}</p>
+            ${on(p.key) ? featList(p.key) : ""}
+          </div>`).join("")}
+      </section>
+      <section class="card bordered x-col x-g12" aria-labelledby="hName">
+        <h2 id="hName">3. 이름 · 색</h2>
+        <div class="bd-fields">
+          <label class="field">팀 이름<span class="hint">안내 문구에 들어가요 (예: ○○교회 찬양팀)</span><input type="text" id="fTeam" value="${esc(S.teamName)}" placeholder="○○교회 찬양팀"></label>
+          <label class="field">앱 이름<span class="hint">창 제목 · 알림 · 배치표 이미지</span><input type="text" id="fName" value="${esc(S.name)}" placeholder="○○ 찬양팀"></label>
+          <label class="field">짧은 이름<span class="hint">로고 자리 · 파일 이름</span><input type="text" id="fShort" value="${esc(S.short)}" placeholder="○○"></label>
+          <label class="field">브랜드 색<span class="bd-color"><input type="color" id="fColorPick" value="${esc(S.color)}" aria-label="브랜드 색 고르기"><input type="text" class="input" id="fColor" value="${esc(S.color)}" maxlength="7" aria-label="브랜드 색 값"></span></label>
+        </div>
+        <p class="bd-note">로고 파일은 설치할 때 넣어요(4.5.3).</p>
+      </section>
+      <section class="card bordered x-col x-g12" aria-labelledby="hNext">
+        <h2 id="hNext">4. 다음 — 설정 화면에서 마무리</h2>
+        <p class="small muted x-m0">예배 요일 · 시간 · 포지션 · 직책 · 제품 안 스위치는 오른쪽 실제 설정 화면에서 바꿔요. 바꾼 것은 위 목록에도 바로 보여요.</p>
+        <div class="x-row x-wrap" style="gap:8px"><button type="button" class="btn btn-sm btn-ghost" data-go="settings/team">팀 설정 열기</button><button type="button" class="btn btn-sm btn-ghost" data-go="settings/member">포지션 · 직책 열기</button></div>
+      </section>`;
+    bind();
+  }
+  function featList(prod) {
+    const fs = P.FEATURES.filter((f) => f.key.startsWith(prod + "."));
+    if (!fs.length) return "";
+    return `<ul class="bd-feat" aria-label="${esc(prod)} 안 기능">${fs.map((f) => { const o = featOn(f.key); return `<li class="${o ? "" : "off"}" data-feat="${f.key}"><span class="st">${o ? "켬" : "끔"}</span><span>${esc(f.name)}</span></li>`; }).join("")}</ul>
+      <div><button type="button" class="btn btn-sm btn-ghost" data-go="settings/${prod}">이 제품 설정 열기</button></div>`;
+  }
+  function bind() {
+    $("#presetSeg").onclick = (e) => { const b = e.target.closest("[data-preset]"); if (b) applyPreset(b.dataset.preset); };
+    document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
+      const k = b.dataset.p, want = b.dataset.v === "on", list = S.products.filter((x) => x !== k).concat(want ? [k] : []);
+      if (!list.length) return toast("제품을 하나는 골라 주세요");
+      setProducts(list);
+    }));
+    document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { setView("admin", b.dataset.go); }));
+    const txt = (id, k) => { $(id).oninput = (e) => { S[k] = e.target.value; save(); window.__DEMO_CONFIG = demoConfig(); reloadSoon(600); }; };
+    txt("#fTeam", "teamName"); txt("#fName", "name"); txt("#fShort", "short");
+    const setColor = (v, from) => {
+      if (!/^#[0-9a-fA-F]{6}$/.test(v)) return;
+      S.color = v.toUpperCase(); if (from !== "pick") $("#fColorPick").value = v; if (from !== "text") $("#fColor").value = S.color;
+      save(); window.__DEMO_CONFIG = demoConfig(); reloadSoon(600);
+    };
+    $("#fColorPick").oninput = (e) => setColor(e.target.value, "pick");
+    $("#fColor").oninput = (e) => setColor(e.target.value.trim(), "text");
+  }
+  function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+
+  // ---------------------------------------------------------------- 오른쪽 미리보기
+  const frame = $("#frame");
+  const PAGE = { admin: "admin.html?demo=1&as=leader", member: "me.html?demo=1&as=member", trainee: "me.html?demo=1&as=trainee" };
+  function curHash() { try { const h = frame.contentWindow.location.hash.slice(1); return h || null; } catch { return null; } }
+  let n = 0;   // 같은 주소(해시만 다름)면 다시 불러오지 않아서 매번 번호를 붙여요
+  function src(view) { return `../${PAGE[view]}&t=${++n}#${S.hash[view] || (view === "admin" ? "dashboard" : "home")}`; }
+  let timer = null, loaded = false;
+  function reloadSoon(ms = 300) { clearTimeout(timer); timer = setTimeout(reloadFrame, ms); }
+  function reloadFrame() {
+    if (!loaded) return;
+    const h = curHash(); if (h) S.hash[S.view] = h; save();
+    frame.src = src(S.view);
+  }
+  function setView(view, hash) {
+    const h = curHash(); if (h && loaded) S.hash[S.view] = h;
+    S.view = view; if (hash) S.hash[view] = hash; save();
+    document.querySelectorAll("#viewSeg [data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    $("#stage").classList.toggle("phone", view !== "admin");
+    $("#barNote").textContent = view === "admin" ? "리더(T)로 로그인한 화면" : view === "member" ? "팀원 김하늘(T)로 로그인한 화면 · 휴대폰 크기" : "수습생 노새벽(T)로 로그인한 화면 · 휴대폰 크기";
+    if (loaded) frame.src = src(view);
+  }
+  $("#viewSeg").onclick = (e) => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); };
+  $("#reloadBtn").onclick = () => reloadFrame();
+  $("#resetBtn").onclick = async () => {
+    if (!confirm("테스트 데이터를 처음 상태로 되돌릴까요? 미리보기에서 고친 설정도 처음 값으로 돌아가요. (위에서 고른 프리셋 · 이름은 그대로예요)")) return;
+    $("#wait").hidden = false;
+    S.applied = false; save();   // 다시 열면 고른 프리셋의 스위치 처음 값을 다시 넣어요
+    try { const db = await demo.getDb(); await db.close(); } catch {}
+    await window.DEMO.dropIdb();
+    location.reload();
+  };
+  // 미리보기에서 설정을 바꾸면 왼쪽 목록도 따라가요
+  frame.addEventListener("load", () => { readFeatures().then(draw); });
+  setInterval(() => { if (!document.hidden && loaded) readFeatures().then((f) => { if (JSON.stringify(f) !== JSON.stringify(lastFeat)) { lastFeat = f; draw(); } }); }, 3000);
+  let lastFeat = null;
+
+  draw(); setView(S.view);
+  demo.ready.then(async () => {
+    await readFeatures();
+    // 처음 열 때(또는 처음 데이터로 되돌린 뒤) 고른 프리셋의 스위치 처음 값을 DB에 넣어요
+    if (!S.applied) { const pr = PRESETS.find((p) => p.key === S.preset); if (pr?.features) await writeFeatures({ ...pr.features }); S.applied = true; save(); }
+    lastFeat = feat; draw();
+    clearTimeout(timer); loaded = true; frame.src = src(S.view);
+    frame.addEventListener("load", () => { $("#wait").hidden = true; }, { once: true });
+  }, (e) => { $("#wait").innerHTML = `<div><p class="x-h">미리보기를 열지 못했어요</p><p class="small muted">${esc(e.message || e)}</p></div>`; });
+})();
