@@ -175,7 +175,7 @@
       if (off === !PRODUCTS.on(key)) return;
       const blocks = await SW[key].impact(off);
       impactConfirm(blocks, async () => {
-        const f = { ...(S.settings.features || {}), [key]: !off };
+        const f = { ...(S.settings.features || {}), [key]: !off }; delete f[key + "_auto"];   // 4.5.1 직접 고르면 자동 표시는 없앰
         const { error } = await sb.from("team_settings").update({ features: f }).eq("id", 1);
         if (error) return toast("저장하지 못했어요: " + (/features/.test(error.message) ? "migration_048을 먼저 실행해 주세요" : error.message), 4000);
         S.settings = await loadSettings(true); emit("settings"); filterAreas(); adDraw();

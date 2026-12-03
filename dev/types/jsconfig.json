@@ -40,6 +40,8 @@
     "../../assets/products/worship/conti.js",
     "../../assets/products/worship/ink.js",
     "../../assets/products/worship/backup.js",
-    "../../assets/products/worship/share.js"
+    "../../assets/products/worship/share.js",
+    "../../assets/demo/boot.js",
+    "../../assets/demo/client.js"
   ]
 }

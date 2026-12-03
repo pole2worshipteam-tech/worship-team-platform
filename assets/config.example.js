@@ -17,4 +17,6 @@ window.APP_CONFIG = {
   // 켤 제품 — 찬양(worship) · 팀 운영(ops) · 사람(people) · 소통(comm). 빼면 메뉴 · 탭 · 홈 카드 · 알림 설정에서 빠져요(데이터는 그대로)
   //  서버 알림 · 예약 알림도 같이 맞추려면 Vercel 환경 변수 PRODUCTS에 같은 목록을 쉼표로 (예: worship,ops). 없으면 서버는 전부 켠 것으로 봐요
   PRODUCTS: ["worship", "ops", "people", "comm"],
+  //  4.5.1 데모 모드(?demo=1 — 브라우저 안 가짜 데이터로 화면 둘러보기). 팀원이 쓰는 사이트라면 false로 막아 두세요
+  // DEMO: false,
 };

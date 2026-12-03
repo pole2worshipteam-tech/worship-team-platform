@@ -1,0 +1,8 @@
+{
+  "name": "demo-test-deps",
+  "private": true,
+  "description": "4.5.1 데모 모드 시험용 — 화면은 CDN의 같은 판을 써요(assets/demo/client.js PGL 주소와 판 번호를 맞추기)",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1"
+  }
+}

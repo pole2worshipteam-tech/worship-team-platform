@@ -148,6 +148,10 @@ declare global {
   interface Window { XLSX?: any; pdfjsLib?: any; PDFLib?: any; webkitAudioContext?: any; __share?: any }   // 엑셀 · PDF 도구(필요할 때만 불러와요) · 예전 사파리 소리 · 섬김이 링크 시험용
   var supabase: any;
   var APP_CONFIG: any;
+  // 4.5.1 데모 모드 (assets/demo/boot.js · client.js) — 빌더(부모 창)가 주는 설정 · DB, 시험이 보는 오류 목록
+  interface Window { __DEMO_CONFIG?: any; __DEMO_DB?: any }
+  var DEMO: any; var DEMO_BOOT: { reset: boolean; as: string | null } | undefined; var __DEMO: any; var __DEMO_ERRORS: { what: string; message: string; code: string; demo: boolean }[] | undefined
+  var __demoRealFetch: typeof fetch | undefined; var __DEMO_FILES: Map<string, Blob> | undefined; var DEMO_PGLITE_URL: string | undefined; var DEMO_ROOT: string | undefined
 
   // ------------------------------------------------------------ DOM은 처음 단계에서 느슨하게 (입력칸 값 · 눌린 곳)
   //  제품 코드가 querySelector 결과를 입력칸으로 쓰는 곳이 많아요. 타입 단언을 줄줄이 넣지 않고 여기서 받아 줘요

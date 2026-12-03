@@ -136,12 +136,26 @@ async function seed(db, me) {
   const apps = {};
   let traineeId = null;
   if (recruiting.length && pledge) {
+    // 4.5.1: 공고 질문(4.3.3.1)에 맞춰 답을 채워요 — 필수 질문 · 같은 연락처 막기 때문에 예전 방식(전화 하나 · 기본 칸만)은 실패했어요
+    const { data: qs } = await db.from("posting_questions").select("id, kind, options, required, field, positions").is("hidden_at", null);
+    const ANS = { agree: true, number: 1, date: "2000-01-01", short: "(T) 테스트 답", long: "(T) 테스트 답" };
+    const answerOf = (q) => (q.kind === "one" ? q.options?.[0]?.v ?? q.options?.[0]?.t : q.kind === "many" ? [q.options?.[0]?.v ?? q.options?.[0]?.t] : ANS[q.kind] ?? "(T)");
+    let phoneN = 0;
     const mk = async (key, name, pos, motivation) => {
       const email = `${key}${DOMAIN}`;
-      const { data, error } = await db.from("applications").insert({
-        name, phone: "010-1111-2222", email, applied_position: pick(pos), small_group: "3순", gender: key.length % 2 ? "m" : "f",
+      const applied = pick(pos);
+      const row = {
+        name, phone: "010-1111-" + String(2200 + ++phoneN), email, applied_position: applied, small_group: "3순", gender: key.length % 2 ? "m" : "f",
         motivation, goal: "팀과 함께 예배를 세워가고 싶어요", privacy_agreed: true, q_practice: true, q_sunday: true, q_group: true,
-      }).select("id").single();
+        cohort: 1, birth_date: `200${phoneN % 6}-0${(phoneN % 9) + 1}-1${phoneN % 9}`,
+      };
+      const answers = {};
+      for (const q of qs || []) {
+        if (!q.required || (q.positions?.length && !q.positions.includes(applied))) continue;
+        if (q.field) { if (row[q.field] == null || row[q.field] === "") row[q.field] = answerOf(q); }
+        else answers[q.id] = answerOf(q);
+      }
+      const { data, error } = await db.from("applications").insert({ ...row, answers }).select("id").single();
       if (error) throw new HttpError(500, "테스트 지원서를 만들지 못했습니다: " + error.message);
       apps[key] = { id: data.id, email, name };
       return data.id;

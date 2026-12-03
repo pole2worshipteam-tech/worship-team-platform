@@ -70,10 +70,15 @@
     S.settings = await loadSettings(true); emit("settings"); AD.filterAreas();   // 4.2.8 · 4.3.1 설정을 다시 읽으면 제품 코드가 따라 할 일(emit)
     await loadPositions(true);
     // 4.2.9.1 팀 운영이 없는 설치면 DB에도 '섬김 끔'을 적어 둬요 — 악보 권한(migration_049 serve_off) · 서버가 같은 값을 보게
+    //  4.5.1: 이렇게 자동으로 끈 것은 'ops.serve_auto'로 표시 → 나중에 팀 운영을 켜면(빌더 · 데모에서 제품을 바꿔 볼 때 · 설치 뒤 더할 때) 되돌려요. 리더십이 직접 끈 것은 그대로
     if (!PRODUCTS.on("ops") && S.me?.role === "admin" && "features" in S.settings && S.settings.features?.["ops.serve"] !== false) {
-      const f = { ...(S.settings.features || {}), "ops.serve": false };
+      const f = { ...(S.settings.features || {}), "ops.serve": false, "ops.serve_auto": true };
       const { error } = await sb.from("team_settings").update({ features: f }).eq("id", 1);
       if (!error) S.settings.features = f; else console.error(error);
+    } else if (PRODUCTS.on("ops") && S.me?.role === "admin" && S.settings.features?.["ops.serve_auto"]) {
+      const { "ops.serve": _s, "ops.serve_auto": _a, ...f } = S.settings.features;
+      const { error } = await sb.from("team_settings").update({ features: f }).eq("id", 1);
+      if (!error) { S.settings.features = f; PRODUCTS.setFeatures(f); emit("settings"); AD.filterAreas(); } else console.error(error);
     }
   }
 

@@ -195,7 +195,8 @@
     root.innerHTML = `<div class="hx ${opts.admin ? "adm" : ""}">${window.UI ? UI.skel(2, 4) : `<div class="empty">기록을 불러오는 중…</div>`}</div>`;
     let D;
     try { D = await load(); } catch (e) { root.innerHTML = `<div class="hx"><div class="empty">${esc(e.message)}</div></div>`; return; }
-    if (!D.summary.services) { root.innerHTML = `<div class="hx"><div class="empty">아직 기록이 없어요.</div></div>`; return; }
+    if (!D.summary.services || !D.songs?.length) {   // 4.5.1: 예배는 있는데 부른 곡이 없으면(새 설치 · 데모) 통계가 그려지다 멈췄어요
+      root.innerHTML = `<div class="hx"><div class="empty">아직 기록이 없어요.</div></div>`; return; }
     const H = root.querySelector(".hx");
     H.innerHTML = `
       <div class="tabs hx-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-hx="${k}" aria-selected="${state.tab === k}">${l}</button>`).join("")}</div>
