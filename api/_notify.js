@@ -67,7 +67,7 @@ export function deadlineLabel(iso) {
 
 // ---------------------------------------------------------------- 설정 · 문구
 export const DEFAULTS = {
-  open: { title: "{월} 섬김 응답을 받고 있어요", body: "{마감일}까지 토요 연습·주일 가능 여부를 체크해 주세요" },
+  open: { title: "{월} 섬김 응답을 받고 있어요", body: "{마감일}까지 연습·예배 가능 여부를 체크해 주세요" },
   minopen: { title: "{사역} 섬김 응답을 받고 있어요", body: "{마감일}까지 가능 여부를 체크해 주세요" },
   poll: { title: "{사역} 연습 시간을 골라 주세요", body: "{마감일}까지 · 되는 칸을 눌러 주세요" },
   remind: { title: "[{마감일} 마감] {무엇}", body: "{남은 것}. 지금 체크해 주세요", schedule: [{ days: 1, hour: 18 }, { days: 0, hour: 10 }] },
@@ -86,8 +86,8 @@ export const DEFAULTS = {
   conti_open: { title: "{예배} 콘티를 준비해 주세요", body: "{마감}까지 올려 주세요 · 섬김자 {인원}명", schedule: { days: 7, hour: 18 } },
   conti_remind: { title: "[{마감일} 마감] {예배} 콘티", body: "아직 콘티가 올라오지 않았어요. {마감}까지 올려 주세요", schedule: [{ days: 1, hour: 18 }, { days: 0, hour: 18 }] },
   // 023: 토요 연습 시간 변경 투표 · 결정 · 예배 진행곡
-  sat_vote: { title: "[투표] {날짜} 토요 연습 시간이 바뀌었어요", body: "{시간}에 연습할 수 있는지 알려 주세요 · {마감} 마감" },
-  sat_decide: { title: "{날짜} 토요 연습 {결정}", body: "{내용}" },
+  sat_vote: { title: "[투표] {날짜} 연습 시간이 바뀌었어요", body: "{시간}에 연습할 수 있는지 알려 주세요 · {마감} 마감" },
+  sat_decide: { title: "{날짜} 연습 {결정}", body: "{내용}" },
   proc: { title: "예배 진행곡이 바뀌었어요", body: "{곡}" },
   // 027: 적용찬양 올라옴(처음만) · 백업찬양 확정 · 수정 — 받는 사람은 그 예배 라인업
   applied_up: { title: "{예배} 적용찬양이 올라왔어요", body: "{곡}" },

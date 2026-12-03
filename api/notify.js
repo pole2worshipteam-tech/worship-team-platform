@@ -12,7 +12,7 @@ const SAMPLE = {
   "인원": "12", "개수": "12", "대상": "김하늘",
   "예배": "11/8 주일", "마감": "11/4(수) 22:00", "곡": "주님 다시 오실 때까지 · 은혜", "바뀐 것": "키 A → Bb", "올린 사람": "이은혜",
   "생일자": "김하늘", "며칠": "3일", "날짜": "10/23(금)", "정산": "생일선물 정산 참여 · 선물 준비해요",
-  "시간": "14:00–17:00", "결정": "없어요", "내용": "토요 연습 없이 11/9(주일) 리허설만 해요 · 리허설 09:30",
+  "시간": "14:00–17:00", "결정": "없어요", "내용": "연습 없이 11/9(주일) 리허설만 해요 · 리허설 09:30",
 };
 
 export default handler(async (req, body) => {
@@ -183,7 +183,7 @@ async function actName(db) {
   const f = (c, d) => data?.find((x) => x.code === c) || d;
   const off = f("practice", { offset_days: -1 }).offset_days ?? -1;
   // v41.5: 연습 날짜 = 예배 전날 줄 + 1 + 연습 요일(예배 기준)
-  return { practice: f("practice", { name: "토요 연습" }).name, rehearsal: f("rehearsal", { short: "리허설" }).short || f("rehearsal", { name: "리허설" }).name, day: (d) => addDays(d, 1 + off) };
+  return { practice: f("practice", { name: "연습" }).name, rehearsal: f("rehearsal", { short: "리허설" }).short || f("rehearsal", { name: "리허설" }).name, day: (d) => addDays(d, 1 + off) };
 }
 async function satVote(db, user, st, body) {
   const date = String(body.date || "");
@@ -229,7 +229,7 @@ async function satVote(db, user, st, body) {
 //  { kind: "sat_decide", date, decision, member_ids? } — 투표가 있었으면 투표 대상에게, 없으면 member_ids(그 주 대상)에게
 async function satDecide(db, user, st, body) {
   const date = String(body.date || "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new HttpError(400, "토요일을 골라 주세요.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new HttpError(400, "연습 날을 골라 주세요.");
   const [{ data: v }, { data: tm }, { data: ts }, { data: sun }] = await Promise.all([
     db.from("practice_votes").select("*, polls(notification_id)").eq("meeting_date", date).maybeSingle(),
     db.from("team_meetings").select("practice_start, practice_end, practice_cancelled").eq("meeting_date", date).maybeSingle(),

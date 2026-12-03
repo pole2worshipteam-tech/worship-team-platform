@@ -1453,18 +1453,23 @@
     for (const o of [EXIT_REASON, EXIT_INFO]) for (const k of Object.keys(o)) delete o[k];
     for (const x of S.settings?.exit_reasons || DEFAULT_LISTS.exit_reasons) { EXIT_REASON[x.code] = x.label; EXIT_INFO[x.code] = x; GAP_WHY[x.code] = x.label; }
   }
-  const FC_POS = ["leader", "singer", "key_main", "key_second", "e_guitar", "bass", "drum"];
-  const FC_BAND = ["key_main", "key_second", "e_guitar", "bass", "drum"];
+  // 4.4.6: 전망할 포지션 = 숨기지 않은 포지션 중 기본 인원이 있는 것(선택 포지션은 빼요) · 표를 못 읽었으면 처음 7개
+  const FC_POS_DEF = ["leader", "singer", "key_main", "key_second", "e_guitar", "bass", "drum"];
+  const fcPos = () => { const ps = (window.__allPositions || []).filter((p) => p.base_count > 0); return ps.length ? ps.map((p) => p.code) : FC_POS_DEF; };
+  const fcKind = (c) => (window.__allPositions || []).find((p) => p.code === c)?.kind || (c === "leader" ? "leader" : c === "singer" ? "vocal" : "band");
   const CAND_PART = { any: "포지션 무관", lead: "인도자 중에서", vocal: "싱어 중에서", band: "밴드 중에서" };
   const FC_DEFAULT = {
     term: 20, termMonth: 11, termStart: "2026-11", grad: 15, young: 43, recruitAge: 0, horizon: 5,
     min: { leader: 2, singer: 8, key_main: 2, key_second: 2, e_guitar: 2, bass: 2, drum: 2 },
     room: { leader: 3, singer: 10, key_main: 3, key_second: 3, e_guitar: 3, bass: 3, drum: 3 },
+    // 4.4.6 더한 포지션의 기본 최소 · 여유 = 종류(인도 · 보컬 · 밴드)대로
+    kindMin: { leader: 2, vocal: 8, band: 2 }, kindRoom: { leader: 3, vocal: 10, band: 3 },
     cand: { team_lead: { part: "any", years: 2 }, singer_lead: { part: "vocal", years: 2 }, band_lead: { part: "band", years: 2 }, treasurer: { part: "any", years: 1 } },
   };
   function fcCfg() {
     const f = S.settings?.forecast || {};
-    return { ...FC_DEFAULT, ...f, min: { ...FC_DEFAULT.min, ...(f.min || {}) }, room: { ...FC_DEFAULT.room, ...(f.room || {}) },
+    const byKind = (o) => Object.fromEntries(fcPos().map((c) => [c, FC_DEFAULT[o][fcKind(c)]]));
+    return { ...FC_DEFAULT, ...f, min: { ...byKind("kindMin"), ...FC_DEFAULT.min, ...(f.min || {}) }, room: { ...byKind("kindRoom"), ...FC_DEFAULT.room, ...(f.room || {}) },
       cand: Object.fromEntries(TITLE_ORDER.map((t) => [t, { part: "any", years: 2, ...FC_DEFAULT.cand[t], ...((f.cand || {})[t] || {}) }])) };
   }
   // 지금 기: 저장한 기(term)가 시작된 달(termStart)부터 12개월마다 한 기씩 넘어감
@@ -1508,20 +1513,20 @@
       let N0 = 0;
       for (let k = 0; k <= H; k++) {
         const T = T0 + k;
-        const main = Object.fromEntries(FC_POS.map((c) => [c, 0])), sub = Object.fromEntries(FC_POS.map((c) => [c, 0]));
+        const main = Object.fromEntries(fcPos().map((c) => [c, 0])), sub = Object.fromEntries(fcPos().map((c) => [c, 0]));
         let heads = 0;
         // 019: 주/보조 상관없이 그 포지션에 1명으로 셈 (보조는 따로 모아 표시)
         ppl.forEach((p) => { if (stateAt(p, k) !== "on") return; heads++; if (p.main in main) main[p.main]++; p.subs.forEach((c) => { if (c in sub) sub[c]++; }); });
         recs.forEach((r) => { if (r.cohort < T + G) return; heads++; if (r.pos) main[r.pos] += 1; });
-        const have = Object.fromEntries(FC_POS.map((c) => [c, main[c] + sub[c]]));
+        const have = Object.fromEntries(fcPos().map((c) => [c, main[c] + sub[c]]));
         if (k === 0) N0 = heads;
-        const need = Object.fromEntries(FC_POS.map((c) => [c, k === 0 ? 0 : Math.max(0, Math.ceil(cfg.min[c] - have[c] - 1e-9))]));
-        const minT = FC_POS.reduce((s, c) => s + need[c], 0);
+        const need = Object.fromEntries(fcPos().map((c) => [c, k === 0 ? 0 : Math.max(0, Math.ceil(cfg.min[c] - have[c] - 1e-9))]));
+        const minT = fcPos().reduce((s, c) => s + need[c], 0);
         const keepT = k === 0 ? 0 : Math.max(0, N0 - heads);
         const add = k === 0 || plan === "none" ? 0 : plan === "keep" ? Math.max(minT, keepT) : minT;
         const mine = [];
         if (add) {
-          FC_POS.forEach((c) => { for (let i = 0; i < need[c]; i++) mine.push({ k, pos: c, cohort: recruitCohort(k) }); });
+          fcPos().forEach((c) => { for (let i = 0; i < need[c]; i++) mine.push({ k, pos: c, cohort: recruitCohort(k) }); });
           while (mine.length < add) mine.push({ k, pos: null, cohort: recruitCohort(k) });
         }
         recs.push(...mine);
@@ -1539,7 +1544,7 @@
       };
     });
     const partOk = (p, part) => part === "lead" ? p.pos.includes("leader") : part === "vocal" ? p.pos.includes("singer")
-      : part === "band" ? p.pos.some((c) => FC_BAND.includes(c)) : true;
+      : part === "band" ? p.pos.some((c) => fcKind(c) === "band") : true;
     // 직책: 졸업·이탈 · 예상 종료(이 기까지) · 비관이면 1년 임기(다음 기에 바뀜) 중 가장 빠른 때 공백
     const leads = TITLE_ORDER.map((t) => {
       const h = ppl.find((p) => p.title === t), c = cfg.cand[t];
@@ -1721,7 +1726,7 @@
       <div class="kpis">
         <div class="kpi x2-11"><span>${M.T0 + 1}기 충원 목표</span><b>${Y[0].minT === KY[0].add ? `${Y[0].minT}명` : `${Y[0].minT}~${KY[0].add}명`}</b><small>최소 운영 ${Y[0].minT} · 지금 규모 유지 ${KY[0].add}</small></div>
         <div class="kpi"><span>${M.H}년 누적 충원</span><b>${sum(Y.map((y) => y.minT)) === sum(KY.map((y) => y.add)) ? sum(Y.map((y) => y.minT)) : `${sum(Y.map((y) => y.minT))}~${sum(KY.map((y) => y.add))}`}명</b><small>${M.T0 + 1}~${M.T0 + M.H}기 합계</small></div>
-        <div class="kpi"><span>가장 큰 공백</span><b>${peak ? `${peak.T}기` : "없음"}</b><small>${peak ? FC_POS.filter((c) => peak.need[c]).map((c) => `${POS_SHORT[c]}${peak.need[c] > 1 ? " " + peak.need[c] : ""}`).join(" · ") : "최소 운영 인원이 계속 채워져요"}</small></div>
+        <div class="kpi"><span>가장 큰 공백</span><b>${peak ? `${peak.T}기` : "없음"}</b><small>${peak ? fcPos().filter((c) => peak.need[c]).map((c) => `${POS_SHORT[c]}${peak.need[c] > 1 ? " " + peak.need[c] : ""}`).join(" · ") : "최소 운영 인원이 계속 채워져요"}</small></div>
         <div class="kpi" style="${warns.length ? "border-color:#EBC3BF" : ""}"><span>리더십 승계 경고</span><b style="color:${warns.length ? "var(--bad)" : "inherit"}">${warns.length}건</b><small>${warns.length ? warns.map((L) => `${M.T0 + L.k}기 ${TITLES[L.t]}`).join(" · ") + " 후보 부족" : "비는 직책도 이어받을 후보가 있어요"}</small></div>
       </div>
       <section class="panel" style="padding:0;gap:0;overflow:hidden">
@@ -1731,7 +1736,7 @@
         <div class="x-ox"><table class="fc-table">
           <thead><tr><th class="l">포지션</th><th>지금 · ${M.T0}기<br><span>${termStartLabel(M.TN, 0)}~</span></th>${Y.map((y) => `<th>${y.T}기<br><span>${y.k}년 뒤 · ${termStartLabel(M.TN, y.k)}~</span></th>`).join("")}</tr></thead>
           <tbody>
-            ${FC_POS.map((c) => { const y0 = minR.years[0]; return `<tr><td class="l"><b>${esc(posN(c))}</b><small>최소 ${cfg.min[c]} · 여유 ${cfg.room[c]}</small></td>
+            ${fcPos().map((c) => { const y0 = minR.years[0]; return `<tr><td class="l"><b>${esc(posN(c))}</b><small>최소 ${cfg.min[c]} · 여유 ${cfg.room[c]}</small></td>
               <td class="c now ${y0.have[c] < cfg.min[c] - 1e-9 ? "low" : ""}" data-now="${c}" title="${esc(posN(c))} 지금: 주 포지션 ${y0.main[c]}명 · 보조 ${y0.sub[c]}명"><b>${fmtN(y0.have[c])}</b><small>${y0.sub[c] ? `주 ${y0.main[c]} · 보조 ${y0.sub[c]}` : "명"}</small>${bar(y0, c)}</td>
               ${Y.map((y) => { const n = y.need[c], h = y.have[c], dep = subDep(y, c);
                 return `<td class="c ${n >= 2 ? "bad" : n ? "warn" : dep ? "sub" : h < cfg.room[c] - 1e-9 ? "thin" : "ok"}" data-cell="${c}:${y.T}" title="${y.T}기 ${esc(posN(c))}: 충원 전 ${fmtN(h)}명 (주 ${y.main[c]} · 보조 ${y.sub[c]})${n ? ` · ${n}명 필요` : dep ? " · 주 포지션만으로는 최소보다 적어요" : h < cfg.room[c] - 1e-9 ? " · 여유 기준보다 적음" : ""}"><b>${n ? "+" + n : "–"}</b><small>충원 전 ${fmtN(h)}${y.sub[c] ? ` · 보조 ${y.sub[c]}` : ""}</small>${bar(y, c)}${dep ? `<small class="dep">보조로 채움</small>` : ""}</td>`; }).join("")}</tr>`; }).join("")}
@@ -1759,7 +1764,7 @@
     const last = T + M.G;
     const top = Math.max(+cfg.young + k, ...M.ppl.map((p) => p.cohort || 0), ...recs.map((r) => r.cohort));
     const grads = M.ppl.filter((p) => p.cohort != null && p.cohort < last);
-    const pf = FC.pf !== "all" && FC_POS.includes(FC.pf) ? FC.pf : null;
+    const pf = FC.pf !== "all" && fcPos().includes(FC.pf) ? FC.pf : null;
     let mN = 0, fN = 0, away = 0;
     const chip = (p) => {
       const s = M.stateAt(p, k);
@@ -1792,7 +1797,7 @@
     const posStat = (c) => { const main = Y.main[c] + recN(c), sub = Y.sub[c], tot = main + sub, min = +cfg.min[c];
       const lv = tot < min - 1e-9 ? "bad" : main < min - 1e-9 ? "warn" : "ok";
       return { c, main, sub, tot, min, lv, txt: lv === "bad" ? `부족 ${fmtN(min - tot)}` : lv === "warn" ? "보조로 채움" : "충족" }; };
-    const PS = FC_POS.map(posStat);
+    const PS = fcPos().map(posStat);
     // 포지션별 인원 = 포지션 보기(필터) 겸용. 줄을 누르면 그 포지션만 강조, 다시 누르면 전체
     const posPanel = `<section class="panel fc-pos x2-59"><h2 class="x-14">포지션별 인원 <small>${pf ? `<button type="button" class="btn btn-ghost btn-sm" data-pf="all">전체 보기</button>` : `${T}기 · 누르면 강조`}</small></h2>
         <div class="x2-2" id="fcPf" role="group" aria-label="포지션 보기">
@@ -1815,7 +1820,7 @@
           <section class="panel" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
             <div class="fc-stat"><span>섬기는 인원</span><b>${total}명</b><small style="color:${d < 0 ? "var(--bad)" : "var(--muted)"}">${k ? (d === 0 ? "지금과 같음" : d > 0 ? `지금보다 +${d}` : `지금보다 ${d}`) : `${M.T0}기 기준`}</small></div>
             <div class="fc-stat"><span>자리 비움</span><b>${away}명</b><small>${esc([...exitAwayWords(), "이탈 가정"].join("·"))}</small></div>
-            ${k && Y.add ? `<div class="fc-stat x2-46"><span>${T}기 충원</span><b>${Y.add}명</b><small>${FC_POS.filter((c) => Y.need[c]).map((c) => `${POS_SHORT[c]} ${Y.need[c]}`).join(" · ")}${Y.add > Y.minT ? ` · 추가 ${Y.add - Y.minT}` : ""}</small></div>` : ""}
+            ${k && Y.add ? `<div class="fc-stat x2-46"><span>${T}기 충원</span><b>${Y.add}명</b><small>${fcPos().filter((c) => Y.need[c]).map((c) => `${POS_SHORT[c]} ${Y.need[c]}`).join(" · ")}${Y.add > Y.minT ? ` · 추가 ${Y.add - Y.minT}` : ""}</small></div>` : ""}
           </section>
           ${posPanel}
         </aside>
@@ -1939,7 +1944,7 @@
         </div></section>
       <section class="panel"><h2>포지션별 인원 기준 <small>한 사람이 한 달에 2번 이하로 섬기는 정도</small></h2>
         <div class="x-ox"><table class="fc-table set"><thead><tr><th class="l">포지션</th><th>${WK.name} 자리</th><th>최소</th><th>여유</th></tr></thead>
-          <tbody>${FC_POS.map((c) => `<tr><td class="l"><b>${esc(posN(c))}</b></td><td>${(() => { const p = (window.__allPositions || []).find((x) => x.code === c); return p ? (p.max_count > baseOf(p) ? `${baseOf(p)} <span class="small muted">(최대 ${p.max_count})</span>` : baseOf(p)) : "–"; })()}</td>
+          <tbody>${fcPos().map((c) => `<tr><td class="l"><b>${esc(posN(c))}</b></td><td>${(() => { const p = (window.__allPositions || []).find((x) => x.code === c); return p ? (p.max_count > baseOf(p) ? `${baseOf(p)} <span class="small muted">(최대 ${p.max_count})</span>` : baseOf(p)) : "–"; })()}</td>
             <td>${num("fsMin_" + c, cfg.min[c], 0, 30, 70)}</td><td>${num("fsRoom_" + c, cfg.room[c], 0, 30, 70)}</td></tr>`).join("")}</tbody></table></div>
         <span class="small muted">최소보다 적으면 그 기에 뽑을 인원으로 잡혀요. 최소는 되지만 여유보다 적으면 표에 연하게 표시돼요.</span></section>
       <section class="panel"><h2>직책 후보 조건 <small>그 직책이 비는 기에 지정 후보가 없고, 조건을 채운 사람도 1명 이하면 경고</small></h2>
@@ -1965,9 +1970,9 @@
       const n = (id, lo, hi) => { const v = +$(id).value; if (!Number.isInteger(v) || v < lo || v > hi) throw new Error(); return v; };
       try {
         const val = { term: n("#fsTerm", 1, 200), termMonth: +$("#fsMonth").value, termStart: startOf(), grad: n("#fsGrad", 0, 60), young: n("#fsYoung", 1, 200), recruitAge: +$("#fsAge").value, horizon: +$("#fsH").value,
-          min: Object.fromEntries(FC_POS.map((c) => [c, n("#fsMin_" + c, 0, 30)])), room: Object.fromEntries(FC_POS.map((c) => [c, n("#fsRoom_" + c, 0, 30)])),
+          min: Object.fromEntries(fcPos().map((c) => [c, n("#fsMin_" + c, 0, 30)])), room: Object.fromEntries(fcPos().map((c) => [c, n("#fsRoom_" + c, 0, 30)])),
           cand: Object.fromEntries(TITLE_ORDER.map((t) => [t, { part: $("#fsPart_" + t).value, years: +$("#fsYears_" + t).value }])) };
-        if (FC_POS.some((c) => val.room[c] < val.min[c])) return toast("여유는 최소보다 크거나 같아야 해요", 3500);
+        if (fcPos().some((c) => val.room[c] < val.min[c])) return toast("여유는 최소보다 크거나 같아야 해요", 3500);
         if (val.young < val.term + val.grad) return toast("가장 어린 기수가 마지막 기수보다 작아요. 숫자를 확인해 주세요", 4000);
         save(val);
       } catch { toast("숫자를 확인해 주세요", 3000); }

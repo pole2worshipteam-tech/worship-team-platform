@@ -34,7 +34,21 @@
 
   // ------------------------------------------------------------------ 공용
   const KEYS = ["C", "C#", "Db", "D", "Eb", "E", "F", "F#", "Gb", "G", "Ab", "A", "Bb", "B"];
-  const POS = { leader: "인도", singer: "싱어", key_main: "메인", key_second: "세컨", e_guitar: "일렉", acoustic: "어쿠", bass: "베이스", drum: "드럼" };
+  // 4.4.6: 포지션 짧은 이름 · 순서는 포지션 표에서 (못 읽은 화면은 처음 8개)
+  const POS_DEF = { leader: "인도", singer: "싱어", key_main: "메인", key_second: "세컨", e_guitar: "일렉", acoustic: "어쿠", bass: "베이스", drum: "드럼" };
+  const POS = new Proxy({}, {
+    get: (t, k) => (typeof k !== "string" ? undefined : window.__posAll?.length ? (window.__posAll.some((p) => p.code === k) ? POS_SHORT[k] : undefined) : POS_DEF[k]),
+    ownKeys: () => (window.__posAll?.length ? window.__posAll.map((p) => p.code) : Object.keys(POS_DEF)),
+    getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
+  });
+  // 4.4.6: 메트로놈 함께 맞추기를 켜는 사람 글 — 권한 포지션(첫째) · 밴드 마스터 · 나머지 (우리 팀: 인도자 · 밴드 마스터 · 드럼이)
+  const WN = () => window.WK?.name || "주일";   // 4.4.6 예배일 이름 (설정 › 팀)
+  const metroWho = () => {
+    const ns = window.__posAll?.length ? window.__posAll.filter((p) => p.can_metro).map((p) => p.name) : ["인도자", "드럼"];
+    const w = [...ns.slice(0, 1), "밴드 마스터", ...ns.slice(1)], last = w[w.length - 1];
+    const c = last.charCodeAt(last.length - 1) - 44032;
+    return w.join(" · ") + (c >= 0 && c < 11172 && c % 28 ? "이" : "가");
+  };
   const LIMIT = 5 * 1024 * 1024;   // 5MB 이하는 압축 없이
   const mmss = (s) => (s == null || isNaN(s) ? "–:––" : `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`);
   const parseMmss = (v) => { const m = String(v || "").trim().match(/^(\d{1,2})(?::(\d{1,2}))?$/); if (!m) return null; const s = +m[1] * (m[2] !== undefined ? 60 : 60) + (m[2] !== undefined ? +m[2] : 0); return s > 0 && s <= 3600 ? s : null; };
@@ -52,11 +66,11 @@
     return { cls: "mid", text: `D-${Math.round((+new Date(k.date) - +new Date(today)) / 864e5)}` };
   };
   const svcTitle = (s, all) => {
-    if (!s.ministry_id) return `${fmtDate(s.date, { month: "long", day: "numeric" })} 주일`;
+    if (!s.ministry_id) return `${fmtDate(s.date, { month: "long", day: "numeric" })} ${WN()}`;
     const multi = (all || []).filter((x) => x.ministry_id === s.ministry_id).length > 1;
     return `${s.ministry_name || "사역"}${multi && s.label ? " · " + s.label : ""}`;
   };
-  const svcShort = (s, all) => (s.ministry_id ? `${svcTitle(s, all)} · ${mdw(s.date)}` : `${md(s.date)} 주일`);
+  const svcShort = (s, all) => (s.ministry_id ? `${svcTitle(s, all)} · ${mdw(s.date)}` : `${md(s.date)} ${WN()}`);
   const ytOf = (v) => { const m = String(v || "").match(/(?:youtu\.be\/|v=|\/shorts\/|\/live\/|\/embed\/)([A-Za-z0-9_-]{11})/) || String(v || "").match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : null; };
   const ytLink = (id, t) => `https://youtu.be/${id}${t ? `?t=${t}` : ""}`;
   // 031: 레퍼런스 영상 — 앱 안 재생은 assets/products/worship/ytp.js (window.YTP)
@@ -712,8 +726,8 @@
     } catch { return; }
     if (!v || !root.isConnected || ls.get(BRAND.key(`vnews.${v.id}`))) return;
     root.querySelector(".cv-vnews")?.remove();
-    const t = `${md(v.service_date)} 주일 예배 영상`;
-    root.insertAdjacentHTML("afterbegin", `<div class="cv-vnews" role="status"><span class="grow"><b>예배 영상이 올라왔어요</b><small>${md(v.service_date)} 주일 · 곡마다 시작 지점은 찬양 › 기록 › 콘티에서</small></span>
+    const t = `${md(v.service_date)} ${WN()} 예배 영상`;
+    root.insertAdjacentHTML("afterbegin", `<div class="cv-vnews" role="status"><span class="grow"><b>예배 영상이 올라왔어요</b><small>${md(v.service_date)} ${esc(WN())} · 곡마다 시작 지점은 찬양 › 기록 › 콘티에서</small></span>
       <button type="button" class="btn btn-sm" ${playAttrs(v.id, 0, null, t)}>▶ 보기</button><button type="button" class="x" data-vnews-x aria-label="닫기">✕</button></div>`);
     root.querySelector("[data-vnews-x]").addEventListener("click", (e) => { e.stopPropagation(); ls.set(BRAND.key(`vnews.${v.id}`), 1); root.querySelector(".cv-vnews")?.remove(); });
   }
@@ -790,7 +804,7 @@
         ${nref > 1 ? `<button type="button" class="u-icr cv-yt cvw-refn" data-cv-refs="${i}" aria-label="${esc(x.title)} 레퍼런스 ${nref}개">${IC.play}<i>${nref}</i></button>`
           : ref ? `<a class="u-icr cv-yt" href="${ytLink(ref[0], ref[1])}" ${playAttrs(ref[0], ref[1], typeof ref[2] === "number" ? ref[2] : null, x.title)} target="_blank" rel="noopener" aria-label="${esc(x.title)} 레퍼런스">${IC.play}</a>` : `<span class="cvw-noref"></span>`}</div>`; };
     const contiCard = pub || (f.can_edit && items.length) ? `<section class="u-card cvw-conti">
-        <div class="u-ch"><h2 class="u-ct">${f.ministry_id ? `${esc(svcTitle(f, list))} 콘티` : "주일 콘티"}</h2>
+        <div class="u-ch"><h2 class="u-ct">${f.ministry_id ? `${esc(svcTitle(f, list))} 콘티` : `${esc(WN())} 콘티`}</h2>
           <span class="u-cd">${[leads.length && `인도 ${leads.map(esc).join(", ")}`, bm && `밴마 ${esc(bm.name)}`, pub ? (sl.changes ? `${shortDT(sl.updated_at)} 수정됨` : `${shortDT(sl.published_at)} 올라옴`) : "임시 저장 · 팀원에게는 안 보여요"].filter(Boolean).join(" · ")}</span>
           <span class="u-ca">${pub ? `<span class="u-badge ${changed ? "u-mid" : "u-ok"}" ${changed ? `title="${esc(changed.text.join(" · "))}"` : ""}>${changed ? "수정됨" : "올라옴"}</span>` : `<span class="u-badge u-out">임시 저장</span>`}</span></div>
         ${changed || shChg ? `<div class="cvw-chg">${changed ? `<span class="u-badge u-mid">수정 · ${esc(changed.text.slice(0, 2).join(" · "))}${changed.text.length > 2 ? " 외" : ""}</span>` : ""}${shChg ? `<span class="u-badge" title="${esc(fmtDateTime(shChg.at))}${shChg.by ? " · " + esc(shChg.by) : ""}">악보 바뀜 · ${esc(fmtDateTime(shChg.at))}</span>` : ""}</div>` : ""}
@@ -970,7 +984,7 @@
               <span class="fo-t"><b>${esc(nameOf(k))}</b><small>${esc(subOf(k))}</small></span>
               <span class="fo-mv"><button type="button" data-fo-up ${i ? "" : "disabled"} aria-label="${esc(nameOf(k))} 위로">↑</button><button type="button" data-fo-down ${i < keys.length - 1 ? "" : "disabled"} aria-label="${esc(nameOf(k))} 아래로">↓</button></span></div>`; }).join("")}</div>
           <div class="row x-sb"><span class="small muted">${svc.flow_at ? `${esc(fmtDateTime(svc.flow_at))} ${esc(svc.flow_by || "")} 바꿈` : "기본 순서"}</span><button type="button" class="btn btn-ghost btn-sm" data-fo="reset" ${svc.flow ? "" : "disabled"}>기본 순서로</button></div></section>
-        ${PROCK.toggleKind() ? `<section class="card"><label class="checkrow"><input type="checkbox" id="foEnt" ${svc.entrance ? "checked" : ""} ${procE ? "" : "disabled"}><span><b>${esc(entName)} 쓰기</b><small>${procE ? `${esc(procE.title)}${procE.key ? ` · ${esc(procE.key)}` : ""} · ` : `리더십이 ${esc(entName)}을 아직 올리지 않았어요 · `}${svc.ministry_id ? "사역은 기본으로 켜져 있어요" : "주일은 기본으로 꺼져 있어요"}</small></span></label></section>` : ""}
+        ${PROCK.toggleKind() ? `<section class="card"><label class="checkrow"><input type="checkbox" id="foEnt" ${svc.entrance ? "checked" : ""} ${procE ? "" : "disabled"}><span><b>${esc(entName)} 쓰기</b><small>${procE ? `${esc(procE.title)}${procE.key ? ` · ${esc(procE.key)}` : ""} · ` : `리더십이 ${esc(entName)}을 아직 올리지 않았어요 · `}${svc.ministry_id ? "사역은 기본으로 켜져 있어요" : `${esc(WN())}${(WN().charCodeAt(WN().length - 1) - 44032) % 28 ? "은" : "는"} 기본으로 꺼져 있어요`}</small></span></label></section>` : ""}
         ${svc.can_cue ? `<section class="card"><div class="card-title cv-ct">예배 큐시트 <small>팀원 모두의 악보 보기 맨 앞 · 사람마다 옮길 수 있어요</small></div>
           ${svc.cue ? `<div class="cv-sheet"><span class="cv-ptag">큐</span><span class="cv-st2"><b>예배 큐시트</b><small>${[svc.cue.images?.length ? `사진 ${svc.cue.images.length}장` : `PDF ${svc.cue.pages}쪽`, svc.cue.by_name, fmtDateTime(svc.cue.updated_at)].filter(Boolean).map(esc).join(" · ")}</small></span>
             <span class="row x2-4"><button type="button" class="btn btn-ghost btn-sm" data-fo="cue">바꾸기 · 지우기</button></span></div>`
@@ -1519,7 +1533,7 @@
       });
     };
     build();
-    const title = givenTitle || (single ? single.title : `${md(svc.date)} ${svc.ministry_id ? svc.ministry_name || "사역" : "주일"} · 악보`);
+    const title = givenTitle || (single ? single.title : `${md(svc.date)} ${svc.ministry_id ? svc.ministry_name || "사역" : WN()} · 악보`);
     const contiItems = single || given ? [] : (svc.setlist?.items || []);
     const rt = rtOf(contiItems);
     const hasBpm = !single && !given;
@@ -1587,7 +1601,7 @@
       const syncHTML = ms?.can && (own?.bpm || sync)
         ? `<button type="button" class="cvv-msync ${sync ? "on" : ""}" data-cvv="sync" aria-pressed="${sync}"><span><b>함께 맞추기${sync ? ` · ♩=${r.bpm}` : ""}</b><small>라인업 기기를 같은 박으로 · 소리는 각자</small></span><i class="cvv-sw" aria-hidden="true"></i></button>`
         : sync ? `<p class="cvv-mnote">${ICO.sync} ${esc(r.by_name || "")}님이 켠 함께 맞추기를 따라가는 중 · ♩=${r.bpm}</p>`
-        : `<p class="cvv-mnote">함께 맞추기는 그 예배 인도자 · 밴드 마스터 · 드럼이 켜요. 켜지면 칩에 '함께'가 붙고 자동으로 따라가요.</p>`;
+        : `<p class="cvv-mnote">함께 맞추기는 그 예배 ${esc(metroWho())} 켜요. 켜지면 칩에 '함께'가 붙고 자동으로 따라가요.</p>`;
       pop.innerHTML = `<div class="cvv-mhead"><b>${own?.bpm ? `♩=${own.bpm}` : sync ? `♩=${r.bpm}` : "BPM 없음"}</b><span>${esc([own?.meter || (sync ? r.meter : ""), x?.title].filter(Boolean).join(" · "))}</span>${can ? `<button type="button" class="cvv-med" data-cvv="bpm">${own?.bpm ? "BPM 고치기" : "BPM 입력"}</button>` : ""}</div>
         ${own?.bpm || sync ? `<div class="cvv-mrow"><button type="button" class="cvv-dot" data-cvv="metro"></button><span class="cvv-mlab">눌러서 깜빡임 → 소리 → 끄기</span><button type="button" class="cvv-sub hidden" data-cvv="sub"></button><input type="range" class="cvv-vol hidden" min="0" max="100" aria-label="메트로놈 음량"></div>` : ""}
         ${syncHTML}`;
@@ -2434,7 +2448,7 @@
         ${E.past || sheetsOnly ? "" : `<div class="ce2-dl"><span>${svc.deadline ? `마감 <b>${esc(dlText(svc.deadline))}</b> · <em class="${dl.cls}">${dl.text}</em>` : "마감 없음"}</span><span>섬김자 ${ppl()}명</span></div>`}
         <div class="ce2-rt"><b>${mmss(total)}</b><span>${tg ? `/ ${mmss(tg)} ` : ""}예상 RT</span>${tg ? `<span class="chip ${diff >= 0 ? "chip-ok" : "chip-bad"}">${diff >= 0 ? `${mmss(diff)} 남음` : `${mmss(-diff)} 초과`}</span>` : ""}</div>
         ${tg ? `<div class="ce2-bar"><i class="${diff < 0 ? "over" : ""}" style="width:${pct}%"></i></div>` : ""}
-        <div class="ce2-meta">${svc.ministry_id ? "사역" : esc(PROCK.occText(svc)) || "주일"} · ${tg ? `목표 ${Math.round(tg / 60)}분${E.target != null ? " (이번만 바꿈)" : ""}` : "목표 RT 없음"}${unk ? ` · 시간 모르는 곡 ${unk}곡` : ""}${sheetsOnly ? "" : ` · <button type="button" class="linkbtn" data-ce="target">${tg ? "이번만 바꾸기" : "목표 정하기"}</button>${E.target != null ? ` · <button type="button" class="linkbtn" data-ce="target-reset">기본으로</button>` : ""}`}</div>
+        <div class="ce2-meta">${svc.ministry_id ? "사역" : esc(PROCK.occText(svc)) || esc(WN())} · ${tg ? `목표 ${Math.round(tg / 60)}분${E.target != null ? " (이번만 바꿈)" : ""}` : "목표 RT 없음"}${unk ? ` · 시간 모르는 곡 ${unk}곡` : ""}${sheetsOnly ? "" : ` · <button type="button" class="linkbtn" data-ce="target">${tg ? "이번만 바꾸기" : "목표 정하기"}</button>${E.target != null ? ` · <button type="button" class="linkbtn" data-ce="target-reset">기본으로</button>` : ""}`}</div>
         ${n ? `<div class="ce2-checks">
           <span class="ce2-ck ok">${CEI.check}곡 ${n}</span>
           <span class="ce2-ck ${nk === n ? "ok" : "need"}">${CEI.check}키 ${nk}/${n}</span>
@@ -3389,7 +3403,7 @@
         }
       }
       const bytes = await out.save();
-      const name = `${svc.date.slice(5).replace("-", "")} ${svc.ministry_id ? svc.ministry_name || "사역" : "주일"} 콘티 초안.pdf`;
+      const name = `${svc.date.slice(5).replace("-", "")} ${svc.ministry_id ? svc.ministry_name || "사역" : WN()} 콘티 초안.pdf`;
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })); a.download = name;
       document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
       document.querySelectorAll(".toast").forEach((t) => t.remove());
@@ -3489,18 +3503,18 @@
   const CONTI_DEF = { deadline_dow: 3, deadline_hour: 22, rt_other: 1500, min_days: 3 };   // 4.3.4.3 rt_first(특별순서 주일)는 특별순서마다(occasions.rt_sec)로 옮겼어요
   // 4.3.4.3 목표 RT = 정기 특별순서마다(occasions.rt_sec · 둘 이상 겹치면 짧은 값 · 비우면 나머지 주일) + 나머지 주일(conti.rt_other). 서버 conti_target과 같아요
   const occRt = () => PROCK.OCC.filter((o) => o.rt_sec);
-  const defaultsText = (C) => `주일 콘티 마감 ${C.deadline_dow ? KDOW[C.deadline_dow] + "요일" : "주일"} ${String(C.deadline_hour).padStart(2, "0")}:00 · 사역 콘티 마감 예배 ${C.min_days}일 전 · 목표 RT ${occRt().map((o) => `${o.name} 주일 ${Math.round(o.rt_sec / 60)}분 · `).join("")}${occRt().length ? "나머지" : "주일"} ${Math.round(C.rt_other / 60)}분`;
+  const defaultsText = (C) => `${WN()} 콘티 마감 ${C.deadline_dow ? KDOW[C.deadline_dow] + "요일" : "주일"} ${String(C.deadline_hour).padStart(2, "0")}:00 · 사역 콘티 마감 예배 ${C.min_days}일 전 · 목표 RT ${occRt().map((o) => `${o.name} ${WN()} ${Math.round(o.rt_sec / 60)}분 · `).join("")}${occRt().length ? "나머지" : WN()} ${Math.round(C.rt_other / 60)}분`;
   async function mountDefaults(root, { after } = /** @type {any} */ ({})) {
     const { data: ts } = await sb.from("team_settings").select("conti").eq("id", 1).maybeSingle();
     const C = { ...CONTI_DEF, .../** @type {any} */ (ts?.conti || {}) };
     const hours = (sel) => Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === sel ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("");
     root.innerHTML = `<section class="card bordered x-col x-g12" id="caSet"><h2 class="x-h">콘티 기본값</h2>
         <p class="small muted x-m0">예배마다 콘티 화면의 '마감 · 목표'로 따로 바꿀 수 있어요.</p>
-        <div class="row"><span class="x2-15">주일 콘티 마감</span><select class="select x-wa" id="caDow">${KDOW.map((w, i) => `<option value="${i}" ${C.deadline_dow === i ? "selected" : ""}>${w}요일</option>`).join("")}</select><select class="select x-wa" id="caHour">${hours(C.deadline_hour)}</select></div>
+        <div class="row"><span class="x2-15">${esc(WN())} 콘티 마감</span><select class="select x-wa" id="caDow">${KDOW.map((w, i) => `<option value="${i}" ${C.deadline_dow === i ? "selected" : ""}>${w}요일</option>`).join("")}</select><select class="select x-wa" id="caHour">${hours(C.deadline_hour)}</select></div>
         <div class="row"><span class="x2-15">사역 콘티 마감</span><select class="select x-wa" id="caMin">${[1, 2, 3, 4, 5, 7].map((n) => `<option value="${n}" ${C.min_days === n ? "selected" : ""}>예배 ${n}일 전</option>`).join("")}</select><span class="small muted">22:00</span></div>
-        <div class="row"><span class="x2-15">목표 RT</span>${PROCK.OCC.map((o) => `<label class="row x2-4">${esc(o.name)} 주일<input type="number" class="input x2-61" data-occrt="${esc(o.code)}" min="5" max="90" value="${o.rt_sec ? Math.round(o.rt_sec / 60) : ""}" placeholder="—">분</label>
-          `).join("")}<label class="row x2-4">${PROCK.OCC.length ? "나머지 주일" : "주일"}<input type="number" class="input x2-61" id="caOther" min="5" max="90" value="${Math.round(C.rt_other / 60)}">분</label></div>
-        ${PROCK.OCC.length ? `<p class="small muted x-m0">특별순서 칸을 비우면 나머지 주일과 같아요${PROCK.OCC.length > 1 ? " · 한 주일에 특별순서가 둘 이상이면 더 짧은 값을 써요" : ""}. 특별순서는 예배 순서에서 더하고 빼요.</p>` : ""}
+        <div class="row"><span class="x2-15">목표 RT</span>${PROCK.OCC.map((o) => `<label class="row x2-4">${esc(o.name)} ${esc(WN())}<input type="number" class="input x2-61" data-occrt="${esc(o.code)}" min="5" max="90" value="${o.rt_sec ? Math.round(o.rt_sec / 60) : ""}" placeholder="—">분</label>
+          `).join("")}<label class="row x2-4">${PROCK.OCC.length ? `나머지 ${esc(WN())}` : esc(WN())}<input type="number" class="input x2-61" id="caOther" min="5" max="90" value="${Math.round(C.rt_other / 60)}">분</label></div>
+        ${PROCK.OCC.length ? `<p class="small muted x-m0">특별순서 칸을 비우면 나머지 ${esc(WN())}${(WN().charCodeAt(WN().length - 1) - 44032) % 28 ? "과" : "와"} 같아요${PROCK.OCC.length > 1 ? ` · 한 ${esc(WN())}에 특별순서가 둘 이상이면 더 짧은 값을 써요` : ""}. 특별순서는 예배 순서에서 더하고 빼요.</p>` : ""}
         <div class="row"><button type="button" class="btn btn-primary btn-sm" id="caSave">콘티 기본값 저장</button><span class="small muted">콘티 알림(안내 · 독촉 · 올라옴 · 수정됨)은 설정 › 알림에서 바꿔요.</span></div></section>`;
     $("#caSave", root).onclick = async () => {
       const v = { deadline_dow: +$("#caDow").value, deadline_hour: +$("#caHour").value, min_days: +$("#caMin").value, rt_other: Math.round(+$("#caOther").value * 60) };

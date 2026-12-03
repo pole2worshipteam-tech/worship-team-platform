@@ -9,6 +9,8 @@
 // =====================================================================
 (function () {
   // 038: 포지션 짧은 이름은 positions.short_name (common.js POS_SHORT)
+  const WN = () => window.WK?.name || "주일";   // 4.4.6 예배일 이름 (설정 › 팀)
+  const eun = (w) => ((String(w).charCodeAt(String(w).length - 1) - 44032) % 28 ? "은" : "는");
   const posLabel = (c) => (window.POS_SHORT || {})[c] || c;
   const POS_ORDER = ["메인", "세컨", "일렉", "어쿠스틱", "베이스", "드럼", "싱어"];
   const POSS = ["인도", "싱어", "메인", "세컨", "일렉", "어쿠스틱", "베이스", "드럼"];
@@ -198,7 +200,7 @@
     H.innerHTML = `
       <div class="tabs hx-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-hx="${k}" aria-selected="${state.tab === k}">${l}</button>`).join("")}</div>
       <section data-page="ov"></section><section data-page="lib" hidden></section><section data-page="his" hidden></section><section data-page="app" hidden></section><section data-page="lin" hidden></section>
-      <p class="hx-foot">카카오톡 콘티방(${dot(D.summary.from).slice(0, 7)} ~) 기록에서 정리 · 모든 기록은 그 주의 주일 날짜로 맞춤 · 주일 ${D.summary.services}번 중 콘티 ${D.summary.conti}번 · 라인업 ${D.summary.lineup}번</p>`;
+      <p class="hx-foot">카카오톡 콘티방(${dot(D.summary.from).slice(0, 7)} ~) 기록에서 정리 · 모든 기록은 그 주의 ${WN()} 날짜로 맞춤 · ${WN()} ${D.summary.services}번 중 콘티 ${D.summary.conti}번 · 라인업 ${D.summary.lineup}번</p>`;
     const $ = (s) => H.querySelector(s);
     const pages = {};
     const show = (k) => {
@@ -261,15 +263,15 @@
   function drawOv(P, D) {
     const S = D.summary, first = D.songs[0];
     const hero = el("div", "hx-hero");
-    hero.innerHTML = `<p class="eyebrow">${dot(S.from)} ~ ${dot(S.to)}</p><div class="big">주일 ${fmt(S.services)}번, ${fmt(S.unique)}곡을 불렀어요</div>
-      <p class="sub">가장 많이 부른 곡은 「${esc(first.title)}」(${first.count}번). ${fmt(S.once)}곡은 딱 한 번만 불렀어요. 콘티가 남은 주일은 ${S.conti}번이에요.</p>
-      <div class="hx-stats">${[["주일", fmt(S.services)], ["부른 곡", fmt(S.plays)], ["곡 종류", fmt(S.unique)], ["주일당 평균", S.avg + "곡"]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>`;
+    hero.innerHTML = `<p class="eyebrow">${dot(S.from)} ~ ${dot(S.to)}</p><div class="big">${WN()} ${fmt(S.services)}번, ${fmt(S.unique)}곡을 불렀어요</div>
+      <p class="sub">가장 많이 부른 곡은 「${esc(first.title)}」(${first.count}번). ${fmt(S.once)}곡은 딱 한 번만 불렀어요. 콘티가 남은 ${WN()}${eun(WN())} ${S.conti}번이에요.</p>
+      <div class="hx-stats">${[[`${WN()}`, fmt(S.services)], ["부른 곡", fmt(S.plays)], ["곡 종류", fmt(S.unique)], [`${WN()}당 평균`, S.avg + "곡"]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>`;
     const hbar = (box, rows, lab, val, hiN) => {
       const max = Math.max(...rows.map((r) => r[val]));
       rows.forEach((r, i) => { const t = el("div", "t"), b = el("i", i < hiN ? "hi" : ""); b.style.width = (100 * r[val] / max) + "%"; t.append(b); const l = el("div", "l", r[lab]); l.title = r[lab]; box.append(l, t, el("div", "v", fmt(r[val]))); });
     };
     const g1 = el("div", "hx-grid");
-    const c1 = card("가장 많이 부른 곡", "전체 기간 · 부른 주일 수"); const hb1 = el("div", "hx-hb"); hbar(hb1, D.songs.slice(0, 15), "title", "count", 3); c1.append(hb1);
+    const c1 = card("가장 많이 부른 곡", `전체 기간 · 부른 ${WN()} 수`); const hb1 = el("div", "hx-hb"); hbar(hb1, D.songs.slice(0, 15), "title", "count", 3); c1.append(hb1);
     const c2 = card("해마다 부른 곡", `${D.years[0].year}년은 ${+D.summary.from.slice(5, 7)}월부터, ${D.years[D.years.length - 1].year}년은 ${+D.summary.to.slice(5, 7)}월까지`);
     c2.insertAdjacentHTML("beforeend", `<div class="hx-legend"><span><i style="background:var(--violet-soft)"></i>부른 곡 종류</span><span><i style="background:var(--violet)"></i>새로 부른 곡</span></div>`);
     const yb = el("div", "hx-years"); yb.style.gridTemplateColumns = `repeat(${D.years.length}, minmax(0, 1fr))`;
@@ -277,7 +279,7 @@
     D.years.forEach((y) => {
       const c = el("div", "yr"), bars = el("div", "bars");
       [["", y.unique], ["n", y.new]].forEach(([cls, v]) => { const i = el("i", cls); i.style.height = (130 * v / ymax) + "px"; i.append(el("em", null, v)); bars.append(i); });
-      c.title = `${y.year}년 · 주일 ${y.all}번 (콘티 ${y.services}번) · 주일당 ${y.avg}곡`;
+      c.title = `${y.year}년 · ${WN()} ${y.all}번 (콘티 ${y.services}번) · ${WN()}당 ${y.avg}곡`;
       c.append(bars, el("div", "y", y.year)); yb.append(c);
     });
     c2.append(yb); g1.append(c1, c2);
@@ -288,7 +290,7 @@
     const dl = el("div", "hx-list"), dm = el("button", "hx-more", "전체 보기"); dm.type = "button";
     const dd = (n) => { dl.replaceChildren(...dorm.slice(0, n).map((s) => songRow(D, s, true))); dm.hidden = dorm.length <= n; if (!dorm.length) dl.append(el("p", "muted small", "없어요")); };
     dm.addEventListener("click", () => dd(dorm.length)); dd(8); c4.append(dl, dm); g2.append(c3, c4);
-    const c5 = card("인도자별", "인도 횟수는 전체 주일 기준 · 곡 종류는 콘티 기준 · 함께 인도하면 각각 셈");
+    const c5 = card("인도자별", `인도 횟수는 전체 ${WN()} 기준 · 곡 종류는 콘티 기준 · 함께 인도하면 각각 셈`);
     const tb = el("table", "hx-lead");
     tb.innerHTML = `<thead><tr><th>인도자</th><th class="n">인도</th><th class="n">곡 종류</th><th class="wide">자주 고른 곡</th><th class="wide">기간</th></tr></thead>`;
     const body = el("tbody");
@@ -316,7 +318,7 @@
     const lead = el("select", "hx-sel"); lead.append(new Option("누구든", ""));
     C.LEADS.forEach(([n, c]) => lead.append(new Option(`${n} (${c})`, n)));
     lead.setAttribute("aria-label", "인도자");
-    const kind = segOf([["all", "전체"], ["sun", "주일만"], ["special", "특별예배만"]]);
+    const kind = segOf([["all", "전체"], ["sun", `${WN()}만`], ["special", "특별예배만"]]);
     box.append(row("기간", per, yrs, dates), row("인도자", lead, el("span", "hx-fl", "예배"), kind));
     const shift = (days) => minusDays(C.LASTD, days);
     const sync = () => {
@@ -348,7 +350,7 @@
         else if (F.from || F.to) c.push(`${F.from ? dot(F.from) : "처음"} ~ ${F.to ? dot(F.to) : "지금"}`);
         else c.push({ all: "전체 기간", y1: "최근 1년", m6: "최근 6개월", m3: "최근 3개월" }[F.per]);
         if (F.lead) c.push(`${F.lead} 인도`);
-        if (F.kind !== "all") c.push(F.kind === "sun" ? "주일만" : "특별예배만");
+        if (F.kind !== "all") c.push(F.kind === "sun" ? `${WN()}만` : "특별예배만");
         return c;
       },
     };
@@ -364,7 +366,7 @@
     B.keys.forEach((k) => {
       const b = el("b"), c = counts[k] || 0, sp = el("span", null, c || "·");
       sp.style.background = c ? `rgba(${BRAND.rgb("#6A2BC9")}, ${Math.min(0.12 + c / Math.max(B.tot[k], 1) * 1.6, 0.6)})` : "transparent";
-      b.title = `${k} · 주일 ${B.tot[k]}번 중 ${c}번`;
+      b.title = `${k} · ${WN()} ${B.tot[k]}번 중 ${c}번`;
       b.append(sp, document.createTextNode(B.monthly ? `${+k.slice(5)}` : `'${k.slice(2)}`)); ys.append(b);
     });
     return ys;
@@ -375,7 +377,7 @@
   // ---------- 곡
   function drawLib(Pg, D) {
     const C = ctx(D), MU = MULTI(D);
-    const c = card("곡", "콘티가 남은 주일 중 조건에 맞는 날만 세요 · 같은 날 두 번 불러도 1번");
+    const c = card("곡", `콘티가 남은 ${WN()} 중 조건에 맞는 날만 세요 · 같은 날 두 번 불러도 1번`);
     const flt = el("div", "hx-flt"), sum = el("div", "hx-fsum"), list = el("div", "hx-list"), more = el("button", "hx-more", "더 보기"); more.type = "button";
     c.append(flt, sum, list, more); Pg.append(c);
     const LS = svcFilter(C, flt, () => draw());
@@ -419,7 +421,7 @@
       if (LF.med !== "all") cond.push(LF.med === "solo" ? "단독" : "메들리");
       if (qs.length) cond.push(`'${q.value.trim()}'`);
       if (LF.cnt !== "all") cond.push({ 1: "한 번만", 2: "2번 이상", 5: "5번 이상" }[LF.cnt]);
-      sum.replaceChildren(el("b", null, cond.join(" · ")), el("span", null, `콘티 있는 주일 ${sdates.length}번 · ${rows.length}곡 · 총 ${fmt(rows.reduce((a, g) => a + g.n, 0))}번`));
+      sum.replaceChildren(el("b", null, cond.join(" · ")), el("span", null, `콘티 있는 ${WN()} ${sdates.length}번 · ${rows.length}곡 · 총 ${fmt(rows.reduce((a, g) => a + g.n, 0))}번`));
       if (sdates.length) sum.append(el("span", "muted", `${dot(sdates[0])} ~ ${dot(sdates[sdates.length - 1])}`));
       const max = Math.max(1, ...rows.map((g) => g.n));
       list.replaceChildren(...(rows.length ? rows.slice(0, lim).map((g) => songCard(C, MU, g, sdates.length, max, B, D)) : [el("p", "muted", "조건에 맞는 곡이 없어요.")]));
@@ -431,7 +433,7 @@
     const r = el("div", "hx-sc"), head = el("div", "hx-sch");
     if (g.sid && window.CONTI?.songDetail) { r.dataset.sid = g.sid; r.classList.add("hx-open"); r.tabIndex = 0; r.setAttribute("role", "button"); r.setAttribute("aria-label", `${g.title} 곡 자세히 · 악보`); }
     head.append(el("div", "t", g.title));
-    const tot = el("div", "tot"); tot.append(el("span", null, `${g.n}번`), el("small", null, nsvc ? `주일의 ${Math.round(100 * g.n / nsvc)}%` : ""));
+    const tot = el("div", "tot"); tot.append(el("span", null, `${g.n}번`), el("small", null, nsvc ? `${WN()}의 ${Math.round(100 * g.n / nsvc)}%` : ""));
     head.append(tot); r.append(head);
     const tr = el("div", "hx-tr"), bi = el("i"); bi.style.width = (100 * g.n / max) + "%"; tr.append(bi); r.append(tr);
     const kv = el("div", "hx-kv");
@@ -481,7 +483,7 @@
   }
   function drawHis(Pg, D) {
     const C = ctx(D), LU = new Map(D.lineup.list.map((l) => [l.date, l]));
-    const c = card("콘티", "주일마다 부른 곡과 그날 라인업");
+    const c = card("콘티", `${WN()}마다 부른 곡과 그날 라인업`);
     const flt = el("div", "hx-flt"), sum = el("div", "hx-fsum"), list = el("div"), more = el("button", "hx-more", "더 보기"); more.type = "button";
     c.append(flt, sum, list, more);
     if (state.admin && window.PRODUCTS?.on?.("worship.video") !== false) { const vc = el("div", "hx-card hx-vadm"); Pg.append(vc); videoAdmin(vc, D); }   // 4.2.16
@@ -526,7 +528,7 @@
       if (ps.length) cond.push(`${ps.join("·")} 섬긴 날`);
       if (HF.n !== "all") cond.push({ 3: "3곡 이하", 5: "5곡", 6: "6곡 이상" }[HF.n]);
       const nsongs = rows.reduce((a, d) => a + (byDate.get(d) || []).length, 0);
-      sum.replaceChildren(el("b", null, cond.join(" · ")), el("span", null, `주일 ${rows.length}번 · 곡 ${fmt(nsongs)}`));
+      sum.replaceChildren(el("b", null, cond.join(" · ")), el("span", null, `${WN()} ${rows.length}번 · 곡 ${fmt(nsongs)}`));
       if (rows.length) { const s = rows.slice().sort(); sum.append(el("span", "muted", `${dot(s[0])} ~ ${dot(s[s.length - 1])}`)); }
       list.replaceChildren(...(rows.length ? rows.slice(0, lim).map((d) => {
         const songs = byDate.get(d) || [], box = el("div", "hx-svc"), h = el("div", "hx-svch");
@@ -645,10 +647,10 @@
     const LN = D.lineup, YRS = Object.keys(LN.years), LAST = LN.to;
     const regular = LN.people.filter((p) => !p.guest), y1n = regular.filter((p) => p.y1 > 0).length;
     const hero = el("div", "hx-hero");
-    hero.innerHTML = `<p class="eyebrow">${dot(LN.from)} ~ ${dot(LN.to)} 라인업</p><div class="big">${fmt(regular.length)}명이 주일 ${fmt(LN.services)}번을 섬겼어요</div>
+    hero.innerHTML = `<p class="eyebrow">${dot(LN.from)} ~ ${dot(LN.to)} 라인업</p><div class="big">${fmt(regular.length)}명이 ${WN()} ${fmt(LN.services)}번을 섬겼어요</div>
       <p class="sub">가장 많이 선 사람은 ${esc(regular[0]?.name || "")}(${regular[0]?.total || 0}번). 최근 1년에 한 번이라도 선 사람은 ${y1n}명이에요.</p>
-      <div class="hx-stats">${[["주일", fmt(LN.services)], ["섬긴 사람", fmt(regular.length)], ["최근 1년", y1n + "명"], ["객원", LN.people.length - regular.length + "명"]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>`;
-    const c = card("누가 얼마나 섬겼나", "조건에 맞는 주일만 세요 · 같은 날 두 자리를 맡아도 1번 · 라인업이 없는 주일은 인도자만 셈");
+      <div class="hx-stats">${[[`${WN()}`, fmt(LN.services)], ["섬긴 사람", fmt(regular.length)], ["최근 1년", y1n + "명"], ["객원", LN.people.length - regular.length + "명"]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>`;
+    const c = card("누가 얼마나 섬겼나", `조건에 맞는 ${WN()}만 세요 · 같은 날 두 자리를 맡아도 1번 · 라인업이 없는 ${WN()}${eun(WN())} 인도자만 셈`);
     const flt = el("div", "hx-flt"), sum = el("div", "hx-fsum"), list = el("div");
     c.append(flt, sum, list); Pg.append(hero, c);
     const SVC = LN.list;
@@ -662,7 +664,7 @@
     const lead = el("select", "hx-sel"); lead.append(new Option("누구든", "")); lead.setAttribute("aria-label", "인도자");
     const lc = {}; SVC.forEach((l) => l.lead.forEach((n) => (lc[n] = (lc[n] || 0) + 1)));
     Object.entries(lc).sort((a, b) => b[1] - a[1]).forEach(([n, k]) => lead.append(new Option(`${n} (${k})`, n)));
-    const kind = segOf([["all", "전체"], ["sun", "주일만"], ["special", "특별예배만"]]);
+    const kind = segOf([["all", "전체"], ["sun", `${WN()}만`], ["special", "특별예배만"]]);
     const q = el("input", "hx-search"); q.type = "search"; q.placeholder = "이름 (쉼표로 여러 명)"; q.setAttribute("aria-label", "이름");
     const guest = segOf([["member", "팀원만"], ["all", "객원 포함"]]);
     const sort = segOf([["n", "많이 선 순"], ["rate", "참여율 순"], ["last", "최근에 선 순"], ["first", "먼저 선 순"], ["name", "가나다 순"]]);
@@ -727,9 +729,9 @@
       else cond.push({ all: "전체 기간", y1: "최근 1년", m6: "최근 6개월", m3: "최근 3개월" }[F.per]);
       if (F.pos.length) cond.push(F.pos.join("·"));
       if (F.lead) cond.push(`${F.lead} 인도`);
-      if (F.kind !== "all") cond.push(F.kind === "sun" ? "주일만" : "특별예배만");
+      if (F.kind !== "all") cond.push(F.kind === "sun" ? `${WN()}만` : "특별예배만");
       if (F.guest === "all") cond.push("객원 포함");
-      sum.replaceChildren(el("b", null, cond.join(" · ")), el("span", null, `주일 ${svcs.length}번 · ${rows.length}명 · 총 ${fmt(rows.reduce((a, r) => a + r.n, 0))}자리`));
+      sum.replaceChildren(el("b", null, cond.join(" · ")), el("span", null, `${WN()} ${svcs.length}번 · ${rows.length}명 · 총 ${fmt(rows.reduce((a, r) => a + r.n, 0))}자리`));
       if (span) sum.append(el("span", "muted", `${dot(span[0])} ~ ${dot(span[1])}`));
       const max = Math.max(1, ...rows.map((r) => r.n));
       let rank = 0, prev = null;
@@ -748,7 +750,7 @@
         buckets.forEach((k) => {
           const b = el("b"), cc = p.b[k] || 0, sp = el("span", null, cc || "·");
           sp.style.background = cc ? `rgba(${BRAND.rgb("#6A2BC9")}, ${Math.min(0.08 + cc / (bs[k] * 0.9), 0.55)})` : "transparent";
-          b.title = `${k} · 주일 ${bs[k]}번 중 ${cc}번`;
+          b.title = `${k} · ${WN()} ${bs[k]}번 중 ${cc}번`;
           b.append(sp, document.createTextNode(monthly ? `${+k.slice(5)}` : `'${k.slice(2)}`)); ys.append(b);
         });
         sub.append(ys, el("span", null, `${dot(p.first).slice(2)} ~ ${dot(p.last).slice(2)}`)); r.append(sub);
@@ -795,7 +797,7 @@
     };
     const draw = (msg) => {
       box.innerHTML = `<div class="hx-ch"><h2>예배 영상 연결</h2><span class="hx-acts"><button type="button" class="btn btn-primary btn-sm" data-va="sync">${S.full_done ? "지금 확인" : "처음 전체 맞추기"}</button><button type="button" class="btn btn-ghost btn-sm" data-va="rematch">다시 맞추기</button></span></div>
-        <p class="hx-note">YouTube 재생목록(설정 › 찬양에서 정해요)을 매일 새벽 5시에 확인해서 새 영상을 그 주일 콘티에 붙여요. 설명란의 '03:51 : 곡 이름'으로 곡마다 시작 지점을 맞춰요.</p>
+        <p class="hx-note">YouTube 재생목록(설정 › 찬양에서 정해요)을 매일 새벽 5시에 확인해서 새 영상을 그 ${esc(WN())} 콘티에 붙여요. 설명란의 '03:51 : 곡 이름'으로 곡마다 시작 지점을 맞춰요.</p>
         <div class="hx-vsum"><span>연결 <b>${n((v) => v.status === "linked")}</b></span><span>확인 <b data-vcnt>${todo.length}</b></span><span>건너뜀 ${n((v) => v.status === "skipped")}${sermons || others ? ` (${[sermons && `설교 영상 ${sermons}`, others && `시그널 · 특순 등 ${others}`].filter(Boolean).join(" · ")})` : ""}</span>
           <span class="muted">${S.last_run ? `마지막 확인 ${esc(fmtDateTime(S.last_run))}` : "아직 확인 전"}${S.pending && S.last_run ? " · 이어서 읽는 중" : ""}${res.added != null ? ` · 새 영상 ${res.added}` : ""}</span></div>
         ${msg ? `<p class="hx-vmsg">${esc(msg)}</p>` : ""}

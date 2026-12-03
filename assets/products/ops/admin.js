@@ -2814,7 +2814,7 @@
     L.push("섬김 응답 · 배치표 · 콘티 목록 · 대시보드 할 일에서 사역이 빠져요");
     L.push("팀원 홈 · 섬김 응답에서 사역(따로 받는 응답 · 연습 시간 고르기)이 빠져요");
     L.push(`알림 ${["minopen", "poll", "practice"].map((k) => `'${NOTIFY_NAME[k]}'`).join(" · ")}이 안 가고, 마감 임박에서 사역 응답 · 연습 시간이 빠져요`);
-    L.push("주일 예배 · 월말 응답 · 배치표는 그대로예요");
+    L.push(`${WK.name} 예배 · 월말 응답 · 배치표는 그대로예요`);
     L.push("지우지 않아서 다시 켜면 그대로 보여요");
     return [{ title: "사역을 끌까요?", lines: L }];
   }
@@ -2839,7 +2839,7 @@
   // ================================================================ 바탕에 등록 (설정 분류 · 카드 · 스위치)
   AD.setCat({ key: "ops", name: "팀 운영", at: 40, product: "ops" });
   AD.card("servCard", { cat: "ops", at: 10, name: "섬김(배치)", html: () => servHTML(), bind: (c) => bindServ(c.after) });
-  AD.sw("ops.ministry", { cat: "ops", at: 20, id: "minCard", name: "사역", desc: "주일 예배 말고 따로 섬기는 예배(수련회 · 특별 예배 등)를 만들고, 따로 응답을 받거나 연습 가능 시간을 모아요.",
+  AD.sw("ops.ministry", { cat: "ops", at: 20, id: "minCard", name: "사역", get desc() { return `${WK.name} 예배 말고 따로 섬기는 예배(수련회 · 특별 예배 등)를 만들고, 따로 응답을 받거나 연습 가능 시간을 모아요.`; },
     impact: (off) => opsImpact("ops.ministry", off), on: () => PRODUCTS.on("ops.serve") });   // 4.2.15 사역 스위치는 섬김을 쓸 때만
   AD.card("actCard", { cat: "ops", at: 30, name: "정기 활동",
     html: (c) => { return `

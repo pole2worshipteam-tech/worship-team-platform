@@ -30,7 +30,7 @@
     { key: "ops.serve", name: "섬김(배치)", desc: "월말 응답 · 배치표 · 섬김 일정 · 사역 — 끄면 모임만 (연습 대상 = 팀원 전체)" },
     { key: "comm.pray", name: "기도제목", desc: "팀원이 기도제목을 올리고 함께 기도 · 기도 알림 3가지" },
     { key: "comm.pledge", name: "다짐", desc: "정식 팀원의 내 다짐 · 리더십 면담 기록" },
-    { key: "ops.ministry", name: "사역", desc: "주일 예배 말고 따로 섬기는 예배(사역) · 따로 받는 응답 · 연습 시간 취합 — 섬김(배치)이 켜져 있을 때만" },
+    { key: "ops.ministry", name: "사역", get desc() { return `${window.WK?.name || "주일"} 예배 말고 따로 섬기는 예배(사역) · 따로 받는 응답 · 연습 시간 취합 — 섬김(배치)이 켜져 있을 때만`; } },
     { key: "people.gift", name: "생일선물 정산", desc: "멤버마다 참여 · 미참여 · 생일 알림에 정산 여부" },
     { key: "people.nurture", name: "양육 연동", desc: "다른 양육 플랫폼의 출석 등급을 전화번호로 맞춰 가져오기" },
   ];

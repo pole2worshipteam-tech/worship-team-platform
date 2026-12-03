@@ -15,6 +15,9 @@ FUT = (datetime.date.today() + datetime.timedelta(days=20)).isoformat()
 
 def fixture():
     t = fixture0(); t["team_settings"][0].update({"worship_dow": 0, "worship_name": "주일"})
+    # 4.4.6 어쿠스틱은 우리 DB처럼 선택 포지션(기본 0) — 인원 전망 · 배치표 칸이 포지션 표를 따라가요 (2.1.0에서 정한 값)
+    for p in t["positions"]:
+        if p["code"] == "acoustic": p["base_count"] = 0
     t["video_sync"] = [{"id": 1, "playlist": "PLxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "pending": False, "full_done": True}]
     msvc = {"id": "ms1", "service_date": FUT, "label": None, "start_time": "19:00:00", "end_time": "21:00:00", "status": "draft", "sort_order": 1, "ministry_id": 7, "assignments": [],
             "ministries": {"id": 7, "name": "겨울 수련회", "ministry_practices": [], "poll_open": False, "poll_deadline": None}}

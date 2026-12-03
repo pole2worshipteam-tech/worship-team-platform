@@ -157,6 +157,8 @@ declare global {
     name?: string; files?: FileList; disabled?: any; textContent?: string }   // 4.3.5.3
   interface Navigator { standalone?: boolean; connection?: any; audioSession?: any }
   var __allPositions: any;
+  /** 4.4.6 포지션 표 전부(숨긴 것 포함) — 이름 찾기 · 설정 카드 · 배치표 칸. __allPositions는 숨기지 않은 것만 */
+  var __posAll: any;
 
   // ------------------------------------------------------------ 공용 상자 (자주 쓰는 것만 — 나머지 any)
   interface ADState {

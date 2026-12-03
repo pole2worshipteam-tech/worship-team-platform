@@ -1,6 +1,6 @@
 # 사고 대응 · 이관 안내서
 
-○○ 찬양팀 플랫폼 v26 · 2026년 10월 23일에 각 서비스 공식 문서로 확인한 조건이에요. 서비스 화면과 조건은 바뀔 수 있으니, 막히면 맨 아래 공식 문서 링크로 다시 확인하세요.
+2026년 10월 23일에 각 서비스 공식 문서로 확인한 조건이에요. 서비스 화면과 조건은 바뀔 수 있으니, 막히면 맨 아래 공식 문서 링크로 다시 확인하세요.
 
 ## 0. 한눈에
 
@@ -25,9 +25,9 @@
 
 - `SUPABASE_DB_URL` — Supabase › Connect › **Session pooler** 주소 (`[YOUR-PASSWORD]`를 DB 비밀번호로 바꾼 것)
 - `BACKUP_PASSPHRASE` — 백업 파일 암호. **잃어버리면 백업을 못 열어요.** 팀 계정 메모 등 바깥에도 적어 두세요
-- `SUPABASE_URL` — `https://xxxx.supabase.co` (악보 파일 백업용, v26 새로)
-- `SUPABASE_SERVICE_ROLE_KEY` — Supabase › Project Settings › API Keys › service_role (악보 파일 백업용, v26 새로)
-- `CRON_SECRET` — Vercel 환경변수와 같은 값 (복원할 때 예약 알림을 다시 등록해요, v26 새로)
+- `SUPABASE_URL` — `https://xxxx.supabase.co` (악보 파일 백업용)
+- `SUPABASE_SERVICE_ROLE_KEY` — Supabase › Project Settings › API Keys › service_role (악보 파일 백업용)
+- `CRON_SECRET` — Vercel 환경변수와 같은 값 (복원할 때 예약 알림을 다시 등록해요)
 
 Variables 탭(선택): `SITE_URL` = `https://your-team.vercel.app`
 
@@ -53,7 +53,6 @@ Actions › **DB 백업** › Run workflow → 초록 체크면 성공. 사이�
 
 - 사이트 설정 › **백업 · 복원**: 최근 백업 날짜 · 크기 · 악보 파일 수, '결과 확인 표'(마지막 백업 때 개수와 지금 개수)
 - 실패하면 GitHub이 메일을 보내고 설정 화면에 빨간색으로 떠요. 8일 넘게 백업이 없으면 주황색
-- v25까지의 백업에는 악보 파일이 없어요. v26을 올린 뒤 한 번 Run workflow를 눌러 두세요
 
 ## 3. 사고 대응 — Supabase가 통째로 날아갔을 때
 

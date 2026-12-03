@@ -293,12 +293,14 @@
     if (positionsCache && !force) return positionsCache;
     const { data, error } = await sb.from("positions").select("*").order("sort_order");
     if (error) throw error;
-    positionsCache = data;
+    // 4.4.6: 숨긴 포지션(active false)은 고르기 목록에서 빼요 · 이름(positionName · POS_SHORT)은 모두에서 찾음 · 설정 카드는 window.__posAll
+    window.__posAll = data;
+    positionsCache = data.filter((p) => p.active !== false);
     for (const k of Object.keys(POS_SHORT)) delete POS_SHORT[k];
     for (const p of data) POS_SHORT[p.code] = p.short_name || p.name;
-    return data;
+    return positionsCache;
   };
-  window.positionName = (code) => positionsCache?.find((p) => p.code === code)?.name ?? code ?? "";
+  window.positionName = (code) => (window.__posAll || positionsCache)?.find((p) => p.code === code)?.name ?? code ?? "";
   // 038: 짧은 이름 — positions.short_name(없으면 이름). loadPositions가 채워요 · 표에 없는 코드는 코드 그대로 (positionName과 같게)
   window.POS_SHORT = new Proxy({}, { get: (t, k) => (k in t || typeof k !== "string" || k === "then" ? t[k] : k) });
 
@@ -418,15 +420,17 @@
   // ---------- 013: 배치표 표 (보기 · 이미지 저장) ----------
   //  row = { date: "9월 6일", sub: "ONE STEP" | "", green: 사역 줄, cells: { leader: [{ n, b, me }], singer: [...], key_main, ... } }
   //  b = 싱어 리더·밴드 마스터(굵게), 칸이 비면 X
-  const LCOLS_ALL = [["leader", "인도"], ["singer", "싱어"], ["key_main", "메인"], ["key_second", "세컨"], ["e_guitar", "일렉"], ["bass", "베이스"], ["drum", "드럼"], ["acoustic", "어쿠스틱"]];
-  // 021: 선택 포지션(어쿠스틱)은 그 표에 한 명이라도 있을 때만 칸을 만듦
-  const OPTIONAL = new Set(["acoustic"]);
-  const colsOf = (rows) => LCOLS_ALL.filter(([k]) => !OPTIONAL.has(k) || rows.some((r) => (r.cells[k] || []).length));
+  // 4.4.6: 칸 = 포지션 표(순서 · 짧은 이름) — 표를 아직 못 읽었으면 처음 8개
+  const LCOLS_DEF = [["leader", "인도"], ["singer", "싱어"], ["key_main", "메인"], ["key_second", "세컨"], ["e_guitar", "일렉"], ["bass", "베이스"], ["drum", "드럼"], ["acoustic", "어쿠스틱"]];
+  const lcolsAll = () => (window.__posAll?.length ? window.__posAll.map((p) => [p.code, p.short_name || p.name]) : LCOLS_DEF);
+  // 021: 선택 포지션(기본 인원 0 · 숨긴 포지션)은 그 표에 한 명이라도 있을 때만 칸을 만듦
+  const optional = (k) => { const p = window.__posAll?.find((x) => x.code === k); return p ? p.base_count === 0 || p.active === false : k === "acoustic"; };
+  const colsOf = (rows) => lcolsAll().filter(([k]) => !optional(k) || rows.some((r) => (r.cells[k] || []).length));
   const korDate = (iso) => `${+iso.slice(5, 7)}월 ${+iso.slice(8, 10)}일`;
   // 019: 한 칸에 5명 이상(싱어 5~6명)이면 두 줄로 나눠 칸이 너무 넓어지지 않게
   const cellLines = (list) => (list.length > 4 ? [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))] : [list]);
   window.LTABLE = {
-    COLS: LCOLS_ALL,
+    get COLS() { return lcolsAll(); },
     colsOf,
     korDate,
     cellLines,
@@ -442,7 +446,7 @@
     async png(rows, title) {
       const LCOLS = colsOf(rows);
       const FONT = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-      const allText = (title || "") + rows.map((r) => r.date + r.sub + Object.values(r.cells).flat().map((x) => x.n).join("")).join("") + "인도싱어메인세컨일렉베이스드럼어쿠스틱X" + (window.BRAND?.name || "");
+      const allText = (title || "") + rows.map((r) => r.date + r.sub + Object.values(r.cells).flat().map((x) => x.n).join("")).join("") + "인도싱어메인세컨일렉베이스드럼어쿠스틱X" + LCOLS.map(([, l]) => l).join("") + (window.BRAND?.name || "");
       try { await Promise.all([500, 700, 800].map((w) => document.fonts.load(`${w} 19px "Pretendard Variable"`, allText))); } catch {}
       const S = 2, FS = 19, PX = 18, PY = 16, LH = 26, GAP = 9, M = 22;
       const cv = document.createElement("canvas"), g = cv.getContext("2d");

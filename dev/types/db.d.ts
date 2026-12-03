@@ -2162,6 +2162,9 @@ export type Database = {
           is_recruiting: boolean
           base_count: number
           short_name: string | null
+          active: boolean
+          can_cue: boolean
+          can_metro: boolean
         }
         Insert: {
           code: string
@@ -2172,6 +2175,9 @@ export type Database = {
           is_recruiting?: boolean
           base_count?: number
           short_name?: string | null
+          active?: boolean
+          can_cue?: boolean
+          can_metro?: boolean
         }
         Update: {
           code?: string
@@ -2182,6 +2188,9 @@ export type Database = {
           is_recruiting?: boolean
           base_count?: number
           short_name?: string | null
+          active?: boolean
+          can_cue?: boolean
+          can_metro?: boolean
         }
         Relationships: []
       }

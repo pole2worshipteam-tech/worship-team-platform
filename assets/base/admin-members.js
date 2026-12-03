@@ -312,7 +312,9 @@
     const norm = (v) => String(v ?? "").replace(/\s/g, "");
     const POSMAP = {};
     ps.forEach((p) => { POSMAP[norm(p.name)] = p.code; POSMAP[p.code] = p.code; if (POS_SHORT[p.code]) POSMAP[POS_SHORT[p.code]] = p.code; });
-    Object.assign(POSMAP, { "인도자": "leader", "보컬": "singer", "건반": "key_main", "메인건반": "key_main", "세컨": "key_second", "일렉": "e_guitar", "기타": "e_guitar", "베이스": "bass", "드럼": "drum" });
+    // 흔히 쓰는 다른 이름 — 그 포지션이 있을 때만 (4.4.6: 포지션을 더하고 숨길 수 있어서)
+    for (const [k, v] of Object.entries({ "인도자": "leader", "보컬": "singer", "건반": "key_main", "메인건반": "key_main", "세컨": "key_second", "일렉": "e_guitar", "기타": "e_guitar", "베이스": "bass", "드럼": "drum" }))
+      if (ps.some((p) => p.code === v)) POSMAP[k] = v;
     const have = new Set(S.members.map((m) => String(m.email || "").toLowerCase()));
     const seen = new Map();
     const out = [];

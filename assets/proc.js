@@ -45,7 +45,7 @@
     // 그 예배의 특별순서 code 목록 (예전 서버 값이면 communion 하나로)
     occs: (svc) => (Array.isArray(svc?.occasions) ? svc.occasions : svc?.communion ? [P.OCC[0]?.code || "communion"] : []),
     // '성찬식 주일' 같은 글자 — 특별순서가 없으면 ""
-    occText: (svc) => { const n = P.occs(svc).map(P.occName); return n.length ? `${n.join(" · ")} 주일` : ""; },
+    occText: (svc) => { const n = P.occs(svc).map(P.occName); return n.length ? `${n.join(" · ")} ${window.WK?.name || "주일"}` : ""; },
     name: (k) => P.PROC[k]?.[0] || k,
     tag: (k) => P.PROC[k]?.[1] || k,
     // 이 예배에 쓰는지 (svc.communion · svc.entrance는 서버가 정해 보냄)

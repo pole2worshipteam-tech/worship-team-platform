@@ -250,36 +250,57 @@ ${PRODUCTS.on("ops") ? `          <div class="field"><span>${ACT.n("practice")} 
     };
     }, });
   card("posCard", { cat: "member", at: 10, name: "포지션",
-    html: (c) => { return `
+    html: (c) => {
+      const all = window.__posAll || window.__allPositions || [], on = all.filter((p) => p.active !== false), hasFlags = all.some((p) => "can_cue" in p);
+      const chips = (id, key, label) => `<div class="x-col x-g6"><span class="small"><b>${label}</b></span>
+        <div class="seg x-wrap" role="group" aria-label="${label}" id="${id}">${on.map((p) => `<button type="button" data-pc="${p.code}" aria-pressed="${!!p[key]}">${esc(p.short_name || p.name)}</button>`).join("")}</div></div>`;
+      return `
       <section class="card bordered x-col x-g12" id="posCard">
         <h2 class="x-h">포지션</h2>
         <p class="small muted x-m0">자동 추천은 <b>기본</b> 인원까지 채우고, 비어 있으면 공석(X)으로 보여요. <b>최대</b> 인원까지는 그 주에 필요할 때 배치표에서 직접 더 넣어요(추가 자리). ${WK.name} · 사역 모두 같아요.</p>
-        <div class="x-ox"><table class="fc-table set pos-set"><thead><tr><th class="l">이름</th><th class="l">짧게</th><th>기본</th><th>최대</th><th class="l">배치표</th></tr></thead>
-          <tbody>${(window.__allPositions || []).map((p) => `<tr data-pos="${p.code}"><td class="l"><input type="text" class="input" id="pN_${p.code}" value="${esc(p.name)}" maxlength="12" style="width:110px" aria-label="${esc(p.name)} 이름"></td>
+        <div class="x-ox"><table class="fc-table set pos-set"><thead><tr><th class="l">이름</th><th class="l">짧게</th><th>기본</th><th>최대</th><th class="l">배치표</th>${hasFlags ? `<th></th>` : ""}</tr></thead>
+          <tbody>${all.map((p) => { const off = p.active === false; return `<tr data-pos="${p.code}" ${off ? `data-off class="muted"` : ""}><td class="l"><input type="text" class="input" id="pN_${p.code}" value="${esc(p.name)}" maxlength="12" style="width:110px" aria-label="${esc(p.name)} 이름"></td>
             <td class="l"><input type="text" class="input" id="pS_${p.code}" value="${esc(p.short_name || "")}" maxlength="6" placeholder="${esc(p.name)}" style="width:76px" aria-label="${esc(p.name)} 짧은 이름"></td>
             <td><select class="select" id="pB_${p.code}" aria-label="${esc(p.name)} 기본 인원">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option ${n === baseOf(p) ? "selected" : ""}>${n}</option>`).join("")}</select></td>
             <td><select class="select" id="pM_${p.code}" aria-label="${esc(p.name)} 최대 인원">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option ${n === p.max_count ? "selected" : ""}>${n}</option>`).join("")}</select></td>
-            <td class="l small muted" data-pos-txt></td></tr>`).join("")}</tbody></table></div>
-        <p class="small muted x-m0"><b>짧게</b>는 배치표 · 기록 · 인원 전망처럼 칸이 좁은 곳에 써요. 비우면 이름 그대로.</p>
+            <td class="l small muted" data-pos-txt></td>
+            ${hasFlags ? `<td class="l">${p.kind === "leader" || p.code === "singer" ? "" : `<button type="button" class="linkbtn" data-pos-hide="${p.code}">${off ? "다시 써요" : "숨기기"}</button>`}</td>` : ""}</tr>`; }).join("")}</tbody></table></div>
+        <p class="small muted x-m0"><b>짧게</b>는 배치표 · 기록 · 인원 전망처럼 칸이 좁은 곳에 써요. 비우면 이름 그대로.${hasFlags ? ` 숨긴 포지션은 고르는 곳에서 빠지고, 지난 기록에는 그대로 남아요.` : ""}</p>
+        ${hasFlags ? `<div class="x-col x-g12">
+          ${chips("pCue", "can_cue", "큐시트 올리기")}
+          ${chips("pMetro", "can_metro", "메트로놈 함께 맞추기")}
+          <p class="small muted x-m0">그 예배에 이 포지션으로 배치된 사람이 할 수 있어요. 큐시트는 리더십도, 메트로놈은 밴드 마스터도 늘 할 수 있어요.</p>
+        </div>` : ""}
         <button type="button" class="btn btn-primary btn-sm x-ss" id="sPosSave">포지션 저장</button>
+        ${hasFlags ? `<div class="x-col x-g8" id="pAddBox"><span class="small"><b>포지션 더하기</b></span>
+          <div class="x-row x-ac x-g8 x-wrap"><input type="text" class="input" id="pAddN" maxlength="12" placeholder="예: 바이올린" style="width:140px" aria-label="새 포지션 이름">
+            <div class="seg" role="group" aria-label="새 포지션 종류" id="pAddK"><button type="button" data-v="band" aria-pressed="true">밴드</button><button type="button" data-v="vocal" aria-pressed="false">보컬</button></div>
+            <button type="button" class="btn btn-sm" id="pAdd">더하기</button></div></div>` : ""}
       </section>
 `; },
     bind: (c) => {
     // 019: 포지션별 기본 / 최대 인원
     const posTxt = () => $$("#posCard tr[data-pos]").forEach((tr) => {
       const c = tr.dataset.pos, b = +$("#pB_" + c).value, m = +$("#pM_" + c).value;
-      tr.querySelector("[data-pos-txt]").textContent = b > m ? "기본이 최대보다 많아요" : b === 0 ? `선택 포지션 · 필요할 때 ${m}자리까지 직접` : m > b ? `${b}자리 + 추가 자리 ${m - b}` : `${b}자리`;
+      tr.querySelector("[data-pos-txt]").textContent = tr.hasAttribute("data-off") ? "숨김" : b > m ? "기본이 최대보다 많아요" : b === 0 ? `선택 포지션 · 필요할 때 ${m}자리까지 직접` : m > b ? `${b}자리 + 추가 자리 ${m - b}` : `${b}자리`;
       tr.querySelector("[data-pos-txt]").style.color = b > m ? "var(--bad)" : "";
     });
     if ($("#posCard")) { $("#posCard").addEventListener("change", posTxt); posTxt(); }
+    const reload = async () => { window.__allPositions = await loadPositions(true); adDraw(); };
+    // 4.4.6 권한 칩 (여러 개 고르기)
+    $$("#pCue button, #pMetro button").forEach((b) => (b.onclick = () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"))));
+    $$("#pAddK button").forEach((b) => (b.onclick = () => $$("#pAddK button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)))));
     if ($("#sPosSave")) $("#sPosSave").onclick = async () => {
-      const P = window.__allPositions || [];
+      const P = window.__posAll || window.__allPositions || [];
+      const flag = (id, code, cur) => { const b = $(`#${id} button[data-pc="${code}"]`); return b ? b.getAttribute("aria-pressed") === "true" : !!cur; };
       const want = P.map((p) => ({ p, b: +$("#pB_" + p.code).value, m: +$("#pM_" + p.code).value,
-        n: $("#pN_" + p.code).value.trim(), sh: $("#pS_" + p.code).value.trim() || null }));
+        n: $("#pN_" + p.code).value.trim(), sh: $("#pS_" + p.code).value.trim() || null,
+        cue: flag("pCue", p.code, p.can_cue), metro: flag("pMetro", p.code, p.can_metro) }));
       if (want.some((x) => x.b > x.m)) return toast("기본 인원은 최대 인원보다 많을 수 없어요", 3500);
       if (want.some((x) => !x.n)) return toast("포지션 이름을 비울 수 없어요", 3500);
       if (new Set(want.map((x) => x.n)).size < want.length) return toast("포지션 이름이 겹쳐요", 3500);
-      const changed = want.filter((x) => x.b !== baseOf(x.p) || x.m !== x.p.max_count || x.n !== x.p.name || x.sh !== (x.p.short_name || null));
+      const flagsChanged = (x) => "can_cue" in x.p && (x.cue !== !!x.p.can_cue || x.metro !== !!x.p.can_metro);
+      const changed = want.filter((x) => x.b !== baseOf(x.p) || x.m !== x.p.max_count || x.n !== x.p.name || x.sh !== (x.p.short_name || null) || flagsChanged(x));
       if (!changed.length) return toast("바뀐 게 없어요");
       // 줄이는 최대 인원보다 뒷자리에 이미 배치된 예배(오늘 이후)가 있으면 막음
       const lower = changed.filter((x) => x.m < x.p.max_count);
@@ -290,12 +311,43 @@ ${PRODUCTS.on("ops") ? `          <div class="field"><span>${ACT.n("practice")} 
       }
       for (const x of changed) {
         const named = x.n !== x.p.name || x.sh !== (x.p.short_name || null);
-        const { error } = await sb.from("positions").update({ base_count: x.b, max_count: x.m, ...(named ? { name: x.n, short_name: x.sh } : {}) }).eq("code", x.p.code);
+        const { error } = await sb.from("positions").update({ base_count: x.b, max_count: x.m, ...(named ? { name: x.n, short_name: x.sh } : {}), ...(flagsChanged(x) ? { can_cue: x.cue, can_metro: x.metro } : {}) }).eq("code", x.p.code);
         if (error) return toast("저장하지 못했어요: " + error.message, 4000);
       }
       window.__allPositions = await loadPositions(true);
       toast(`포지션을 저장했어요 · ${changed.map((x) => `${POS_SHORT[x.p.code] || x.p.name} ${x.b}/${x.m}`).join(", ")}`, 3500);
+      if (changed.some(flagsChanged)) adDraw();
     };
+    // 4.4.6 더하기 · 숨기기 (지우지 않아요)
+    if ($("#pAdd")) $("#pAdd").onclick = async () => {
+      const P = window.__posAll || [], n = $("#pAddN").value.trim(), kind = $("#pAddK button[aria-pressed=true]")?.dataset.v || "band";
+      if (!n) return toast("새 포지션 이름을 적어 주세요");
+      if (P.some((p) => p.name === n || (p.short_name || "") === n)) return toast("같은 이름의 포지션이 있어요", 3500);
+      const code = "p_" + Date.now().toString(36);
+      const { error } = await sb.from("positions").insert({ code, name: n, short_name: n.length <= 6 ? null : n.slice(0, 6), kind, base_count: 1, max_count: 1, sort_order: Math.max(0, ...P.map((p) => p.sort_order || 0)) + 1, is_recruiting: true });
+      if (error) return toast("더하지 못했어요: " + error.message, 4000);
+      toast(`'${n}' 포지션을 더했어요 · 기본 1자리`); reload();
+    };
+    $$("[data-pos-hide]").forEach((b) => (b.onclick = async () => {
+      const code = b.dataset.posHide, p = (window.__posAll || []).find((x) => x.code === code); if (!p) return;
+      if (p.active === false) {
+        const { error } = await sb.from("positions").update({ active: true }).eq("code", code);
+        if (error) return toast("바꾸지 못했어요: " + error.message, 4000);
+        toast(`'${p.name}'${eul(p.name)} 다시 써요`); return reload();
+      }
+      // 쓰는 곳이 있으면 숨기지 않아요: 활동 중인 팀원(주 · 추가 포지션) · 오늘 이후 배치
+      const [{ data: m1 }, { data: m2 }, { data: as }] = await Promise.all([
+        sb.from("members").select("name").eq("main_position", code).eq("is_active", true),
+        sb.from("member_extra_positions").select("member_id, members!inner(name, is_active)").eq("position_code", code).eq("members.is_active", true),
+        sb.from("assignments").select("id, services!inner(service_date)").eq("position_code", code).gte("services.service_date", todayISO()).limit(1),
+      ]);
+      const who = [...(m1 || []).map((x) => x.name), ...(m2 || []).map((x) => x.members?.name)].filter(Boolean);
+      if (who.length) return toast(`${who.slice(0, 3).join(", ")}${who.length > 3 ? ` 외 ${who.length - 3}명` : ""}의 포지션이에요. 멤버 정보에서 먼저 바꿔 주세요`, 5000);
+      if ((as || []).length) return toast("오늘 이후 배치표에 이 포지션이 있어요. 배치표에서 먼저 빼 주세요", 5000);
+      const { error } = await sb.from("positions").update({ active: false }).eq("code", code);
+      if (error) return toast("숨기지 못했어요: " + error.message, 4000);
+      toast(`'${p.name}'${eul(p.name)} 숨겼어요 · 지난 기록은 그대로예요`); reload();
+    }));
     }, });
   card("listCard", { cat: "member", at: 20, name: "고르기 목록",
     html: (c) => { return `
