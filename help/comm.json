@@ -1,0 +1,21 @@
+{
+  "product": "comm",
+  "name": "소통",
+  "intro": "공지 · 투표 · 나눔(기도제목 · 다짐 · 면담 기록).",
+  "items": [
+    { "id": "screen.notify.comm", "kind": "screen", "where": "admin.html#notify", "title": "공지 보내기 · 투표",
+      "when": "팀 전체 · 포지션 · 사람을 골라 공지를 보내거나 시간 투표를 열 때",
+      "body": "공지는 앱 알림함과 휴대폰 알림으로 가요. 투표는 여러 날짜 · 시간 중 되는 것을 고르게 하고 결과를 모아 봐요.",
+      "keys": ["공지", "투표", "시간 정하기"] },
+    { "id": "screen.sharing", "kind": "screen", "where": "admin.html#sharing", "title": "나눔 관리",
+      "when": "팀원 기도제목 · 다짐 · 면담 기록을 볼 때",
+      "body": "기도제목은 주마다 모이고, '중보기도방에 공유해도 돼요'를 고른 것만 묶어 문구로 복사할 수 있어요. 다짐은 기수마다, 면담 기록은 리더십만 봐요.",
+      "keys": ["기도제목", "다짐", "면담", "중보기도"] },
+    { "id": "member.pray", "kind": "screen", "where": "me.html#pray", "title": "팀원 › 나눔 탭", "when": "팀원이 기도제목 · 다짐을 쓰고 투표할 때",
+      "body": "기도제목을 쓸 때 공유 여부를 칩으로 골라요(나중에 바꿀 수 있어요).", "keys": [] },
+
+    { "id": "settings.comm", "kind": "category", "where": "admin.html#settings/comm", "title": "설정 › 소통", "when": "기도제목 · 다짐 스위치", "body": "", "keys": [] },
+    { "id": "sw.comm.pray", "kind": "setting", "where": "admin.html#settings/comm", "title": "기도제목 (스위치)", "when": "기도제목 나눔 · 기도 알림을 쓸지 정할 때", "body": "끄면 나눔 탭에서 기도제목이 빠지고 기도 알림 3종이 멈춰요.", "keys": [] },
+    { "id": "sw.comm.pledge", "kind": "setting", "where": "admin.html#settings/comm", "title": "다짐 (스위치)", "when": "기수마다 다짐 · 면담 기록을 쓸지 정할 때", "body": "기도제목 · 다짐을 둘 다 끄면 나눔 관리 · 팀원 나눔 탭이 없어요.", "keys": [] }
+  ]
+}

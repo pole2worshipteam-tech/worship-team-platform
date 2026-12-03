@@ -20,6 +20,9 @@
 - 서버 함수: Vercel Functions (`api/`) — 알림 보내기 · 예약 알림 · 계정 만들기 등
 - 모두 무료 계정으로 돌아가요
 
+## 설명서
+제품 · 화면 · 설정마다 '이럴 때 써요'를 모은 [docs/manual](docs/manual/README.md) — 원본은 `help/*.json`(화면 안 도움말 · 검색도 같이 써요).
+
 ## 설치
 `DEPLOY.md` 순서대로 — Supabase에 `supabase/install.sql` 한 번 → config.js → Vercel. 30분쯤.
 
@@ -28,6 +31,7 @@
 - `api/` — 서버 함수
 - `supabase/` — `install.sql`(새 설치 한 파일) · `migration_0NN.sql`(이미 설치한 DB를 새 버전으로) · `cron_012.sql`(예약 알림) · `SETUP.md`
 - `scripts/` · `.github/workflows/` — 백업 · 되살리기 · 드라이브 사본 (선택)
+- `help/` — 도움말 원본(항목마다 id) · `docs/manual/` — 거기서 만든 설명서
 - `dev/` — 시험(playwright + 가짜 supabase · 진짜 DB 시험 `dev/tests/v42/run32.py`) · 타입 검사(맨 위와 `dev/types`에서 `npm i` 뒤 `cd dev/types && npm run check`)
 
 ## 라이선스

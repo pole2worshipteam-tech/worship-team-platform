@@ -1,0 +1,181 @@
+{
+ "product": "worship",
+ "name": "찬양",
+ "intro": "콘티 · 곡 · 악보 · 예배 진행곡 · 기도회 · 기록. 찬양만 켜도 돼요 — 팀 운영(배치)이 없으면 예배마다 인도자를 콘티 화면에서 정해요.",
+ "items": [
+  {
+   "id": "screen.conti",
+   "kind": "screen",
+   "where": "admin.html#conti",
+   "title": "콘티",
+   "when": "이번 주 예배 콘티를 쓰고 올리거나 지난 콘티를 볼 때",
+   "body": "다가오는 예배마다 콘티 상태(아직 · 쓰는 중 · 올림)가 보여요. 인도자가 '콘티 쓰기'로 곡 · 키 · 메들리 · 영상을 고르고 올리면 팀원 찬양 탭에 뜨고 알림이 가요. 마감 · 목표 RT는 예배마다 바꿀 수 있고, 기본값은 설정 › 찬양 '콘티 기본값'. 배치(팀 운영)를 쓰지 않으면 여기서 예배마다 인도자를 정해요.",
+   "keys": [
+    "콘티 쓰기",
+    "올리기",
+    "인도자",
+    "마감",
+    "RT",
+    "카톡 문구"
+   ]
+  },
+  {
+   "id": "screen.songs",
+   "kind": "screen",
+   "where": "admin.html#songs",
+   "title": "곡",
+   "when": "곡 · 악보 · 레퍼런스 영상 · 메들리 · 예배 진행곡을 관리할 때",
+   "body": "곡마다 기본 키 · BPM · 악보(PDF · 이미지, 키마다) · 레퍼런스 영상을 둬요. 메들리는 자주 붙여 부르는 곡 묶음, 진행곡은 예배 순서에 들어가는 곡(입례 · 송영 …)이에요. 악보를 바꾸면 그 곡이 들어간 콘티를 보던 사람에게 '악보가 바뀌었어요'가 떠요.",
+   "keys": [
+    "악보",
+    "메들리",
+    "레퍼런스",
+    "BPM",
+    "진행곡"
+   ]
+  },
+  {
+   "id": "screen.history",
+   "kind": "screen",
+   "where": "admin.html#history",
+   "title": "기록",
+   "when": "많이 부른 곡 · 인도자별 · 기간별 통계와 지난 콘티를 볼 때",
+   "body": "올린 콘티가 쌓여 곡 통계 · 콘티 목록이 돼요. 예배 영상 연결을 켜면 실제 예배 영상의 곡 시간도 같이 보여요.",
+   "keys": [
+    "통계",
+    "많이 부른 곡"
+   ]
+  },
+  {
+   "id": "member.worship",
+   "kind": "screen",
+   "where": "me.html#worship",
+   "title": "팀원 › 찬양 탭",
+   "when": "팀원이 이번 주 콘티 · 악보를 보고 연습할 때",
+   "body": "콘티 · 백업찬양 · 기록. 콘티를 누르면 악보 보기(넘기기 · 필기 · 메트로놈 · 페달)가 열려요. 악보는 기기에 저장해 두면 인터넷이 약해도 열려요.",
+   "keys": [
+    "악보 보기",
+    "필기",
+    "메트로놈",
+    "페달",
+    "오프라인"
+   ]
+  },
+  {
+   "id": "screen.share",
+   "kind": "screen",
+   "where": "share.html",
+   "title": "섬김이 링크",
+   "when": "팀원이 아닌 사람(음향 · 영상 섬김이)에게 콘티를 보여 줄 때",
+   "body": "로그인 없이 링크로 열려요. 콘티 곡 순서 · 키 · 레퍼런스 영상(메들리는 곡마다 여러 개)이 보여요.",
+   "keys": [
+    "음향",
+    "공유 링크"
+   ]
+  },
+  {
+   "id": "settings.worship",
+   "kind": "category",
+   "where": "admin.html#settings/worship",
+   "title": "설정 › 찬양",
+   "when": "찬양 제품 안 스위치 · 예배 순서 · 콘티 기본값을 바꿀 때",
+   "body": "",
+   "keys": []
+  },
+  {
+   "id": "sw.worship.backup",
+   "kind": "setting",
+   "where": "admin.html#settings/worship",
+   "title": "백업찬양 (스위치)",
+   "when": "기도회 · 찬양 집회에서 곡을 즉석으로 이어 부르는 '백업찬양'을 쓸지 정할 때",
+   "body": "켜면 팀원 찬양 탭에 백업찬양(주제별 곡 묶음 · 진행 화면)과 기도회(적용찬양 → 백업찬양)가 생겨요. 끄면 데이터는 그대로 두고 숨겨요.",
+   "keys": [
+    "기도회",
+    "백업찬양"
+   ]
+  },
+  {
+   "id": "sw.worship.code",
+   "kind": "setting",
+   "where": "admin.html#settings/worship",
+   "title": "악보집 코드 (스위치)",
+   "when": "백업찬양 곡을 악보집 코드로 부를지, 번호로 부를지 정할 때",
+   "body": "백업찬양이 켜져 있을 때만 있어요. 끄면 코드 없이 번호로 골라요.",
+   "keys": [
+    "코드",
+    "악보집"
+   ]
+  },
+  {
+   "id": "card.bkTopicCard",
+   "kind": "setting",
+   "where": "admin.html#settings/worship",
+   "title": "백업찬양 주제",
+   "when": "악보집 없이 곡을 직접 더할 때 쓸 주제 목록을 정할 때",
+   "body": "주제 1 ~ 9칸. 악보집을 올리면 그 악보집의 주제가 먼저예요. 비워 두면 주제 고르기가 없어요.",
+   "keys": [
+    "주제"
+   ]
+  },
+  {
+   "id": "sw.worship.applied",
+   "kind": "setting",
+   "where": "admin.html#settings/worship",
+   "title": "적용찬양 (스위치)",
+   "when": "설교 뒤 '적용찬양'을 콘티와 따로 정할지 정할 때",
+   "body": "켜면 예배마다 적용찬양을 고르고, 기도회에서 적용찬양 → 백업찬양으로 이어져요.",
+   "keys": [
+    "적용찬양"
+   ]
+  },
+  {
+   "id": "card.procCard",
+   "kind": "setting",
+   "where": "admin.html#settings/worship",
+   "title": "예배 순서",
+   "when": "예배 순서(입례 · 찬양 · 설교 · 송영 …)와 정기 특별순서(성찬식 등)를 정할 때",
+   "body": "콘티 · 큐시트 · 진행곡이 이 순서를 따라가요. 특별순서는 '매달 첫째 주'처럼 규칙으로 정하고, 특별순서마다 목표 RT를 따로 둘 수 있어요.",
+   "keys": [
+    "특별순서",
+    "성찬식",
+    "큐시트"
+   ]
+  },
+  {
+   "id": "card.contiCard",
+   "kind": "setting",
+   "where": "admin.html#settings/worship",
+   "title": "콘티 기본값",
+   "when": "콘티 마감(요일 · 시각) · 목표 RT · 최소 며칠 전을 정할 때",
+   "body": "목표 RT는 특별순서마다 · 나머지 주일. 한 주일에 특별순서가 둘이면 더 짧은 값을 써요. 예배마다 콘티 화면에서 따로 바꿀 수 있어요.",
+   "keys": [
+    "마감",
+    "RT",
+    "목표 시간"
+   ]
+  },
+  {
+   "id": "sw.worship.video",
+   "kind": "setting",
+   "where": "admin.html#settings/worship",
+   "title": "예배 영상 연결 (스위치)",
+   "when": "유튜브에 올린 예배 영상과 콘티를 이어 실제 곡 시간을 볼지 정할 때",
+   "body": "Vercel 환경 변수 YOUTUBE_API_KEY가 필요해요. 끄면 곡 시간의 '중간값'도 숨겨요.",
+   "keys": [
+    "유튜브",
+    "곡 시간"
+   ]
+  },
+  {
+   "id": "card.ytCard",
+   "kind": "setting",
+   "where": "admin.html#settings/worship",
+   "title": "예배 영상 재생목록",
+   "when": "예배 영상을 찾을 유튜브 재생목록을 정할 때",
+   "body": "재생목록 주소나 ID를 넣어요. 비어 있으면 영상을 확인하지 않아요.",
+   "keys": [
+    "재생목록"
+   ]
+  }
+ ]
+}

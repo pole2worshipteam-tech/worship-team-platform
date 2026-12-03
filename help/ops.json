@@ -1,0 +1,147 @@
+{
+ "product": "ops",
+ "name": "팀 운영",
+ "intro": "모임(정기 활동 · 출석 · 투표)과 섬김(월말 응답 · 배치표 · 자동 추천 · 사역 · 객원). 출석 · 모임만 필요하면 섬김 스위치를 꺼요.",
+ "items": [
+  {
+   "id": "screen.schedule",
+   "kind": "screen",
+   "where": "admin.html#schedule",
+   "title": "섬김 일정",
+   "when": "다음 달 예배 · 사역 일정을 만들고 팀원에게 가능 여부(월말 응답)를 받을 때",
+   "body": "달마다 일정을 열고 응답을 받아요. 응답 현황에서 아직 안 한 사람에게 독촉 알림을 보낼 수 있어요. 사역(수련회 · 특별 집회)은 사역 상세에서 따로 모집해요.",
+   "keys": [
+    "월말 응답",
+    "가능 여부",
+    "독촉",
+    "사역"
+   ]
+  },
+  {
+   "id": "screen.respond",
+   "kind": "screen",
+   "where": "admin.html#respond",
+   "title": "응답 현황",
+   "when": "누가 어느 날 섬길 수 있는지 한눈에 볼 때",
+   "body": "사람 × 날짜 표예요. 불가 사유 · 메모도 보여요.",
+   "keys": [
+    "응답"
+   ]
+  },
+  {
+   "id": "screen.ministry",
+   "kind": "screen",
+   "where": "admin.html#ministry/<id>",
+   "title": "사역 상세",
+   "when": "수련회 · 집회 같은 사역의 인원 · 연습 · 배치를 정할 때",
+   "body": "사역 스위치가 켜져 있을 때만 있어요(섬김에 기대요).",
+   "keys": [
+    "사역",
+    "수련회"
+   ]
+  },
+  {
+   "id": "screen.lineup",
+   "kind": "screen",
+   "where": "admin.html#lineup",
+   "title": "배치표",
+   "when": "예배마다 인도 · 싱어 · 밴드를 배치하고 공개할 때",
+   "body": "응답 · 숙련도 · 최근 섬김 횟수로 자동 추천을 받고 고쳐서 공개해요. 공개하면 팀원 섬김 탭 · 알림으로 가요. 객원(팀 밖 사람)도 넣을 수 있어요. 추천 기준은 설정 › 팀 운영.",
+   "keys": [
+    "배치",
+    "자동 추천",
+    "객원",
+    "공개"
+   ]
+  },
+  {
+   "id": "screen.attendance",
+   "kind": "screen",
+   "where": "admin.html#attendance",
+   "title": "출석",
+   "when": "연습 · 팀모임 · 리허설 출석을 적고 통계를 볼 때",
+   "body": "날마다 사람별 출석 · 지각 · 결석(사유). 팀모임은 먼저 '모임 함 / 안 함'을 정해요. 연속 결석 · 출석률은 대시보드와 멤버 상세에도 보여요. 팀원이 미리 알린 불참은 결석 사유로 들어와요.",
+   "keys": [
+    "출석",
+    "지각",
+    "결석",
+    "연습",
+    "팀모임"
+   ]
+  },
+  {
+   "id": "member.respond",
+   "kind": "screen",
+   "where": "me.html#respond",
+   "title": "팀원 › 섬김 응답",
+   "when": "팀원이 다음 달 가능한 날을 고를 때",
+   "body": "날마다 가능 · 불가(사유). 마감 전까지 고칠 수 있어요.",
+   "keys": []
+  },
+  {
+   "id": "member.lineup",
+   "kind": "screen",
+   "where": "me.html#lineup",
+   "title": "팀원 › 배치표",
+   "when": "팀원이 공개된 배치표 · 연습 일정을 볼 때",
+   "body": "내 섬김은 진하게 보여요. 못 가게 되면 불참을 미리 알려요.",
+   "keys": [
+    "불참 알리기"
+   ]
+  },
+  {
+   "id": "settings.ops",
+   "kind": "category",
+   "where": "admin.html#settings/ops",
+   "title": "설정 › 팀 운영",
+   "when": "섬김 · 사역 스위치 · 정기 활동 · 추천 기준",
+   "body": "",
+   "keys": []
+  },
+  {
+   "id": "card.servCard",
+   "kind": "setting",
+   "where": "admin.html#settings/ops",
+   "title": "섬김(배치) (스위치)",
+   "when": "배치 · 월말 응답 · 섬김 일정을 쓸지 정할 때",
+   "body": "끄면 모임(출석 · 투표)만 남아요. 연습 대상은 배치된 사람 대신 전체가 돼요. 찬양도 켜져 있으면 콘티 인도자는 콘티 화면에서 정해요.",
+   "keys": [
+    "모임만",
+    "섬김 끄기"
+   ]
+  },
+  {
+   "id": "sw.ops.ministry",
+   "kind": "setting",
+   "where": "admin.html#settings/ops",
+   "title": "사역 (스위치)",
+   "when": "정기 예배 밖의 사역(수련회 · 집회)을 따로 모집 · 배치할지 정할 때",
+   "body": "섬김이 켜져 있을 때만 쓸 수 있어요.",
+   "keys": []
+  },
+  {
+   "id": "card.actCard",
+   "kind": "setting",
+   "where": "admin.html#settings/ops",
+   "title": "정기 활동",
+   "when": "연습 · 팀모임 · 리허설의 이름 · 요일 · 시간을 정할 때",
+   "body": "출석 · 대시보드 · 알림이 이 활동을 따라가요.",
+   "keys": [
+    "연습",
+    "팀모임",
+    "리허설"
+   ]
+  },
+  {
+   "id": "card.recCard",
+   "kind": "setting",
+   "where": "admin.html#settings/ops",
+   "title": "배치 추천 기준",
+   "when": "자동 추천이 무엇을 먼저 볼지 순서를 정할 때",
+   "body": "반드시 지키는 것(그날 가능 · 본인 포지션 · 하루 한 자리 등)은 그대로이고, 나머지 기준은 위에 있을수록 더 크게 반영돼요. 섬김이 켜져 있을 때만 있어요.",
+   "keys": [
+    "추천"
+   ]
+  }
+ ]
+}

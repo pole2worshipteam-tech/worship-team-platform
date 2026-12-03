@@ -1,0 +1,16 @@
+{
+  "product": "base",
+  "name": "업무 바로가기 (4.6 업무 도우미 · 처음 시작 체크리스트가 같이 써요)",
+  "intro": "자주 하는 일 → 어느 화면에서. 꺼진 제품의 일은 안 보여요.",
+  "items": [
+    { "id": "task.first-settings", "kind": "task", "product": "base", "first": 1, "where": "admin.html#settings/team", "title": "팀 기본 설정", "when": "처음 설치했을 때", "body": "팀 이름 · 정기 예배 요일 · 기본 시간 → 멤버 › 포지션 · 직책.", "keys": ["처음"] },
+    { "id": "task.add-members", "kind": "task", "product": "base", "first": 2, "where": "admin.html#members", "title": "팀원 등록", "when": "새 팀원이 왔을 때 · 처음 설치했을 때", "body": "멤버 › 멤버 등록(한 명) 또는 엑셀 일괄 등록. 계정이 같이 생겨요.", "keys": ["새 팀원"] },
+    { "id": "task.first-conti", "kind": "task", "product": "worship", "first": 3, "where": "admin.html#conti", "title": "첫 콘티 쓰기", "when": "이번 주 예배를 준비할 때", "body": "곡을 먼저 더하고(곡 화면) 콘티 › 콘티 쓰기 → 올리기. 배치를 안 쓰면 먼저 인도자를 정해요.", "keys": ["예배 준비"] },
+    { "id": "task.invite", "kind": "task", "product": "base", "first": 4, "where": "admin.html#members", "title": "팀원 초대 · 앱 설치 안내", "when": "팀원이 처음 로그인할 때", "body": "사이트 주소 · 처음 비밀번호를 알려 주고, 휴대폰에서 '홈 화면에 추가' → 알림 켜기.", "keys": ["초대", "홈 화면"] },
+    { "id": "task.lineup", "kind": "task", "product": "ops", "where": "admin.html#schedule", "title": "다음 달 섬김 준비", "when": "매달 말", "body": "섬김 일정 열기 → 응답 받기 → 배치표 추천 · 공개.", "keys": ["배치"] },
+    { "id": "task.attendance", "kind": "task", "product": "ops", "where": "admin.html#attendance", "title": "출석 적기", "when": "연습 · 팀모임 뒤", "body": "출석 › 날짜 → 사람마다 출석 · 지각 · 결석.", "keys": ["출석"] },
+    { "id": "task.notice", "kind": "task", "product": "comm", "where": "admin.html#notify", "title": "공지 보내기", "when": "전할 것이 있을 때", "body": "공지 · 알림 › 공지 보내기 → 받는 사람 고르기.", "keys": ["공지"] },
+    { "id": "task.recruit", "kind": "task", "product": "people", "where": "admin.html#postings", "title": "모집 시작", "when": "새 기수를 모집할 때", "body": "공고 만들기(포지션 · 신청서 · 전형) → 열기 → apply.html 주소를 알리기.", "keys": ["모집"] },
+    { "id": "task.undo", "kind": "task", "product": "base", "where": "admin.html#audit", "title": "실수로 고친 것 되돌리기", "when": "출석 · 배치 · 정보를 잘못 고쳤을 때", "body": "변경 기록에서 그 줄을 찾아 되살려요.", "keys": ["되돌리기"] }
+  ]
+}
