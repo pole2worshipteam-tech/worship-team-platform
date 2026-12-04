@@ -29,6 +29,7 @@
     "../../assets/products/people/apply.js",
     "../../assets/base/admin-members.js",
     "../../assets/base/admin-guide.js",
+    "../../assets/base/admin-undo.js",
     "../../assets/base/admin-search.js",
     "../../assets/base/member-home.js",
     "../../assets/products/ops/admin.js",

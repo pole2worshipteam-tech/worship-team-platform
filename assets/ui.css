@@ -3948,3 +3948,8 @@ a:has(> .brand-text) { text-decoration: none; }
 .tr-row { display: flex; align-items: center; gap: 6px; }
 .tr-row .tr-n { margin-right: auto; }
 @media (prefers-reduced-motion: reduce) { .tr-hl { transition: none; } }
+
+/* ---------- 4.6.4 저장 · 삭제 직후 되돌리기 (assets/base/admin-undo.js) — 알림 줄에 글자 단추(.linkbtn) 하나 ---------- */
+.toast.toast-undo { display: flex; align-items: center; gap: 12px; padding-top: 8px; padding-bottom: 8px; width: max-content; box-sizing: border-box; }   /* left 50% 자리라 글이 반쪽 폭에서 접히지 않게 */
+.toast-undo .linkbtn { margin: 0 -4px 0 0; min-height: 32px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.toast-undo .linkbtn:disabled { opacity: .5; }

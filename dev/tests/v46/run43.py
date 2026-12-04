@@ -29,7 +29,7 @@ async def main():
         await pg.keyboard.press("/"); await pg.wait_for_timeout(600)
         check(await pg.evaluate("document.activeElement.id") == "srQ", "'/'로 열리고 입력칸에 커서")
         R = await pg.evaluate(RES)
-        check(len(R) >= 4 and all(t == "업무" for t, _ in R), f"빈 칸 = 자주 하는 일 {R[:3]}")
+        check(len(R) >= 4 and all(t == "업무" for t, _ in R if t != "안내") and R[0] == ["안내", "이 화면 둘러보기"], f"빈 칸 = 둘러보기(4.6.2) + 자주 하는 일 {R[:3]}")
         await pg.screenshot(path=f"{OUT}/open-1280.png")
 
         print("2) 찾기")

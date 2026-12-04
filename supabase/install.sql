@@ -1,5 +1,5 @@
 -- =====================================================================
---  새로 설치 — 한 파일 (4.3.6 · migration_063까지 합친 것 · dev/install/build.py가 만들어요 — 손으로 고치지 마세요)
+--  새로 설치 — 한 파일 (4.3.6 · migration_064까지 합친 것 · dev/install/build.py가 만들어요 — 손으로 고치지 마세요)
 --  Supabase 새 프로젝트의 SQL Editor에 이 파일 전체를 붙여넣고 한 번 실행하세요 (빈 프로젝트에만 · 다시 돌리지 않아요)
 --  · 표 · 함수 · 권한은 제품 4개 것이 모두 들어가요 — 어느 제품을 쓸지는 assets/config.js PRODUCTS에서 골라요 (안 쓰는 제품 표는 비어 있을 뿐)
 --  · 처음 값은 제품별로 나눠 적었어요. 공동체 이름 · 서약서 · 안내 문구는 중립 글이에요 — 설치 뒤 관리 화면에서 바꿔요
@@ -609,6 +609,33 @@ end;
 $$;
 
 --
+-- Name: audit_mine_last(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.audit_mine_last() RETURNS bigint
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select case when public.is_admin() then coalesce((select max(id) from public.audit_log where actor = auth.uid()), 0) end
+$$;
+
+--
+-- Name: audit_mine_since(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.audit_mine_since(p_after bigint) RETURNS TABLE(id bigint, tbl text, op text, label text, ok boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select a.id, a.tbl, a.op, a.label, public.audit_undo_ok(a.tbl, a.op, a.changed)
+    from public.audit_log a
+   where public.is_admin() and a.actor = auth.uid() and a.id > coalesce(p_after, 0)
+     and a.at > now() - interval '2 minutes' and a.restored_at is null
+   order by a.id
+   limit 200
+$$;
+
+--
 -- Name: audit_row(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -683,6 +710,23 @@ begin
   return null;
 end;
 $_$;
+
+--
+-- Name: audit_undo_ok(text, text, text[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.audit_undo_ok(p_tbl text, p_op text, p_changed text[] DEFAULT NULL::text[]) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    AS $$
+  select case p_op
+    when 'UPDATE' then p_tbl <> 'reset' and coalesce(cardinality(p_changed), 0) > 0
+    when 'DELETE' then p_tbl = any (array['member_notes', 'member_skills', 'member_extra_positions', 'interview_evaluations', 'trainee_postpones',
+                                         'attendance', 'practice_attendance', 'assignments', 'forecast_exits', 'forecast_heirs', 'proc_kinds', 'message_templates'])
+    when 'INSERT' then p_tbl = any (array['member_notes', 'member_skills', 'member_extra_positions', 'trainee_postpones', 'attendance', 'practice_attendance',
+                                         'assignments', 'forecast_exits', 'forecast_heirs', 'role_titles', 'occasions', 'proc_kinds', 'activity_types',
+                                         'message_templates', 'notify_settings'])
+    else false end
+$$;
 
 --
 -- Name: availability_kind_guard(); Type: FUNCTION; Schema: public; Owner: -
@@ -3475,20 +3519,20 @@ CREATE FUNCTION public.restore_audit(p_id bigint) RETURNS json
     AS $_$
 declare
   a public.audit_log;
-  cond text; cur jsonb; k text; moved text[] := '{}'; cols text;
-  undeletable text[] := array['member_notes', 'member_skills', 'member_extra_positions', 'interview_evaluations', 'trainee_postpones',
-                              'attendance', 'practice_attendance', 'assignments', 'forecast_exits', 'forecast_heirs'];
+  cond text; cur jsonb; k text; moved text[] := '{}'; cols text; nr jsonb;
 begin
   if not public.is_admin() then raise exception '리더십만 할 수 있어요.'; end if;
   select * into a from public.audit_log where id = p_id for update;
   if a.id is null then raise exception '기록을 찾을 수 없어요.'; end if;
-  if a.restored_at is not null then raise exception '이미 되살린 기록이에요.'; end if;
-  if a.op = 'INSERT' then raise exception '새로 넣은 기록은 되돌릴 수 없어요. 그 화면에서 직접 지워 주세요.'; end if;
+  if a.restored_at is not null then raise exception '이미 되돌린 기록이에요.'; end if;
+  if not public.audit_undo_ok(a.tbl, a.op, a.changed) then
+    raise exception '%', case a.op when 'INSERT' then '새로 넣은 이 기록은 되돌릴 수 없어요. 그 화면에서 직접 지워 주세요.'
+                                    when 'DELETE' then '이 종류는 되살릴 수 없어요.' else '이 기록은 되돌릴 수 없어요.' end;
+  end if;
   select string_agg(format('%I::text = %L', x, a.row_key ->> x), ' and ') into cond from jsonb_object_keys(a.row_key) x;
   if cond is null then raise exception '이 기록은 되살릴 수 없어요.'; end if;
 
   if a.op = 'DELETE' then
-    if a.tbl <> all (undeletable) then raise exception '이 종류는 되살릴 수 없어요.'; end if;
     execute format('select to_jsonb(t) from public.%I t where %s', a.tbl, cond) into cur;
     if cur is not null then raise exception '같은 자리에 이미 다른 기록이 있어요.'; end if;
     begin
@@ -3496,6 +3540,20 @@ begin
     exception
       when foreign_key_violation then raise exception '연결된 일정이나 사람이 지금은 없어서 되살릴 수 없어요.';
       when unique_violation then raise exception '같은 자리에 이미 다른 기록이 있어요.';
+    end;
+  elsif a.op = 'INSERT' then
+    -- 4.6.4 넣은 것 빼기: 넣은 뒤 안 바뀌었을 때만 (시각 · 고친 사람 칸은 보지 않음)
+    execute format('select to_jsonb(t) from public.%I t where %s for update', a.tbl, cond) into cur;
+    if cur is null then raise exception '그 기록이 지금은 없어요.'; end if;
+    nr := a.new_row - array['updated_at', 'created_at', 'updated_by'];
+    for k in select jsonb_object_keys(nr) loop
+      if (cur -> k) is distinct from (nr -> k) then moved := moved || k; end if;
+    end loop;
+    if cardinality(moved) > 0 then raise exception '넣은 뒤에 또 바뀌어서 뺄 수 없어요 (%).', array_to_string(moved, ', '); end if;
+    begin
+      execute format('delete from public.%I where %s', a.tbl, cond);
+    exception
+      when foreign_key_violation then raise exception '이미 다른 곳에서 쓰고 있어서 뺄 수 없어요.';
     end;
   else
     execute format('select to_jsonb(t) from public.%I t where %s for update', a.tbl, cond) into cur;
@@ -4842,6 +4900,28 @@ CREATE FUNCTION public.trainee_weeks_of(p_application_id uuid) RETURNS integer
     left join public.posting_stages s on s.posting_id = a.posting_id and s.kind = 'trainee' and s.hidden_at is null
    where a.id = p_application_id
    order by s.sort_order nulls last limit 1;
+$$;
+
+--
+-- Name: undo_audit(bigint[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.undo_audit(p_ids bigint[]) RETURNS json
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare i bigint; n int := 0;
+begin
+  if not public.is_admin() then raise exception '리더십만 할 수 있어요.'; end if;
+  if coalesce(cardinality(p_ids), 0) = 0 or cardinality(p_ids) > 200 then raise exception '되돌릴 기록이 없어요.'; end if;
+  if exists (select 1 from unnest(p_ids) x where not exists (select 1 from public.audit_log a where a.id = x and a.actor = auth.uid())) then
+    raise exception '내가 바꾼 것만 여기서 되돌릴 수 있어요. 설정 › 데이터 › 변경 기록에서 하나씩 되돌려 주세요.';
+  end if;
+  for i in select x from unnest(p_ids) x order by x desc loop   -- 최근 것부터
+    perform public.restore_audit(i); n := n + 1;
+  end loop;
+  return json_build_object('ok', true, 'n', n, 'last', public.audit_mine_last());
+end;
 $$;
 
 --
@@ -8408,6 +8488,12 @@ CREATE TRIGGER audit_forget_application AFTER DELETE ON public.applications FOR 
 CREATE TRIGGER audit_forget_member AFTER DELETE ON public.members FOR EACH ROW EXECUTE FUNCTION public.audit_forget_member();
 
 --
+-- Name: activity_types audit_row; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_row AFTER INSERT OR DELETE OR UPDATE ON public.activity_types FOR EACH ROW EXECUTE FUNCTION public.audit_row('code', '', '', '', '');
+
+--
 -- Name: applications audit_row; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -8480,10 +8566,28 @@ CREATE TRIGGER audit_row AFTER INSERT OR DELETE OR UPDATE ON public.member_skill
 CREATE TRIGGER audit_row AFTER INSERT OR UPDATE ON public.members FOR EACH ROW EXECUTE FUNCTION public.audit_row('id', 'id', 'application_id', 'must_change_password', '');
 
 --
+-- Name: message_templates audit_row; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_row AFTER INSERT OR DELETE OR UPDATE ON public.message_templates FOR EACH ROW EXECUTE FUNCTION public.audit_row('code', '', '', '', '');
+
+--
 -- Name: ministries audit_row; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER audit_row AFTER INSERT OR DELETE OR UPDATE ON public.ministries FOR EACH ROW EXECUTE FUNCTION public.audit_row('id', '', '', '', '');
+
+--
+-- Name: notify_settings audit_row; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_row AFTER INSERT OR DELETE OR UPDATE ON public.notify_settings FOR EACH ROW EXECUTE FUNCTION public.audit_row('kind', '', '', '', '');
+
+--
+-- Name: occasions audit_row; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_row AFTER INSERT OR DELETE OR UPDATE ON public.occasions FOR EACH ROW EXECUTE FUNCTION public.audit_row('code', '', '', '', '');
 
 --
 -- Name: positions audit_row; Type: TRIGGER; Schema: public; Owner: -
@@ -8496,6 +8600,18 @@ CREATE TRIGGER audit_row AFTER INSERT OR DELETE OR UPDATE ON public.positions FO
 --
 
 CREATE TRIGGER audit_row AFTER INSERT OR DELETE OR UPDATE ON public.practice_attendance FOR EACH ROW EXECUTE FUNCTION public.audit_row('practice_id,member_id', 'member_id', '', 'updated_by', 'practice_id:ministry_practices,member_id:members');
+
+--
+-- Name: proc_kinds audit_row; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_row AFTER INSERT OR DELETE OR UPDATE ON public.proc_kinds FOR EACH ROW EXECUTE FUNCTION public.audit_row('code', '', '', '', '');
+
+--
+-- Name: role_titles audit_row; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_row AFTER INSERT OR DELETE OR UPDATE ON public.role_titles FOR EACH ROW EXECUTE FUNCTION public.audit_row('code', '', '', '', '');
 
 --
 -- Name: services audit_row; Type: TRIGGER; Schema: public; Owner: -
@@ -11843,7 +11959,19 @@ CREATE POLICY yt_videos_read ON public.yt_videos FOR SELECT USING (public.is_mem
 --
 
 --
+-- Name: FUNCTION audit_mine_last(); Type: ACL; Schema: public; Owner: -
+--
+
+--
+-- Name: FUNCTION audit_mine_since(p_after bigint); Type: ACL; Schema: public; Owner: -
+--
+
+--
 -- Name: FUNCTION audit_row(); Type: ACL; Schema: public; Owner: -
+--
+
+--
+-- Name: FUNCTION audit_undo_ok(p_tbl text, p_op text, p_changed text[]); Type: ACL; Schema: public; Owner: -
 --
 
 --
@@ -12547,6 +12675,10 @@ CREATE POLICY yt_videos_read ON public.yt_videos FOR SELECT USING (public.is_mem
 --
 
 --
+-- Name: FUNCTION undo_audit(p_ids bigint[]); Type: ACL; Schema: public; Owner: -
+--
+
+--
 -- Name: FUNCTION video_bundle(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -13137,10 +13269,10 @@ INSERT INTO public.positions (code, name, kind, max_count, sort_order, is_recrui
 -- Data for Name: role_titles; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.role_titles (code, name, short, sort_order, created_at) VALUES ('team_lead', '팀장', '팀장', 1, '2026-12-03 20:51:59.445592+00');
-INSERT INTO public.role_titles (code, name, short, sort_order, created_at) VALUES ('singer_lead', '싱어팀장', '싱팀', 2, '2026-12-03 20:51:59.445592+00');
-INSERT INTO public.role_titles (code, name, short, sort_order, created_at) VALUES ('band_lead', '밴드팀장', '밴팀', 3, '2026-12-03 20:51:59.445592+00');
-INSERT INTO public.role_titles (code, name, short, sort_order, created_at) VALUES ('treasurer', '총무', '총무', 4, '2026-12-03 20:51:59.445592+00');
+INSERT INTO public.role_titles (code, name, short, sort_order, created_at) VALUES ('team_lead', '팀장', '팀장', 1, '2026-12-04 07:52:55.224805+00');
+INSERT INTO public.role_titles (code, name, short, sort_order, created_at) VALUES ('singer_lead', '싱어팀장', '싱팀', 2, '2026-12-04 07:52:55.224805+00');
+INSERT INTO public.role_titles (code, name, short, sort_order, created_at) VALUES ('band_lead', '밴드팀장', '밴팀', 3, '2026-12-04 07:52:55.224805+00');
+INSERT INTO public.role_titles (code, name, short, sort_order, created_at) VALUES ('treasurer', '총무', '총무', 4, '2026-12-04 07:52:55.224805+00');
 
 
 --
@@ -13159,7 +13291,7 @@ INSERT INTO public.role_titles (code, name, short, sort_order, created_at) VALUE
 -- Data for Name: team_settings; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.team_settings (id, sat_practice_start, sat_practice_end, sunday_start, sunday_end, rec_order, rec_basis, updated_at, resend_warn_hours, forecast, conti, lineup_cutover, reason_tags, remove_reasons, exit_reasons, streak_limit, flow_default, worship_dow, worship_name, features) VALUES (1, '11:00:00', '13:30:00', '09:00:00', '12:30:00', '{skill,balance,consecutive,gender}', 'month', '2026-12-03 20:51:59.598186+00', 24, NULL, '{"rt_moved_058": true}', '2026-10-25', '{직장,학업·시험,"가족 일정",건강,여행·지방,"교회 다른 섬김"}', '{졸업·파송,"MC 콜링","휴면 연장 의사 미전달","본인 요청",기타}', '[{"away": "복무", "back": 2, "code": "military", "label": "군입대", "away_label": "군복무 중"}, {"code": "abroad", "label": "유학"}, {"code": "move", "label": "지방·이직"}, {"code": "etc", "label": "기타"}]', 5, '{conti,blessing,entrance,applied,backup,communion,communion2,offering,benediction}', 0, '주일', '{}');
+INSERT INTO public.team_settings (id, sat_practice_start, sat_practice_end, sunday_start, sunday_end, rec_order, rec_basis, updated_at, resend_warn_hours, forecast, conti, lineup_cutover, reason_tags, remove_reasons, exit_reasons, streak_limit, flow_default, worship_dow, worship_name, features) VALUES (1, '11:00:00', '13:30:00', '09:00:00', '12:30:00', '{skill,balance,consecutive,gender}', 'month', '2026-12-04 07:52:55.369539+00', 24, NULL, '{"rt_moved_058": true}', '2026-10-25', '{직장,학업·시험,"가족 일정",건강,여행·지방,"교회 다른 섬김"}', '{졸업·파송,"MC 콜링","휴면 연장 의사 미전달","본인 요청",기타}', '[{"away": "복무", "back": 2, "code": "military", "label": "군입대", "away_label": "군복무 중"}, {"code": "abroad", "label": "유학"}, {"code": "move", "label": "지방·이직"}, {"code": "etc", "label": "기타"}]', 5, '{conti,blessing,entrance,applied,backup,communion,communion2,offering,benediction}', 0, '주일', '{}');
 
 
 --
@@ -13178,30 +13310,30 @@ INSERT INTO public.team_settings (id, sat_practice_start, sat_practice_end, sund
 -- Data for Name: notify_settings; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('open', true, '{월} 섬김 응답을 받고 있어요', '{마감일}까지 연습·주일 가능 여부를 체크해 주세요', NULL, '2026-12-03 20:51:58.960501+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('minopen', true, '{사역} 섬김 응답을 받고 있어요', '{마감일}까지 가능 여부를 체크해 주세요', NULL, '2026-12-03 20:51:58.960501+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('poll', true, '{사역} 연습 시간을 골라 주세요', '{마감일}까지 · 되는 칸을 눌러 주세요', NULL, '2026-12-03 20:51:58.960501+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('remind', true, '[{마감일} 마감] {무엇}', '{남은 것}. 지금 체크해 주세요', '[{"days": 1, "hour": 18}, {"days": 0, "hour": 10}]', '2026-12-03 20:51:58.960501+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('lineup', true, '{월} 배치표가 나왔어요', '{내 섬김}', NULL, '2026-12-03 20:51:58.960501+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('practice', true, '{사역} 연습 시간이 정해졌어요', '{연습 일시}', NULL, '2026-12-03 20:51:58.960501+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('apply', true, '새 지원서가 들어왔어요', '{지원자} · {포지션} · 모집에서 확인하세요', NULL, '2026-12-03 20:51:58.960501+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('trainee', true, '{수습생}님 수습 {주차}주차 기록을 남겨 주세요', '오늘 나눔 내용을 적어 주세요', '{"dow": 6, "hour": 18}', '2026-12-03 20:51:58.960501+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('notice', true, '[공지] {제목}', '{내용}', NULL, '2026-12-03 20:51:58.960501+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('prayer_new', true, '이번 주 기도제목이 올라왔어요', '{인원}명의 기도제목을 함께 품어요', '{"dow": 6, "hour": 21}', '2026-12-03 20:51:58.983523+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('prayer_remind', true, '오늘 저녁, 함께 기도해요', '이번 주 기도제목 {개수}개를 함께 기도해요', '{"days": [2, 4], "hour": 20}', '2026-12-03 20:51:58.983523+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('prayer_urgent', true, '급한 기도제목이 올라왔어요', '{대상}님을 위해 함께 기도해 주세요', NULL, '2026-12-03 20:51:58.983523+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('birthday_soon', true, '{생일자}님 생일이 {며칠} 남았어요', '{날짜} · {정산}', '{"days": 3, "hour": 9}', '2026-12-03 20:51:59.015526+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('birthday_today', true, '오늘은 {생일자}님 생일이에요', '{정산} · 축하 메시지를 보내 주세요', '{"hour": 9}', '2026-12-03 20:51:59.015526+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('conti_up', true, '{예배} 콘티가 올라왔어요', '{곡}', NULL, '2026-12-03 20:51:59.110921+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('conti_edit', true, '{예배} 콘티가 수정됐어요', '{바뀐 것}', NULL, '2026-12-03 20:51:59.110921+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('conti_open', true, '{예배} 콘티를 준비해 주세요', '{마감}까지 올려 주세요 · 섬김자 {인원}명', '{"days": 7, "hour": 18}', '2026-12-03 20:51:59.110921+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('conti_remind', true, '[{마감일} 마감] {예배} 콘티', '아직 콘티가 올라오지 않았어요. {마감}까지 올려 주세요', '[{"days": 1, "hour": 18}, {"days": 0, "hour": 18}]', '2026-12-03 20:51:59.110921+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('sat_vote', true, '[투표] {날짜} 연습 시간이 바뀌었어요', '{시간}에 연습할 수 있는지 알려 주세요 · {마감} 마감', NULL, '2026-12-03 20:51:59.154469+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('sat_decide', true, '{날짜} 연습 {결정}', '{내용}', NULL, '2026-12-03 20:51:59.154469+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('proc', true, '예배 진행곡이 바뀌었어요', '{곡}', NULL, '2026-12-03 20:51:59.154469+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('applied_up', true, '{예배} 적용찬양이 올라왔어요', '{곡}', NULL, '2026-12-03 20:51:59.265349+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('backup_pick', true, '{예배} 백업찬양 후보가 정해졌어요', '{곡}', NULL, '2026-12-03 20:51:59.265349+00');
-INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('backup_edit', true, '{예배} 백업찬양 후보가 바뀌었어요', '{바뀐 것}', NULL, '2026-12-03 20:51:59.265349+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('open', true, '{월} 섬김 응답을 받고 있어요', '{마감일}까지 연습·주일 가능 여부를 체크해 주세요', NULL, '2026-12-04 07:52:54.809641+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('minopen', true, '{사역} 섬김 응답을 받고 있어요', '{마감일}까지 가능 여부를 체크해 주세요', NULL, '2026-12-04 07:52:54.809641+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('poll', true, '{사역} 연습 시간을 골라 주세요', '{마감일}까지 · 되는 칸을 눌러 주세요', NULL, '2026-12-04 07:52:54.809641+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('remind', true, '[{마감일} 마감] {무엇}', '{남은 것}. 지금 체크해 주세요', '[{"days": 1, "hour": 18}, {"days": 0, "hour": 10}]', '2026-12-04 07:52:54.809641+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('lineup', true, '{월} 배치표가 나왔어요', '{내 섬김}', NULL, '2026-12-04 07:52:54.809641+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('practice', true, '{사역} 연습 시간이 정해졌어요', '{연습 일시}', NULL, '2026-12-04 07:52:54.809641+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('apply', true, '새 지원서가 들어왔어요', '{지원자} · {포지션} · 모집에서 확인하세요', NULL, '2026-12-04 07:52:54.809641+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('trainee', true, '{수습생}님 수습 {주차}주차 기록을 남겨 주세요', '오늘 나눔 내용을 적어 주세요', '{"dow": 6, "hour": 18}', '2026-12-04 07:52:54.809641+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('notice', true, '[공지] {제목}', '{내용}', NULL, '2026-12-04 07:52:54.809641+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('prayer_new', true, '이번 주 기도제목이 올라왔어요', '{인원}명의 기도제목을 함께 품어요', '{"dow": 6, "hour": 21}', '2026-12-04 07:52:54.831869+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('prayer_remind', true, '오늘 저녁, 함께 기도해요', '이번 주 기도제목 {개수}개를 함께 기도해요', '{"days": [2, 4], "hour": 20}', '2026-12-04 07:52:54.831869+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('prayer_urgent', true, '급한 기도제목이 올라왔어요', '{대상}님을 위해 함께 기도해 주세요', NULL, '2026-12-04 07:52:54.831869+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('birthday_soon', true, '{생일자}님 생일이 {며칠} 남았어요', '{날짜} · {정산}', '{"days": 3, "hour": 9}', '2026-12-04 07:52:54.853521+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('birthday_today', true, '오늘은 {생일자}님 생일이에요', '{정산} · 축하 메시지를 보내 주세요', '{"hour": 9}', '2026-12-04 07:52:54.853521+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('conti_up', true, '{예배} 콘티가 올라왔어요', '{곡}', NULL, '2026-12-04 07:52:54.945101+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('conti_edit', true, '{예배} 콘티가 수정됐어요', '{바뀐 것}', NULL, '2026-12-04 07:52:54.945101+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('conti_open', true, '{예배} 콘티를 준비해 주세요', '{마감}까지 올려 주세요 · 섬김자 {인원}명', '{"days": 7, "hour": 18}', '2026-12-04 07:52:54.945101+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('conti_remind', true, '[{마감일} 마감] {예배} 콘티', '아직 콘티가 올라오지 않았어요. {마감}까지 올려 주세요', '[{"days": 1, "hour": 18}, {"days": 0, "hour": 18}]', '2026-12-04 07:52:54.945101+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('sat_vote', true, '[투표] {날짜} 연습 시간이 바뀌었어요', '{시간}에 연습할 수 있는지 알려 주세요 · {마감} 마감', NULL, '2026-12-04 07:52:54.990366+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('sat_decide', true, '{날짜} 연습 {결정}', '{내용}', NULL, '2026-12-04 07:52:54.990366+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('proc', true, '예배 진행곡이 바뀌었어요', '{곡}', NULL, '2026-12-04 07:52:54.990366+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('applied_up', true, '{예배} 적용찬양이 올라왔어요', '{곡}', NULL, '2026-12-04 07:52:55.099665+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('backup_pick', true, '{예배} 백업찬양 후보가 정해졌어요', '{곡}', NULL, '2026-12-04 07:52:55.099665+00');
+INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, updated_at) VALUES ('backup_edit', true, '{예배} 백업찬양 후보가 바뀌었어요', '{바뀐 것}', NULL, '2026-12-04 07:52:55.099665+00');
 
 
 --
@@ -13224,7 +13356,7 @@ INSERT INTO public.notify_settings (kind, enabled, title, body, schedule, update
 -- Data for Name: occasions; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.occasions (code, name, rule, sort_order, active, created_at, rt_sec) VALUES ('communion', '성찬식', '{"type": "monthly", "weeks": [1]}', 1, true, '2026-12-03 20:51:59.481624+00', 1200);
+INSERT INTO public.occasions (code, name, rule, sort_order, active, created_at, rt_sec) VALUES ('communion', '성찬식', '{"type": "monthly", "weeks": [1]}', 1, true, '2026-12-04 07:52:55.257895+00', 1200);
 
 
 --
@@ -13243,12 +13375,12 @@ INSERT INTO public.occasions (code, name, rule, sort_order, active, created_at, 
 -- Data for Name: proc_kinds; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('blessing', '축복송', '축복', 'always', 1, true, '2026-12-03 20:51:59.468973+00', NULL);
-INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('offering', '봉헌송', '봉헌', 'always', 4, true, '2026-12-03 20:51:59.468973+00', NULL);
-INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('benediction', '축도송', '축도', 'always', 5, true, '2026-12-03 20:51:59.468973+00', NULL);
-INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('entrance', '등단송', '등단', 'toggle', 6, true, '2026-12-03 20:51:59.468973+00', NULL);
-INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('communion', '성찬 찬양 1', '성찬 1', 'occasion', 2, true, '2026-12-03 20:51:59.468973+00', 'communion');
-INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('communion2', '성찬 찬양 2', '성찬 2', 'occasion', 3, true, '2026-12-03 20:51:59.468973+00', 'communion');
+INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('blessing', '축복송', '축복', 'always', 1, true, '2026-12-04 07:52:55.246599+00', NULL);
+INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('offering', '봉헌송', '봉헌', 'always', 4, true, '2026-12-04 07:52:55.246599+00', NULL);
+INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('benediction', '축도송', '축도', 'always', 5, true, '2026-12-04 07:52:55.246599+00', NULL);
+INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('entrance', '등단송', '등단', 'toggle', 6, true, '2026-12-04 07:52:55.246599+00', NULL);
+INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('communion', '성찬 찬양 1', '성찬 1', 'occasion', 2, true, '2026-12-04 07:52:55.246599+00', 'communion');
+INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, created_at, occasion) VALUES ('communion2', '성찬 찬양 2', '성찬 2', 'occasion', 3, true, '2026-12-04 07:52:55.246599+00', 'communion');
 
 
 --
@@ -13267,7 +13399,7 @@ INSERT INTO public.proc_kinds (code, name, tag, rule, sort_order, active, create
 -- Data for Name: backup_live; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.backup_live (id, active, leader_id, candidates, now_ref, next_ref, seq, started_at, updated_at, service_id, pub_candidates, confirmed_at, confirmed_by, pub_ver, notified_ver, pub_changes) VALUES (1, false, NULL, '{}', NULL, NULL, 0, NULL, '2026-12-03 20:51:59.14495+00', NULL, '{}', NULL, NULL, 0, 0, NULL);
+INSERT INTO public.backup_live (id, active, leader_id, candidates, now_ref, next_ref, seq, started_at, updated_at, service_id, pub_candidates, confirmed_at, confirmed_by, pub_ver, notified_ver, pub_changes) VALUES (1, false, NULL, '{}', NULL, NULL, 0, NULL, '2026-12-04 07:52:54.980531+00', NULL, '{}', NULL, NULL, 0, 0, NULL);
 
 
 --
@@ -13309,9 +13441,9 @@ INSERT INTO public.video_sync (id, playlist, page_token, pending, full_done, las
 -- Data for Name: activity_types; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.activity_types (code, name, short, offset_days, rule, target, has_status, asks_response, serve_required, streak, self_report, time_vote, sort_order, active, created_at, start_time, end_time) VALUES ('practice', '연습', '연습', -1, '{"type": "weekly"}', 'lineup', false, true, true, false, false, true, 1, true, '2026-12-03 20:51:59.504691+00', NULL, NULL);
-INSERT INTO public.activity_types (code, name, short, offset_days, rule, target, has_status, asks_response, serve_required, streak, self_report, time_vote, sort_order, active, created_at, start_time, end_time) VALUES ('meeting', '팀모임', '모임', -1, '{"type": "weekly"}', 'all', true, false, false, true, true, false, 2, true, '2026-12-03 20:51:59.504691+00', NULL, NULL);
-INSERT INTO public.activity_types (code, name, short, offset_days, rule, target, has_status, asks_response, serve_required, streak, self_report, time_vote, sort_order, active, created_at, start_time, end_time) VALUES ('rehearsal', '리허설', '리허설', 0, '{"type": "weekly"}', 'lineup', false, false, false, false, false, false, 3, true, '2026-12-03 20:51:59.504691+00', NULL, NULL);
+INSERT INTO public.activity_types (code, name, short, offset_days, rule, target, has_status, asks_response, serve_required, streak, self_report, time_vote, sort_order, active, created_at, start_time, end_time) VALUES ('practice', '연습', '연습', -1, '{"type": "weekly"}', 'lineup', false, true, true, false, false, true, 1, true, '2026-12-04 07:52:55.272413+00', NULL, NULL);
+INSERT INTO public.activity_types (code, name, short, offset_days, rule, target, has_status, asks_response, serve_required, streak, self_report, time_vote, sort_order, active, created_at, start_time, end_time) VALUES ('meeting', '팀모임', '모임', -1, '{"type": "weekly"}', 'all', true, false, false, true, true, false, 2, true, '2026-12-04 07:52:55.272413+00', NULL, NULL);
+INSERT INTO public.activity_types (code, name, short, offset_days, rule, target, has_status, asks_response, serve_required, streak, self_report, time_vote, sort_order, active, created_at, start_time, end_time) VALUES ('rehearsal', '리허설', '리허설', 0, '{"type": "weekly"}', 'lineup', false, false, false, false, false, false, 3, true, '2026-12-04 07:52:55.272413+00', NULL, NULL);
 
 
 --
@@ -13375,7 +13507,7 @@ INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort
 오늘 하루도 주와 함께 동행하는 날 되기를 소망합니다.
 
 감사합니다.
-찬양팀장 드림', 1, '2026-12-03 20:51:58.842711+00');
+찬양팀장 드림', 1, '2026-12-04 07:52:54.702221+00');
 INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort_order, updated_at) VALUES ('2', '② 면접 일정 안내', '서류 확인 후 · 면접 대상자 · 담당자', false, '안녕하세요, [이름]님.
 찬양팀장입니다.
 
@@ -13389,7 +13521,7 @@ INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort
 
 만나서 나눌 이야기를 기대하며 기도하겠습니다.
 
-찬양팀장 드림', 2, '2026-12-03 20:51:58.842711+00');
+찬양팀장 드림', 2, '2026-12-04 07:52:54.702221+00');
 INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort_order, updated_at) VALUES ('2-1', '②-1 결과 안내 (미해당·미선발)', '서류 확인 후 · 미해당·미선발자 · 담당자 · 전화 먼저', true, '안녕하세요, [이름]님.
 찬양팀장입니다.
 
@@ -13397,7 +13529,7 @@ INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort
 
 다음 모집 때 다시 만날 수 있기를 기대합니다. 공동체 안에서의 [이름]님의 걸음을 응원하며 기도하겠습니다.
 
-찬양팀장 드림', 3, '2026-12-03 20:51:58.842711+00');
+찬양팀장 드림', 3, '2026-12-04 07:52:54.702221+00');
 INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort_order, updated_at) VALUES ('3-hold', '③ 면접 결과 (보류)', '면접 후 2일 내 · 면접 응시자 · 담당자 · 전화 먼저', true, '안녕하세요, [이름]님.
 찬양팀장입니다.
 
@@ -13405,7 +13537,7 @@ INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort
 
 [이름]님의 마음과 시간을 귀하게 여깁니다. 함께 기도하겠습니다.
 
-찬양팀장 드림', 4, '2026-12-03 20:51:58.842711+00');
+찬양팀장 드림', 4, '2026-12-04 07:52:54.702221+00');
 INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort_order, updated_at) VALUES ('3-reapply', '③ 면접 결과 (추후 재지원 권유)', '면접 후 2일 내 · 면접 응시자 · 담당자 · 전화 먼저', true, '안녕하세요, [이름]님.
 찬양팀장입니다.
 
@@ -13413,7 +13545,7 @@ INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort
 
 지원해 주셔서 감사하고, [이름]님의 걸음을 응원하며 기도하겠습니다.
 
-찬양팀장 드림', 5, '2026-12-03 20:51:58.842711+00');
+찬양팀장 드림', 5, '2026-12-04 07:52:54.702221+00');
 INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort_order, updated_at) VALUES ('4', '③ 합격 + ④ 수습 시작 안내', '면접 후 2일 내 · 수습 전환자 · 담당자 · 계정 정보 포함', false, '안녕하세요, [이름]님.
 찬양팀장입니다.
 
@@ -13431,7 +13563,7 @@ INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort
 
 새로운 걸음을 축복하며 기도하겠습니다.
 
-찬양팀장 드림', 6, '2026-12-03 20:51:58.842711+00');
+찬양팀장 드림', 6, '2026-12-04 07:52:54.702221+00');
 INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort_order, updated_at) VALUES ('5', '⑤ 3주차 실전 투입 예고', '3주차 시작 전 · 수습생 · 담당자', false, '안녕하세요, [이름]님.
 찬양팀장입니다.
 
@@ -13444,7 +13576,7 @@ INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort
 
 [이름]님의 걸음을 응원하며 기도하겠습니다.
 
-찬양팀장 드림', 7, '2026-12-03 20:51:58.842711+00');
+찬양팀장 드림', 7, '2026-12-04 07:52:54.702221+00');
 INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort_order, updated_at) VALUES ('6', '⑥ 인터뷰 일정 안내', '5주차 시작 전 · 수습생 · 담당자', false, '안녕하세요, [이름]님.
 찬양팀장입니다.
 
@@ -13457,7 +13589,7 @@ INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort
 
 함께 걸어온 시간에 감사하며 기도하겠습니다.
 
-찬양팀장 드림', 8, '2026-12-03 20:51:58.842711+00');
+찬양팀장 드림', 8, '2026-12-04 07:52:54.702221+00');
 INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort_order, updated_at) VALUES ('7', '⑦ 전환 통보·환영', '인터뷰 직후 · 전환 확정자 · 리더십', false, '안녕하세요, [이름]님.
 
 5주 동안 함께 걸어 주셔서 감사합니다. 커피챗에서 나눈 이야기를 바탕으로, [이름]님을 찬양팀의 정식 팀원으로 맞이하게 되었습니다.
@@ -13466,7 +13598,7 @@ INSERT INTO public.message_templates (code, title, timing, sensitive, body, sort
 
 합격 통보가 아니라, 공동체로 함께 걸어가는 시작이기를 소망합니다.
 
-찬양팀 리더십 드림', 9, '2026-12-03 20:51:58.842711+00');
+찬양팀 리더십 드림', 9, '2026-12-04 07:52:54.702221+00');
 
 
 --
@@ -13489,7 +13621,7 @@ INSERT INTO public.pledge_versions (id, title, content, is_active, created_at) O
 
 1. 나는 예배자로서 ...
 2. 나는 팀 모임과 연습에 성실히 참여하겠습니다.
-3. ...', false, '2026-12-03 20:51:58.774973+00');
+3. ...', false, '2026-12-04 07:52:54.647777+00');
 INSERT INTO public.pledge_versions (id, title, content, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (2, '찬양팀 서약서 (찬양팀 규정)', '본인은 찬양팀 규정을 읽고 이해하였으며, 하나님을 섬기는 자리로 부르심 받은 은사팀의 멤버로서 다음을 지킬 것을 서약합니다. 찬양팀의 모든 사항은 교회의 지침을 우선하여 따릅니다.
 
 1. 예배자의 자세
@@ -13522,7 +13654,7 @@ INSERT INTO public.pledge_versions (id, title, content, is_active, created_at) O
  · 정식 멤버로 전환되기 전까지 정해진 수습 기간을 성실히 거치겠습니다.
 
 7. 규정 준수
- · 위 내용을 포함한 찬양팀 규정을 준수하며, 맡은 의무를 성실히 수행하겠습니다.', true, '2026-12-03 20:51:58.864209+00');
+ · 위 내용을 포함한 찬양팀 규정을 준수하며, 맡은 의무를 성실히 수행하겠습니다.', true, '2026-12-04 07:52:54.7232+00');
 
 
 --
@@ -13548,7 +13680,7 @@ SELECT pg_catalog.setval('public.pledge_versions_id_seq', 2, true);
 -- Data for Name: postings; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.postings (id, title, cohort, status, opens_on, closes_on, positions, intro, agree_note, privacy_items, slug, copied_from, sort_order, created_at) VALUES ('e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', '지금 모집', NULL, 'open', NULL, NULL, '{leader,singer,key_main,key_second,e_guitar,bass,drum}', '문항은 짧게 써도 괜찮아요.', '연주 실력보다 공동체 소속과 시간 헌신을 먼저 확인해요. 세 가지 모두 해당해야 지원할 수 있어요.', '이름, 성별, 기수, 생년월일, 연락처, 이메일, 소그룹, 포지션, 지원 동기, 이루고 싶은 것', 'now', NULL, 0, '2026-12-03 20:51:59.56597+00');
+INSERT INTO public.postings (id, title, cohort, status, opens_on, closes_on, positions, intro, agree_note, privacy_items, slug, copied_from, sort_order, created_at) VALUES ('6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', '지금 모집', NULL, 'open', NULL, NULL, '{leader,singer,key_main,key_second,e_guitar,bass,drum}', '문항은 짧게 써도 괜찮아요.', '연주 실력보다 공동체 소속과 시간 헌신을 먼저 확인해요. 세 가지 모두 해당해야 지원할 수 있어요.', '이름, 성별, 기수, 생년월일, 연락처, 이메일, 소그룹, 포지션, 지원 동기, 이루고 싶은 것', 'now', NULL, 0, '2026-12-04 07:52:55.334195+00');
 
 
 --
@@ -13567,10 +13699,10 @@ INSERT INTO public.postings (id, title, cohort, status, opens_on, closes_on, pos
 -- Data for Name: posting_stages; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.posting_stages (id, posting_id, sort_order, kind, name, config, hidden_at) VALUES ('cd2194b8-918e-44ab-af8e-07a9ded2c1d4', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 10, 'doc', '서류 접수', '{}', NULL);
-INSERT INTO public.posting_stages (id, posting_id, sort_order, kind, name, config, hidden_at) VALUES ('9b412fe8-47d7-451a-9996-fd52ae8bd20d', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 40, 'final', '정식 전환', '{}', NULL);
-INSERT INTO public.posting_stages (id, posting_id, sort_order, kind, name, config, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 20, 'eval', '면접', '{"rules": {"weak": {"k": "weak", "count": 1}}, "scale": {"type": "grade", "grades": [{"k": "ok", "pts": 3, "name": "충분"}, {"k": "mid", "pts": 2, "name": "보완 필요"}, {"k": "weak", "pts": 1, "name": "미흡"}]}, "schedule": true, "evaluators": []}', NULL);
-INSERT INTO public.posting_stages (id, posting_id, sort_order, kind, name, config, hidden_at) VALUES ('76c76dd0-dac1-4220-b57c-22c92f637aa9', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 30, 'trainee', '수습', '{"items": [{"desc": "팀 문화에 적응하며 함께 지켜봐요.", "plan": "연습을 함께 지켜보며 팀 문화에 적응해요", "week": 1, "title": "참관 + 적응", "leader_note": "", "template_code": ""}, {"desc": "팀 문화에 적응하며 함께 지켜봐요.", "plan": "연습을 함께 지켜보며 팀 문화에 적응해요", "week": 2, "title": "참관 + 적응", "leader_note": "", "template_code": "5"}, {"desc": "축도·봉헌송 연습 시간에 연주로 참여해요.", "plan": "", "week": 3, "title": "부담 적은 투입", "leader_note": "", "template_code": ""}, {"desc": "지정곡 1곡을 맡아 연습 시간에 함께해요.", "plan": "", "week": 4, "title": "실전 연주", "leader_note": "", "template_code": "6"}, {"desc": "리더십과 커피챗으로 5주를 함께 돌아봐요.", "plan": "", "week": 5, "title": "전환 면접", "leader_note": "", "template_code": ""}], "weeks": 5, "fields": [{"key": "sat_attended", "kind": "check", "label": "토 연습"}, {"key": "sun_attended", "kind": "check", "label": "주일 9시 참관"}, {"key": "leader_id", "kind": "person", "label": "나눔 리더"}, {"key": "note", "hint": "나눔 후 3줄로 남겨 주세요", "kind": "memo", "label": "주간 기록"}], "remind": true, "week_start": "practice", "service_row": {"sub": "예배 후 리더십과 나눔", "title": "오전 9시 세팅 참관"}}', NULL);
+INSERT INTO public.posting_stages (id, posting_id, sort_order, kind, name, config, hidden_at) VALUES ('b4d25416-a179-47db-9c69-f9b67818671f', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 10, 'doc', '서류 접수', '{}', NULL);
+INSERT INTO public.posting_stages (id, posting_id, sort_order, kind, name, config, hidden_at) VALUES ('706b4b22-83b5-45fb-a24f-804798941a88', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 40, 'final', '정식 전환', '{}', NULL);
+INSERT INTO public.posting_stages (id, posting_id, sort_order, kind, name, config, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 20, 'eval', '면접', '{"rules": {"weak": {"k": "weak", "count": 1}}, "scale": {"type": "grade", "grades": [{"k": "ok", "pts": 3, "name": "충분"}, {"k": "mid", "pts": 2, "name": "보완 필요"}, {"k": "weak", "pts": 1, "name": "미흡"}]}, "schedule": true, "evaluators": []}', NULL);
+INSERT INTO public.posting_stages (id, posting_id, sort_order, kind, name, config, hidden_at) VALUES ('046a28d3-582b-4084-aaad-7b6573814443', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 30, 'trainee', '수습', '{"items": [{"desc": "팀 문화에 적응하며 함께 지켜봐요.", "plan": "연습을 함께 지켜보며 팀 문화에 적응해요", "week": 1, "title": "참관 + 적응", "leader_note": "", "template_code": ""}, {"desc": "팀 문화에 적응하며 함께 지켜봐요.", "plan": "연습을 함께 지켜보며 팀 문화에 적응해요", "week": 2, "title": "참관 + 적응", "leader_note": "", "template_code": "5"}, {"desc": "축도·봉헌송 연습 시간에 연주로 참여해요.", "plan": "", "week": 3, "title": "부담 적은 투입", "leader_note": "", "template_code": ""}, {"desc": "지정곡 1곡을 맡아 연습 시간에 함께해요.", "plan": "", "week": 4, "title": "실전 연주", "leader_note": "", "template_code": "6"}, {"desc": "리더십과 커피챗으로 5주를 함께 돌아봐요.", "plan": "", "week": 5, "title": "전환 면접", "leader_note": "", "template_code": ""}], "weeks": 5, "fields": [{"key": "sat_attended", "kind": "check", "label": "토 연습"}, {"key": "sun_attended", "kind": "check", "label": "주일 9시 참관"}, {"key": "leader_id", "kind": "person", "label": "나눔 리더"}, {"key": "note", "hint": "나눔 후 3줄로 남겨 주세요", "kind": "memo", "label": "주간 기록"}], "remind": true, "week_start": "practice", "service_row": {"sub": "예배 후 리더십과 나눔", "title": "오전 9시 세팅 참관"}}', NULL);
 
 
 --
@@ -13589,15 +13721,15 @@ INSERT INTO public.posting_stages (id, posting_id, sort_order, kind, name, confi
 -- Data for Name: posting_questions; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('3a00722f-768b-4a98-b048-345ef8b8bafb', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 10, 'agree', '연습 후 팀모임에 성실히 참여하겠습니다', '팀모임은 모든 팀원의 필수 모임이에요. 못 오면 미리 사유와 함께 알려 주세요', '[]', true, NULL, 'q_practice', NULL, '2026-12-03 20:51:59.56597+00');
-INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('be2a3d7d-43bf-4fe8-9cec-a71746916263', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 20, 'agree', '주일 예배에 함께 참여할 수 있어요', NULL, '[]', true, NULL, 'q_sunday', NULL, '2026-12-03 20:51:59.56597+00');
-INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('a4151e56-d9ad-462f-baf2-0c1d16340a7f', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 30, 'agree', '소그룹에 소속되어 있고, 활동 중에도 계속 참여하겠습니다', '배정된 소그룹에 꾸준히 참여해 주세요', '[]', true, NULL, 'q_group', NULL, '2026-12-03 20:51:59.56597+00');
-INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('e439cd57-a88a-4af8-9442-bab99f2901a6', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 40, 'number', '기수', NULL, '[]', true, NULL, 'cohort', NULL, '2026-12-03 20:51:59.56597+00');
-INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('ca43cfd0-595f-47a1-819f-992a151c80bb', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 50, 'date', '생년월일', NULL, '[]', true, NULL, 'birth_date', NULL, '2026-12-03 20:51:59.56597+00');
-INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('1d20e45a-5670-4549-9244-c4afb56f9b1d', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 60, 'short', '소속 소그룹', NULL, '[]', true, NULL, 'small_group', NULL, '2026-12-03 20:51:59.56597+00');
-INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('3ae442ae-e7e4-451e-8ac1-1a3d03b73bc9', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 70, 'one', '성별', NULL, '[{"t": "남", "v": "m"}, {"t": "여", "v": "f"}]', true, NULL, 'gender', NULL, '2026-12-03 20:51:59.56597+00');
-INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('c97f6769-db3a-423e-ab85-bff8c745ca7b', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 80, 'long', '지원 동기', '면접에서 함께 나눌 이야기예요. 짧아도 괜찮아요.', '[]', false, NULL, 'motivation', NULL, '2026-12-03 20:51:59.56597+00');
-INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('7f52d7ab-2228-4a8b-b096-eb4464b61c0e', 'e3cab8f2-4e8f-4c5a-ba16-ca8dfe394ef4', 90, 'long', '찬양팀을 통해 이루고 싶은 것', '짧아도 괜찮아요.', '[]', false, NULL, 'goal', NULL, '2026-12-03 20:51:59.56597+00');
+INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('c42be0d0-398e-4677-b41a-fa2c40043f47', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 10, 'agree', '연습 후 팀모임에 성실히 참여하겠습니다', '팀모임은 모든 팀원의 필수 모임이에요. 못 오면 미리 사유와 함께 알려 주세요', '[]', true, NULL, 'q_practice', NULL, '2026-12-04 07:52:55.334195+00');
+INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('8a08cd95-d3b1-4d4e-a06f-7535e20b4a0e', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 20, 'agree', '주일 예배에 함께 참여할 수 있어요', NULL, '[]', true, NULL, 'q_sunday', NULL, '2026-12-04 07:52:55.334195+00');
+INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('22be9849-d827-4da1-829d-dc9f8c4fbef0', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 30, 'agree', '소그룹에 소속되어 있고, 활동 중에도 계속 참여하겠습니다', '배정된 소그룹에 꾸준히 참여해 주세요', '[]', true, NULL, 'q_group', NULL, '2026-12-04 07:52:55.334195+00');
+INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('2d328580-0e82-4eac-83ba-d7aa2ae9a6ee', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 40, 'number', '기수', NULL, '[]', true, NULL, 'cohort', NULL, '2026-12-04 07:52:55.334195+00');
+INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('02268d61-ed1b-468b-9374-db640d37427d', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 50, 'date', '생년월일', NULL, '[]', true, NULL, 'birth_date', NULL, '2026-12-04 07:52:55.334195+00');
+INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('5addeb3c-3a20-44f5-a6e1-8c097d3aef1f', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 60, 'short', '소속 소그룹', NULL, '[]', true, NULL, 'small_group', NULL, '2026-12-04 07:52:55.334195+00');
+INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('f5870f99-b64a-44a7-99fc-01db36cb56bf', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 70, 'one', '성별', NULL, '[{"t": "남", "v": "m"}, {"t": "여", "v": "f"}]', true, NULL, 'gender', NULL, '2026-12-04 07:52:55.334195+00');
+INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('c7330940-50d1-417c-9737-d721e5b0dd0f', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 80, 'long', '지원 동기', '면접에서 함께 나눌 이야기예요. 짧아도 괜찮아요.', '[]', false, NULL, 'motivation', NULL, '2026-12-04 07:52:55.334195+00');
+INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, help, options, required, positions, field, hidden_at, created_at) VALUES ('bf0230ee-2f85-4c90-8443-0e226364f0f9', '6bbb2a10-657f-4e59-8efa-6f2cf5694b8b', 90, 'long', '찬양팀을 통해 이루고 싶은 것', '짧아도 괜찮아요.', '[]', false, NULL, 'goal', NULL, '2026-12-04 07:52:55.334195+00');
 
 
 --
@@ -13616,16 +13748,16 @@ INSERT INTO public.posting_questions (id, posting_id, sort_order, kind, label, h
 -- Data for Name: stage_eval_items; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'rhythm', '실기', '박자·리듬 유지력', 1, NULL);
-INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'chords', '실기', '코드 진행 이행', 2, NULL);
-INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'listening', '실기', '합주 시 타 파트 청취', 3, NULL);
-INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'recovery', '실기', '실수 회복력', 4, NULL);
-INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'sincerity', '신앙·인성', '지원 동기의 진정성', 5, NULL);
-INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'belonging', '신앙·인성', '공동체 소속감', 6, NULL);
-INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'feedback', '신앙·인성', '피드백 수용 태도', 7, NULL);
-INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'serving', '신앙·인성', '섬김에 대한 이해', 8, NULL);
-INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'saturday', '헌신 가능성', '연습 참석 가능성', 9, NULL);
-INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('cd253ef9-3f81-4cd9-8bff-f7b2b35e5d5c', 'practice', '헌신 가능성', '주중 개인 연습 가능 여부', 10, NULL);
+INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', 'rhythm', '실기', '박자·리듬 유지력', 1, NULL);
+INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', 'chords', '실기', '코드 진행 이행', 2, NULL);
+INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', 'listening', '실기', '합주 시 타 파트 청취', 3, NULL);
+INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', 'recovery', '실기', '실수 회복력', 4, NULL);
+INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', 'sincerity', '신앙·인성', '지원 동기의 진정성', 5, NULL);
+INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', 'belonging', '신앙·인성', '공동체 소속감', 6, NULL);
+INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', 'feedback', '신앙·인성', '피드백 수용 태도', 7, NULL);
+INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', 'serving', '신앙·인성', '섬김에 대한 이해', 8, NULL);
+INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', 'saturday', '헌신 가능성', '연습 참석 가능성', 9, NULL);
+INSERT INTO public.stage_eval_items (stage_id, code, area, label, sort_order, hidden_at) VALUES ('d6b0356c-780b-4c26-b6fe-fe24dc102daf', 'practice', '헌신 가능성', '주중 개인 연습 가능 여부', 10, NULL);
 
 
 --
@@ -13721,9 +13853,18 @@ GRANT ALL ON FUNCTION public.audit_forget_application() TO service_role;
 GRANT ALL ON FUNCTION public.audit_forget_member() TO anon;
 GRANT ALL ON FUNCTION public.audit_forget_member() TO authenticated;
 GRANT ALL ON FUNCTION public.audit_forget_member() TO service_role;
+REVOKE ALL ON FUNCTION public.audit_mine_last() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.audit_mine_last() TO authenticated;
+GRANT ALL ON FUNCTION public.audit_mine_last() TO service_role;
+REVOKE ALL ON FUNCTION public.audit_mine_since(p_after bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.audit_mine_since(p_after bigint) TO authenticated;
+GRANT ALL ON FUNCTION public.audit_mine_since(p_after bigint) TO service_role;
 GRANT ALL ON FUNCTION public.audit_row() TO anon;
 GRANT ALL ON FUNCTION public.audit_row() TO authenticated;
 GRANT ALL ON FUNCTION public.audit_row() TO service_role;
+REVOKE ALL ON FUNCTION public.audit_undo_ok(p_tbl text, p_op text, p_changed text[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.audit_undo_ok(p_tbl text, p_op text, p_changed text[]) TO authenticated;
+GRANT ALL ON FUNCTION public.audit_undo_ok(p_tbl text, p_op text, p_changed text[]) TO service_role;
 GRANT ALL ON FUNCTION public.availability_kind_guard() TO anon;
 GRANT ALL ON FUNCTION public.availability_kind_guard() TO authenticated;
 GRANT ALL ON FUNCTION public.availability_kind_guard() TO service_role;
@@ -14237,6 +14378,9 @@ GRANT ALL ON FUNCTION public.trainee_postpones_validate() TO service_role;
 GRANT ALL ON FUNCTION public.trainee_weeks_of(p_application_id uuid) TO anon;
 GRANT ALL ON FUNCTION public.trainee_weeks_of(p_application_id uuid) TO authenticated;
 GRANT ALL ON FUNCTION public.trainee_weeks_of(p_application_id uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.undo_audit(p_ids bigint[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.undo_audit(p_ids bigint[]) TO authenticated;
+GRANT ALL ON FUNCTION public.undo_audit(p_ids bigint[]) TO service_role;
 REVOKE ALL ON FUNCTION public.video_bundle() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.video_bundle() TO authenticated;
 GRANT ALL ON FUNCTION public.video_bundle() TO service_role;

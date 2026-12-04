@@ -1,5 +1,5 @@
 // 자동으로 만든 파일 — 고치지 말고 dev/types/gen-db-types.mjs를 다시 돌려요 (migration을 바꿀 때마다)
-// 표 93개 · 바깥 키 153개 · 뷰 3개 · 함수 149개
+// 표 93개 · 바깥 키 153개 · 뷰 3개 · 함수 153개
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -3728,6 +3728,9 @@ export type Database = {
       add_song: { Args: { p_title: string }; Returns: number }
       add_song_sheet: { Args: { p_service: string; p_song: number; p_medley: number; p_name: string; p_key: string; p_path: string; p_pages: number; p_size: number; p_thumb: string }; Returns: any }
       advance_application: { Args: { p_id: string; p_to: string; p_reason?: string; p_interview_at?: string; p_interview_place?: string }; Returns: undefined }
+      audit_mine_last: { Args: Record<PropertyKey, never>; Returns: number }
+      audit_mine_since: { Args: { p_after: number }; Returns: { id: number; tbl: string; op: string; label: string; ok: boolean }[] }
+      audit_undo_ok: { Args: { p_tbl: string; p_op: string; p_changed?: string[] }; Returns: boolean }
       availability_month: { Args: { d: string; k: string }; Returns: string }
       backup_add_custom: { Args: { p_title: string; p_key: string; p_code: string; p_images: string[]; p_topic?: number }; Returns: any }
       backup_book_save: { Args: { p_label: string; p_path: string; p_pages: number; p_size: number; p_topics: Json; p_songs: Json }; Returns: any }
@@ -3868,6 +3871,7 @@ export type Database = {
       team_roster: { Args: Record<PropertyKey, never>; Returns: { id: string; name: string; main_position: string; status: string }[] }
       text_list_ok: { Args: { a: string[]; n: number; len: number }; Returns: boolean }
       trainee_weeks_of: { Args: { p_application_id: string }; Returns: number }
+      undo_audit: { Args: { p_ids: number[] }; Returns: any }
       video_bundle: { Args: Record<PropertyKey, never>; Returns: any }
       vote: { Args: { p_poll: number; p_options: number[] }; Returns: any }
       worship_dow: { Args: Record<PropertyKey, never>; Returns: number }

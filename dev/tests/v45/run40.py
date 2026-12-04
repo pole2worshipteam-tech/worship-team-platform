@@ -6,9 +6,10 @@
 #   4) 사진이 없으면 그 자리를 숨김(직접 연 파일 · 사진 찍기 실패)
 #   5) 빌더를 써 본 브라우저면 위에 '빌더 ›' · 빌더의 '‹ 소개'는 맨 앞으로
 #   6) 크기 규칙: 단추 36 · 14 · 500 / 32 · 12 · 500 (1440 · 390)
+#   9) 4.5.5.1 문의: 문의처 · 받는 주소 없으면 메일 안내만 · 있으면 칸 · 크기 · 보내기 · 개인 메일 주소 없음
 #   8) 4.6.3 짧은 영상: 고르면 영상 · 다른 기능이면 멈춤 · 움직임 줄이기 · 파일 없으면 사진
 #   7) 4.5.5 브랜드 아보다 · 기능 펼치기(이럴 때 · 누가 · 빌더에서 이 화면 열기) · 태블릿 · 문장 부호 줄 바꿈(390 · 768 · 1280 · 1440) · 빌더 바로 열기
-import asyncio, os, sys, json, subprocess, shutil
+import asyncio, os, sys, json, subprocess, shutil, re
 sys.path.insert(0, os.path.dirname(__file__))
 from demo_env import serve, CHROME, R
 from playwright.async_api import async_playwright
@@ -53,8 +54,8 @@ async def main():
                    back: document.getElementById('ldBack').hidden }; })()""")
         ids = sorted(s["id"] for s in shots)
         check(r["n"] == len(shots) and r["shown"] == len(shots) and sorted(r["srcs"]) == ids, f"사진 모두 보임 {r['shown']}/{r['n']}")
-        check(set(r["start"]) == {"builder/"} and r["jump"] == ["#flow", "#worship", "#ops", "#people", "#comm", "#start", "#faq"] and r["back"], f"시작하기 · 바로가기 · 처음엔 빌더 줄 없음 {r}")
-        for h in ("#about", "#flow", "#worship", "#ops", "#people", "#comm", "#start", "#faq", "#name"):
+        check(set(r["start"]) == {"builder/"} and r["jump"] == ["#flow", "#worship", "#ops", "#people", "#comm", "#start", "#faq", "#contact"] and r["back"], f"시작하기 · 바로가기 · 처음엔 빌더 줄 없음 {r}")
+        for h in ("#about", "#flow", "#worship", "#ops", "#people", "#comm", "#start", "#faq", "#contact", "#name"):
             check(await pg.evaluate(f"!!document.querySelector('{h}')"), f"구역 {h}")
         # 한 화면에 한 구역 (1440 × 900): 히어로가 첫 화면 안 · 다른 구역은 한두 화면 · 첫 화면에 다음 구역 제목이 안 보임
         r = await pg.evaluate("""(() => { const top = document.querySelector('.ld-top').offsetHeight, vh = innerHeight - top;
@@ -168,6 +169,51 @@ async def main():
         check(r[0] is False and r[1] and r[2] == "1", f"영상 파일이 없으면 사진으로 {r}")
         await c3.close()
         check(not errs, f"오류 없음 {errs[:3]}")
+
+        print("9) 4.5.5.1 문의")
+        c4 = await b.new_context(viewport={"width": 1440, "height": 900}); p4 = await c4.new_page()
+        real = re.search(r'id="ldContact" data-url="([^"]*)"', open(os.path.join(SITE, "index.html"), encoding="utf-8").read()).group(1)
+        check(re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]+/exec", real) is not None, f"받는 곳 주소가 들어 있음(Apps Script 웹 앱) {real[:60]}")
+        async def no_url(route):
+            resp = await route.fetch(); await route.fulfill(response=resp, body=re.sub(r'(id="ldContact" data-url=")[^"]*"', r'\1"', await resp.text()))
+        await c4.route(re.compile(r".*/(index\.html)?$"), no_url)
+        await p4.goto(U + "/"); await p4.wait_for_timeout(800)
+        r = await p4.evaluate("""[!!document.querySelector('.ld-top a[href="#contact"]'), document.querySelector('#contact .ld-mail')?.getAttribute('href'), document.getElementById('ldContact').hidden, document.getElementById('ldCNone').hidden,
+          document.querySelector('.ld-foot a[href^=mailto]')?.textContent, document.documentElement.outerHTML.includes('naver')]""")
+        check(r[0] and r[1] == "mailto:team@example.com" and r[2] is True and r[3] is False and "team@example.com" in (r[4] or "") and r[5] is False,
+              f"문의처 · 위쪽 링크 · 바닥 줄 · 받는 주소가 없으면 메일 안내만 · 개인 메일 주소 없음 {r}")
+        await c4.close()
+        FAKE = "https://script.google.com/macros/s/TESTID_123/exec"; got = []
+        async def fake_idx(route):
+            resp = await route.fetch(); body = re.sub(r'(id="ldContact" data-url=")[^"]*"', lambda m: m.group(1) + FAKE + '"', await resp.text())
+            await route.fulfill(response=resp, body=body)
+        async def fake_gas(route):
+            got.append(route.request.post_data); await route.fulfill(body=json.dumps({"ok": True}), content_type="application/json", headers={"access-control-allow-origin": "*"})
+        for w in (1440, 390):
+            c5 = await b.new_context(viewport={"width": w, "height": 900}); p5 = await c5.new_page(); e5 = []; p5.on("pageerror", lambda e: e5.append(str(e)))
+            await c5.route(re.compile(r".*/(index\.html)?$"), fake_idx); await c5.route(FAKE, fake_gas)
+            await p5.goto(U + "/"); await p5.evaluate("document.querySelector('#contact').scrollIntoView()"); await p5.wait_for_timeout(800)
+            vis = await p5.evaluate("[document.getElementById('ldContact').hidden, document.getElementById('ldCNone').hidden]")
+            m = await p5.evaluate("""[...document.querySelectorAll('#ldContact input:not([name=website]), #ldContact button')].map((x) => { const r = x.getBoundingClientRect(), c = getComputedStyle(x); return [x.name || x.type, Math.round(r.height), c.fontSize, c.fontWeight]; })""")
+            okm = all((n == "submit" and h == 36 and f == "14px" and wt == "500") or (n != "submit" and h == 34 and f == "14px" and wt == "400") for n, h, f, wt in m)
+            check(vis == [False, True] and okm and len(m) == 4, f"@{w} 받는 주소가 있으면 칸이 보임 · 크기 입력칸 34 · 14 · 400 / 보내기 36 · 14 · 500 {m}")
+            over = await p5.evaluate("document.documentElement.scrollWidth > innerWidth")
+            check(not over, f"@{w} 가로 넘침 없음")
+            if w == 1440:
+                await p5.wait_for_timeout(2600)
+                await p5.click("#ldContact button[type=submit]"); await p5.wait_for_timeout(300)
+                r = await p5.evaluate("[document.querySelector('#ldContact .st').textContent, document.querySelector('#ldContact .st').classList.contains('err')]")
+                check(r[1] and "이메일" in r[0] and not got, f"빈 칸이면 보내지 않고 안내 {r}")
+                await p5.fill("#ldContact [name=name]", "시험"); await p5.fill("#ldContact [name=org]", "○○교회 찬양팀"); await p5.fill("#ldContact [name=email]", "a@b.co")
+                await p5.fill("#ldContact [name=body]", "설치 중에 막혔어요"); await p5.click("#ldContact button[type=submit]"); await p5.wait_for_timeout(1200)
+                d = json.loads(got[0]) if got else {}
+                st = await p5.evaluate("[document.querySelector('#ldContact .st').textContent, document.querySelector('#ldContact [name=body]').value]")
+                check(d.get("email") == "a@b.co" and d.get("org") == "○○교회 찬양팀" and d.get("body") == "설치 중에 막혔어요" and d.get("website") == "" and d.get("t", 0) > 3000 and "보냈어요" in st[0] and st[1] == "",
+                      f"보내기 → 받는 곳에 이름 · 교회 · 메일 · 내용 · 숨은 칸 · 걸린 시간 · 보낸 뒤 비움 {d} {st}")
+                await p5.screenshot(path=f"{OUT}/contact-1440.png")
+            else: await p5.screenshot(path=f"{OUT}/contact-390.png")
+            check(not e5, f"@{w} 오류 없음 {e5[:2]}")
+            await c5.close()
         await b.close()
     print(f"\n통과 {OK[0]} · BAD {len(BAD)}")
     for m in BAD: print("  BAD", m)

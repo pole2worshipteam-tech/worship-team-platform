@@ -17,13 +17,15 @@
     attendance: "출석", practice_attendance: "사역 연습 출석", get team_meetings() { return `${rowDayName()} · ${ACT.n("meeting")}`; },
     assignments: "배치", services: "예배 · 배치표", guests: "객원", ministries: "사역",
     positions: "포지션 인원", team_settings: "설정", songs: "곡", forecast_exits: "이탈 가정", forecast_heirs: "승계 후보", reset: "초기화",
+    // 4.6.4 기록 표 넓히기
+    role_titles: "직책", occasions: "특별순서", proc_kinds: "예배 순서 종류", activity_types: "정기 활동", notify_settings: "알림 설정", message_templates: "안내 문구",
   };
   const AUD_GROUP = {
     member: ["members", "member_notes", "member_skills", "member_extra_positions", "forecast_exits", "forecast_heirs"],
     att: ["attendance", "practice_attendance", "team_meetings"],
     lineup: ["assignments", "services", "guests"],
     app: ["applications", "interview_evaluations", "trainee_weeks", "trainee_postpones"],
-    set: ["positions", "team_settings", "ministries", "reset", "songs"],
+    set: ["positions", "team_settings", "ministries", "reset", "songs", "role_titles", "occasions", "proc_kinds", "activity_types", "notify_settings", "message_templates"],
   };
   const AUD_GROUP_NAME = { all: "전체", member: "멤버", att: "출석", lineup: "배치", app: "지원 · 수습", set: "일정 · 설정", del: "지운 것" };
   const AUD_COL = {
@@ -36,9 +38,13 @@
     practice_start: "연습 시작", practice_end: "연습 끝", get sunday_start() { return `${WK.name} 시작`; }, get sunday_end() { return `${WK.name} 끝`; }, get sat_practice_start() { return `${ACT.n("practice")} 시작`; },
     get sat_practice_end() { return `${ACT.n("practice")} 끝`; }, resend_warn_hours: "다시 보내기 경고", scores: "평가", label: "이름", start_time: "시작", end_time: "끝",
     response_open: "응답 받기", poll_open: "연습 시간 취합", response_deadline: "응답 마감", poll_deadline: "취합 마감", positions: "포지션",
+    short: "줄임말", sort_order: "순서", rule: "반복", active: "씀", enabled: "켜짐", body: "내용", schedule: "보내는 때", timing: "보내는 때", rt_sec: "목표 RT", tag: "표시", occasion: "특별순서",
     title: "곡 이름", main_key: "대표 키", memo: "메모", scenario: "시나리오", out_term: "빠지는 기", back_term: "돌아오는 기", former_name: "이름", guest_id: "객원", kind: "종류",
   };
-  const AUD_UNDO_DEL = ["member_notes", "member_skills", "member_extra_positions", "interview_evaluations", "trainee_postpones", "attendance", "practice_attendance", "assignments", "forecast_exits", "forecast_heirs"];
+  //  되돌릴 수 있는 것 — 서버 audit_undo_ok(064)와 같게 · 4.6.4 넣은 것 빼기(INSERT)도
+  const AUD_UNDO_DEL = ["member_notes", "member_skills", "member_extra_positions", "interview_evaluations", "trainee_postpones", "attendance", "practice_attendance", "assignments", "forecast_exits", "forecast_heirs", "proc_kinds", "message_templates"];
+  const AUD_UNDO_INS = ["member_notes", "member_skills", "member_extra_positions", "trainee_postpones", "attendance", "practice_attendance", "assignments", "forecast_exits", "forecast_heirs",
+    "role_titles", "occasions", "proc_kinds", "activity_types", "message_templates", "notify_settings"];
   const audWhat = (x) => {
     const r = x.old_row || x.new_row || {};
     if (x.tbl === "attendance") return `${(ACT.rows.some((x) => x.code === r.kind) && ACT.n(r.kind)) || "출석"} ${ATT[r.status] || ""}${r.status === "absent" && (r.reason_tag || r.reason) ? " · " + [r.reason_tag, r.reason].filter(Boolean).join(" · ") : ""}`;
@@ -52,6 +58,8 @@
     if (x.tbl === "services") return r.status === "published" ? "공개" : "비공개";
     if (x.tbl === "reset") return "데이터를 모두 비움";
     if (x.tbl === "songs") return r.title || "";
+    if (["role_titles", "occasions", "proc_kinds", "activity_types", "message_templates"].includes(x.tbl)) return r.name || r.title || r.code || "";
+    if (x.tbl === "notify_settings") return (AD.NOTIFY_NAME || {})[r.kind] || r.kind || "";
     return "";
   };
   const audChanges = (x) => (x.changed || []).filter((k) => !["updated_by", "hidden_by"].includes(k)).map((k) => {
@@ -59,7 +67,7 @@
     const big = typeof o === "object" && o !== null || typeof n === "object" && n !== null;
     return `<span class="aud-ch"><b>${esc(AUD_COL[k] || k)}</b> ${big ? "바뀜" : `${esc(fieldText(k, o))} → ${esc(fieldText(k, n))}`}</span>`;
   }).join("");
-  const audCanUndo = (x) => !x.restored_at && ((x.op === "DELETE" && AUD_UNDO_DEL.includes(x.tbl)) || (x.op === "UPDATE" && x.tbl !== "reset"));
+  const audCanUndo = (x) => !x.restored_at && ((x.op === "DELETE" && AUD_UNDO_DEL.includes(x.tbl)) || (x.op === "INSERT" && AUD_UNDO_INS.includes(x.tbl)) || (x.op === "UPDATE" && x.tbl !== "reset"));
 
   // =================================================================== 026: 백업 · 복원 (설정 › 백업)
   const COUNT_LABEL = { members: "팀원", auth_users: "로그인 계정", applications: "지원서", services: "예배 일정", assignments: "배치", attendance: "출석",
@@ -164,7 +172,7 @@
     $("#content").innerHTML = `
       <a href="#settings/data" class="back x-ss">‹ 설정 › 데이터</a>
       <div class="page-head"><h1 class="page-title">변경 기록</h1></div>
-      <p class="lead">누가 언제 무엇을 바꿨는지 1년 동안 남아요. 지운 출석 · 배치 · 메모는 <b>되살리기</b>, 바꾼 칸은 <b>되돌리기</b>로 이전 값으로 돌릴 수 있어요. 탈퇴하거나 지운 사람의 기록은 개인정보 파기를 위해 함께 지워져요.</p>
+      <p class="lead">누가 언제 무엇을 바꿨는지 1년 동안 남아요. 지운 출석 · 배치 · 메모는 <b>되살리기</b>, 바꾼 칸과 새로 넣은 것은 <b>되돌리기</b>로 이전으로 돌릴 수 있어요. 잘못 지운 것은 <b>지운 것</b>에 모여 있어요. 탈퇴하거나 지운 사람의 기록은 개인정보 파기를 위해 함께 지워져요.</p>
       <section class="card bordered aud-tools">
         <div class="chips2" id="audGroup" role="group" aria-label="종류">${Object.entries(AUD_GROUP_NAME).map(([k, v]) => `<button type="button" data-g="${k}" aria-pressed="${AUD.group === k}">${v}</button>`).join("")}</div>
         <input type="search" class="search" id="audQ" placeholder="이름으로 찾기" value="${esc(AUD.q)}" aria-label="이름으로 찾기">
@@ -197,11 +205,12 @@
         title: del ? "되살리기" : "되돌리기", confirmLabel: del ? "되살리기" : "되돌리기",
         body: `<p class="x-m0"><b>${esc(x.label || "")}</b> · ${esc(AUD_TBL[x.tbl] || x.tbl)}${audWhat(x) ? " · " + esc(audWhat(x)) : ""}</p>
           ${del ? `<p class="small muted x-m0">지운 그대로 다시 넣어요. 같은 자리에 이미 다른 기록이 있으면 되살리지 않아요.</p>`
+            : x.op === "INSERT" ? `<p class="small muted x-m0">새로 넣은 것을 빼요. 넣은 뒤에 또 바뀌었으면 빼지 않아요.</p>`
             : `<div class="aud-chs">${audChanges(x)}</div><p class="small muted x-m0">바뀐 칸을 화살표 왼쪽(이전 값)으로 돌려요. 그 뒤에 또 바뀐 칸이 있으면 돌리지 않아요.</p>`}`,
         onConfirm: async (close) => {
           const { error } = await sb.rpc("restore_audit", { p_id: x.id });
           if (error) throw new Error(error.message);
-          close(); toast(del ? "되살렸어요" : "되돌렸어요");
+          close(); AD.undoMute?.(); toast(del ? "되살렸어요" : "되돌렸어요");
           await loadAll(); renderAudit();
         },
       });
