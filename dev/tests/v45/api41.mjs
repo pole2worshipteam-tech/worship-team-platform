@@ -1,4 +1,4 @@
-// 4.5.3 서버 시험 — api/config.js · api/health.js · APP_CONFIG에서 SUPABASE_URL · PRODUCTS 읽기
+// 4.5.3 서버 시험 — /api/config · /api/health (api/site.js) · APP_CONFIG에서 SUPABASE_URL · PRODUCTS 읽기
 //   node dev/tests/v45/api41.mjs      (저장소 맨 위 npm i — @supabase/supabase-js)
 //   가짜 PostgREST(로컬 http)로 health의 DB 확인까지 봐요
 import http from "node:http";
@@ -9,8 +9,8 @@ const res = () => ({ h: {}, s: 0, b: "", setHeader(k, v) { this.h[k] = v; }, sta
 const jwt = (role) => ["eyJhbGciOiJIUzI1NiJ9", Buffer.from(JSON.stringify({ role, iss: "supabase" })).toString("base64url"), "sig"].join(".");
 const clear = () => { for (const k of ["APP_CONFIG", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "PRODUCTS", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "CRON_SECRET"]) delete process.env[k]; };
 
-const { default: config } = await import(new URL("api/config.js", R));
-const { default: health } = await import(new URL("api/health.js", R));
+const { default: config } = await import(new URL("api/_site_config.js", R));
+const { default: health } = await import(new URL("api/_site_health.js", R));
 const P = await import(new URL("api/_products.js", R));
 const C = await import(new URL("api/_config.js", R));
 
@@ -63,6 +63,17 @@ process.env.APP_CONFIG = JSON.stringify({ SUPABASE_URL: base, SUPABASE_ANON_KEY:
 r = res(); await health({ method: "GET" }, r); check(r.b.config.app_config_secret === true && r.b.ok === false, "APP_CONFIG에 비밀 키 → ok false");
 r = res(); await health({ method: "OPTIONS" }, r); check(r.s === 204, "OPTIONS 204");
 srv.close();
+
+console.log("4) api/site.js 묶음 · vercel.json 주소");
+const { default: site } = await import(new URL("api/site.js", R));
+process.env.VAPID_PUBLIC_KEY = "pub-key"; r = res(); site({ query: { f: "push-key" } }, r); check(r.s === 200 && r.b.key === "pub-key", "push-key");
+delete process.env.VAPID_PUBLIC_KEY; r = res(); site({ query: { f: "push-key" } }, r); check(r.s === 503, "push-key 없음 503");
+r = res(); site({ query: { f: "x" } }, r); check(r.s === 404, "모르는 갈래 404");
+const fs = await import("node:fs");
+const vj = JSON.parse(fs.readFileSync(new URL("vercel.json", R), "utf8"));
+check(["push-key", "config", "health"].every((f) => vj.rewrites.some((w) => w.source === `/api/${f}` && w.destination === `/api/site?f=${f}`)), "vercel.json rewrites 3개");
+const fns = fs.readdirSync(new URL("api/", R)).filter((f) => f.endsWith(".js") && !f.startsWith("_"));
+check(fns.length <= 12, `서버 함수 ${fns.length}개 ≤ 12 (Vercel Hobby 한도)`);
 
 console.log(`\n통과 ${OK} · BAD ${BAD.length}`);
 for (const m of BAD) console.log("  BAD", m);

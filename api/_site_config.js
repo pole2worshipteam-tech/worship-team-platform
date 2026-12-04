@@ -1,4 +1,4 @@
-// 4.5.3 GET /api/config — Vercel 환경 변수 APP_CONFIG를 브라우저 설정(window.APP_CONFIG)으로
+// 4.5.3 GET /api/config (api/site.js가 불러요) — Vercel 환경 변수 APP_CONFIG를 브라우저 설정(window.APP_CONFIG)으로
 //  assets/config.js(공개판 = 예시 값)가 값이 비어 있으면 이 주소를 불러요. 우리 팀처럼 config.js에 값이 있으면 부르지 않아요
 //  비밀 키(service_role)가 섞여 있으면 내보내지 않아요
 import { appConfig, appConfigError, looksSecret } from "./_config.js";

@@ -44,7 +44,7 @@ async def main():
                 return await route.fulfill(status=404, json={"code": "PGRST205"}, headers={"Access-Control-Allow-Origin": "*"})
             await route.fulfill(status=404, body="")
         await ctx.route(re.compile(r"https://abcdefghijklmnopqrst\.supabase\.co/.*"), sb)
-        # 사이트: /api/health는 흉내 · /api/config는 진짜 api/config.js를 node로 돌린 값 · 나머지는 모은 사이트 파일(공개판처럼 config.js = 예시)
+        # 사이트: /api/health는 흉내 · /api/config는 진짜 api/_site_config.js를 node로 돌린 값 · 나머지는 모은 사이트 파일(공개판처럼 config.js = 예시)
         cfgjs = {}
         async def web(route):
             path = route.request.url.split(WEB, 1)[1].split("?")[0].split("#")[0] or "/"
@@ -148,7 +148,7 @@ async def main():
 
         print("8) 새 사이트에서 APP_CONFIG")
         env_cfg = json.loads(env[0][1])
-        js = subprocess.run(["node", "-e", "import('./api/config.js').then((m) => { const r = { setHeader() {}, status() { return r; }, send(b) { process.stdout.write(b); } }; m.default({}, r); })"],
+        js = subprocess.run(["node", "-e", "import('./api/_site_config.js').then((m) => { const r = { setHeader() {}, status() { return r; }, send(b) { process.stdout.write(b); } }; m.default({}, r); })"],
                             cwd=R, env={**os.environ, "APP_CONFIG": json.dumps(env_cfg)}, capture_output=True, text=True).stdout
         cfgjs["js"] = js
         p2 = await ctx.new_page(); e2 = []; p2.on("pageerror", lambda e: e2.append(str(e)[:200]))

@@ -1,7 +1,7 @@
 // 4.5.3 설치 따라가기 — 앱 빌더에서 고른 것(제품 · 이름 · 색)으로 우리 팀 사이트를 한 단계씩 만들어요
 //   GitHub(Fork) → Supabase(프로젝트 · 주소 · anon 키) → SQL(install.sql) → 회원가입 막기 · 첫 관리자 → Vercel(환경 변수 · 배포) → 첫 로그인 · 설정 가져오기
 //   + 선택: 예약 알림 · 백업 · 구글 연결
-//   · 설치 설정은 Vercel 환경 변수 APP_CONFIG 하나로(api/config.js) — Fork한 저장소의 파일을 고치지 않아서 'Sync fork' 업데이트가 충돌하지 않아요
+//   · 설치 설정은 Vercel 환경 변수 APP_CONFIG 하나로(/api/config) — Fork한 저장소의 파일을 고치지 않아서 'Sync fork' 업데이트가 충돌하지 않아요
 //   · 알림 키(VAPID) · CRON_SECRET · 백업 암호는 이 브라우저 안에서 만들어요(npx 필요 없음). 이 브라우저(localStorage)에만 남고 '설치 끝' 칸에서 지워요
 //   · service_role 키 · DB 비밀번호는 묻지 않아요 — Vercel · GitHub 화면에 직접 넣게 안내해요
 //   · 확인: Supabase는 주소 + anon 키로(인증 설정 · 표가 있는지), 사이트는 /api/health(있음 / 없음만)

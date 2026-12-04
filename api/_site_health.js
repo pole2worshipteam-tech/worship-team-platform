@@ -1,4 +1,4 @@
-// 4.5.3 GET /api/health — 설치 점검 (앱 빌더 › 설치 따라가기 · 4.5.3.1 관리 대시보드 '설치 점검')
+// 4.5.3 GET /api/health (api/site.js가 불러요) — 설치 점검 (앱 빌더 › 설치 따라가기 · 4.5.3.1 관리 대시보드 '설치 점검')
 //  값은 보내지 않고 '있음 / 없음'만 보내요. 다른 주소(GitHub Pages 빌더)에서 읽을 수 있게 CORS를 열어요
 import { createClient } from "@supabase/supabase-js";
 import { appConfig, appConfigError, looksSecret, supabaseUrl } from "./_config.js";
