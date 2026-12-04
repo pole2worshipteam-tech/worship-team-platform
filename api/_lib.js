@@ -1,11 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { randomInt } from "node:crypto";
+import { supabaseUrl } from "./_config.js";
 
 // 서버 전용 클라이언트 (service_role 키 — Vercel 환경변수에만 존재)
 export function adminClient() {
-  const url = process.env.SUPABASE_URL;
+  const url = supabaseUrl();   // 4.5.3 SUPABASE_URL이 없으면 APP_CONFIG의 값
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new HttpError(500, "서버 환경변수(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)가 설정되지 않았습니다.");
+  if (!url || !key) throw new HttpError(500, "서버 환경변수(SUPABASE_URL 또는 APP_CONFIG, SUPABASE_SERVICE_ROLE_KEY)가 설정되지 않았습니다.");
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 

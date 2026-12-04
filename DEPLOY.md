@@ -1,44 +1,53 @@
 # 설치 순서 (새 팀)
 
-> 모두 무료 계정으로 돼요: GitHub · Vercel · Supabase. 30분쯤 걸려요. (4.4.2에 새로 씀 — 예전 순서는 migration을 하나씩 돌렸어요)
+> 모두 무료 계정으로 돼요: GitHub · Vercel · Supabase. 30분쯤 걸려요.
+> **(4.5.3) 앱 빌더 › 설치 따라가기**(공개판 사이트 `/builder/install.html`)가 아래 순서를 한 단계씩 안내하고, 넣을 값(설치 설정 · 알림 키 · 비밀 값 · SQL)을 만들어 줘요. 여기는 같은 순서를 글로 적은 것이에요.
 
-## 1. Supabase — DB
+## 1. 이 코드를 내 GitHub로 — Fork
+- 이 저장소를 **Fork** 해요(이름 그대로). 나중에 GitHub의 **Sync fork** 단추로 업데이트를 받아요
+- Fork는 공개 저장소예요. 비밀 값은 저장소에 넣지 않고 Vercel · GitHub Secrets에만 넣어요
+
+## 2. Supabase — DB
 `supabase/SETUP.md` 순서대로:
-1. 새 프로젝트(지역 Seoul)
-2. SQL Editor에 `supabase/install.sql` 전체를 붙여넣고 한 번 실행 — 표 · 함수 · 권한 · 처음 값 · 악보 저장소 · 실시간까지
-3. 회원가입 막기 · 첫 관리자 계정 · 키 확인
+1. 새 프로젝트(지역 Seoul) · DB 비밀번호는 따로 보관(백업에 써요)
+2. SQL Editor에 `supabase/install.sql` 전체를 붙여넣고 한 번 실행 — 표 · 함수 · 권한 · 처음 값 · 악보 저장소 · 실시간까지 (빌더의 'install.sql 복사'를 쓰면 GitHub Raw 캐시로 예전 파일이 붙는 일이 없어요)
+3. 회원가입 막기 · 첫 관리자 계정(이메일로 찾아 넣는 SQL) · 키 확인(Project URL · anon public)
 
-## 2. 이 코드를 내 GitHub로
-- 이 저장소를 **Fork** 하거나, 코드를 받아 새 저장소(비공개 추천)에 올려요
-
-## 3. 설치 설정 — `assets/config.js`
-- `SUPABASE_URL` · `SUPABASE_ANON_KEY` — Supabase › Project Settings › API (anon public 키는 웹에 공개돼도 괜찮아요. **service_role 키는 절대 여기에 넣지 마세요**)
-- `TEAM_NAME` · `BRAND`(앱 이름 · 짧은 이름 · 색 · 로고) · `CONTACT_EMAIL`(개인정보처리방침 문의)
-- `PRODUCTS` — 쓸 제품만: 찬양(`worship`) · 팀 운영(`ops`) · 사람(`people`) · 소통(`comm`). 빼도 데이터는 그대로이고 나중에 다시 넣으면 돼요
+## 3. 설치 설정 — Vercel 환경 변수 `APP_CONFIG` (4.5.3)
+- `assets/config.js`를 고치지 않아요. 같은 칸을 JSON 한 줄로 Vercel 환경 변수 `APP_CONFIG`에 넣으면 `assets/config.js`(예시 값)가 `/api/config`에서 읽어 와요
+- 칸: `SUPABASE_URL` · `SUPABASE_ANON_KEY`(anon public — 웹에 공개돼도 괜찮아요) · `TEAM_NAME` · `BRAND`(name · short · color · logo · logoWhite · storagePrefix) · `CONTACT_EMAIL` · `PRODUCTS`(찬양 `worship` · 팀 운영 `ops` · 사람 `people` · 소통 `comm`) · `DEMO: false`
+  - 예: `{"SUPABASE_URL":"https://abcd.supabase.co","SUPABASE_ANON_KEY":"…","TEAM_NAME":"○○교회 찬양팀","BRAND":{"name":"○○ 찬양팀","short":"○○","color":"#18181B"},"PRODUCTS":["worship","ops"],"DEMO":false}`
+  - **service_role 키를 여기에 넣으면 사이트가 내보내지 않고 오류를 보여요** — service_role은 아래 `SUPABASE_SERVICE_ROLE_KEY`에만
+- 서버도 `APP_CONFIG`에서 `SUPABASE_URL` · `PRODUCTS`를 읽어요(따로 넣으면 그 값이 먼저)
+- 예전처럼 `assets/config.js`에 값을 직접 넣어도 돼요 — 그러면 `APP_CONFIG`는 안 읽어요
 - 홈 화면 아이콘 이름은 `manifest.webmanifest`의 `name` · `short_name`
 
 ## 4. Vercel — 사이트
-1. vercel.com › Add New › Project › 내 저장소 Import (Framework Preset: Other)
-2. Environment Variables (Project › Settings › Environment Variables)
+1. vercel.com › Add New › Project › 1번 저장소 Import (Framework Preset: Other)
+2. Environment Variables (Project › Settings › Environment Variables) — 빌더의 '모두 복사'를 이름 칸에 붙여 넣으면 한 번에 들어가요
 
 | 이름 | 꼭 | 무엇 |
 |---|---|---|
-| `SUPABASE_URL` | ✓ | Supabase Project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | ✓ | Supabase service_role 키 (서버에서만) |
-| `VAPID_PUBLIC_KEY` · `VAPID_PRIVATE_KEY` | 알림 | 휴대폰 알림 키 — `npx web-push generate-vapid-keys`로 만들어요 |
+| `APP_CONFIG` | ✓ | 3번 설치 설정(JSON 한 줄) |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✓ | Supabase service_role(secret) 키 (서버에서만) |
+| `VAPID_PUBLIC_KEY` · `VAPID_PRIVATE_KEY` | 알림 | 휴대폰 알림 키 — 빌더가 만들어 줘요(또는 `npx web-push generate-vapid-keys`) |
 | `VAPID_SUBJECT` | | 알림 보내는 쪽 연락처 (예: `mailto:team@example.com`) |
 | `CRON_SECRET` | 예약 알림 | 아무 긴 글자 — 5번 cron과 같게 |
-| `PRODUCTS` | | config.js PRODUCTS와 같은 목록을 쉼표로 (예: `worship,ops`). 없으면 전부 |
+| `SUPABASE_URL` · `PRODUCTS` | | 보통 안 넣어요(APP_CONFIG 값을 써요). 넣으면 그 값이 먼저 |
 | `YOUTUBE_API_KEY` | 찬양 영상 | 예배 영상 연결 · 곡 시간 (설정 › 찬양 '예배 영상 연결'을 쓸 때만) |
 | `GOOGLE_CLIENT_ID` · `GOOGLE_CLIENT_SECRET` · `GOOGLE_YOUTUBE_REFRESH_TOKEN` | 콘티 재생목록 | 콘티를 올리면 유튜브 재생목록을 만들 때만 — 값 받는 법은 7번 |
 | `NURTURE_GRADES_URL` · `NURTURE_SHARE_KEY` | | 다른 양육 플랫폼과 출석 등급을 잇는 경우만 (보통 안 씀) |
 
-3. Deploy → 주소(예: `your-team.vercel.app`)로 들어가서 첫 관리자 계정으로 로그인
+3. Deploy → 주소(예: `your-team.vercel.app`)의 `/api/health`에서 설치 점검(있음 / 없음만 보여요) → 첫 관리자 계정으로 로그인 → 설정 › 데이터 › 설정 파일 › 가져오기(빌더에서 받은 파일)
+- 환경 변수를 나중에 고치면 Deployments › ⋯ › **Redeploy**를 해야 반영돼요
+- Production 가지를 main이 아닌 가지로 바꾸려면 그 가지 배포가 하나 있어야 해요(빈 커밋을 먼저 올려요)
 
 ## 5. 예약 알림 (선택)
-- Supabase › Database › Extensions에서 `pg_cron` · `pg_net` 켜기 → `supabase/cron_012.sql`의 사이트 주소 · 비밀 키(`CRON_SECRET`)를 바꿔서 SQL Editor에서 실행
+- `supabase/cron_012.sql`의 사이트 주소 · 비밀 키(`CRON_SECRET`)를 바꿔서 SQL Editor에서 실행(pg_cron · pg_net을 같이 켜요) — 빌더가 값을 채운 SQL을 만들어 줘요. 실제 키는 저장소 파일에 적어 두지 마세요
+- 키를 바꿀 때: Vercel `CRON_SECRET`을 새 값으로 → Redeploy → 같은 SQL을 새 값으로 한 번 더 실행
 
 ## 6. 백업 (선택 · 추천)
+- Fork는 Actions가 꺼져 있어요 — 저장소 › Actions 탭에서 먼저 켜요
 - GitHub › Settings › Secrets and variables › Actions에 `SUPABASE_DB_URL` · `SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY` · `BACKUP_PASSPHRASE`를 넣으면 매주 암호화한 백업을 만들어요(`.github/workflows/backup.yml`). 되살리기는 `RESTORE-GUIDE.md`
 - 악보를 사람이 읽는 이름으로 구글 드라이브에도 두려면 7번(악보 사본)
 
@@ -82,4 +91,5 @@
 3. 팀원 계정을 하나 만들어 휴대폰에서 로그인 · 알림 받기
 
 ## 업데이트를 받을 때
-- 새 버전의 `supabase/migration_0NN.sql`이 있으면 Supabase SQL Editor에서 번호 순서대로 먼저 실행하고, 그다음 코드를 올려요 (SQL 먼저 · 파일 나중)
+1. 새 버전의 `supabase/migration_0NN.sql`이 있으면 Supabase SQL Editor에서 번호 순서대로 먼저 실행해요 (SQL 먼저 · 파일 나중)
+2. GitHub 내 저장소(Fork) › **Sync fork** › Update branch → Vercel이 저절로 다시 배포해요 (설치 설정은 환경 변수라 충돌하지 않아요)

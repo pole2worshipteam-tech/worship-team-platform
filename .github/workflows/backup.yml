@@ -24,6 +24,7 @@ concurrency:
 
 jobs:
   backup:
+    if: ${{ github.repository != 'pole2worshipteam-tech/worship-team-platform' }}   # 4.5.3 공개판 원본에는 DB가 없어요(매주 실패 메일 막기) — 다른 팀 Fork · 우리 저장소에서는 돌아요
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:

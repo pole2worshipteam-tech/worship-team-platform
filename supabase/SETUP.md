@@ -19,13 +19,12 @@
   - (계정은 관리자 승인 시 초대 메일로만 생성됨)
 
 ## 4. 첫 관리자 계정 만들기
-1. **Authentication → Users → Add user → Create new user** 로 본인 이메일·비밀번호 입력
-2. 생성된 사용자의 UID 복사
-3. SQL Editor에서 실행:
+1. **Authentication → Users → Add user → Create new user** 로 본인 이메일·비밀번호 입력 (Auto Confirm User 켜기)
+2. SQL Editor에서 실행 (이메일 · 이름만 바꾸면 돼요 — 앱 빌더 › 설치 따라가기가 채워 줘요):
 
 ```sql
-insert into public.members (id, name, email, role, main_position)
-values ('여기에-UID', '김리더', '본인이메일', 'admin', 'leader');
+insert into public.members (id, name, email, role, main_position, is_owner, must_change_password)
+select id, '홍길동', email, 'admin', 'leader', true, false from auth.users where lower(email) = lower('본인이메일');
 ```
 
 리더(관리자)가 여러 명이면 같은 방식으로 추가하거나, 이미 멤버인 사람은:

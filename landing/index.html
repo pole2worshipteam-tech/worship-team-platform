@@ -9,8 +9,8 @@
   <meta property="og:description" content="콘티 · 배치표 · 출석 · 모집 · 공지를 웹 앱 하나로. 무료 오픈소스(MIT).">
   <meta property="og:image" content="landing/shots/hero-pc.png">
   <meta name="theme-color" content="#ffffff">
-  <link rel="icon" href="assets/favicon.svg?v=104" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/ui.css?v=104">
+  <link rel="icon" href="assets/favicon.svg?v=105" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/ui.css?v=105">
   <style>
     /* 4.5.2.2 소개 페이지 — GitHub Pages 맨 앞(/). 담백한 안내 · 화면 사진은 Actions가 데모에서 찍어 넣어요(landing/shots.json)
        짜임(taste-skill 참고): 첫 화면은 히어로만 · 넓은 화면에서 한 구역 = 한 화면 · 좌우 끝선 같게 · 그림 아래 설명 글 없음 · 실제 앱 화면
@@ -269,10 +269,10 @@
         <h2 class="ld-h" id="hStart">세 단계로 우리 팀 앱 만들기</h2>
         <div class="ld-grid">
           <div class="ld-card"><span class="n">1</span><h3>빌더에서 고르기</h3><p>쓸 제품 · 이름 · 색을 고르고, 미리보기 속 설정 화면에서 예배 요일 · 포지션 · 직책을 정해요. 끝나면 config.js와 설정 파일을 받아요.</p></div>
-          <div class="ld-card"><span class="n">2</span><h3>설치하기</h3><p>무료 계정 세 개(GitHub · Supabase · Vercel)에 앱을 올리고 연결해요. 지금은 <a href="https://github.com/pole2worshipteam-tech/worship-team-platform/blob/main/DEPLOY.md" rel="noopener">설치 안내(DEPLOY.md)</a>를 따라가요. 빌더 안 단계별 안내는 준비 중이에요.</p></div>
+          <div class="ld-card"><span class="n">2</span><h3>설치 따라가기</h3><p>무료 계정 세 개(GitHub · Supabase · Vercel)를 만들고 빌더의 <a href="builder/install.html">설치 따라가기</a>를 한 단계씩 따라가요. 넣을 값과 SQL은 빌더가 만들어 주고, 단계마다 제대로 됐는지 확인해 줘요.</p></div>
           <div class="ld-card"><span class="n">3</span><h3>설정 가져오기</h3><p>새 사이트에 첫 관리자로 로그인한 뒤 설정 › 데이터 › 설정 파일에서 가져오기를 누르면 빌더에서 고친 설정이 들어가요.</p></div>
         </div>
-        <div class="ld-need"><b>준비할 것</b><span>PC와 이메일 계정</span><span>GitHub · Supabase · Vercel 무료 계정</span><span>코드 수정은 필요 없어요 — 계정 만들기와 복사 · 붙여넣기 위주</span></div>
+        <div class="ld-need"><b>준비할 것</b><span>PC와 이메일 계정</span><span>GitHub · Supabase · Vercel 무료 계정</span><span>코드 · 파일 수정은 필요 없어요 — 계정 만들기와 복사 · 붙여넣기 위주</span></div>
       </div>
     </section>
 
@@ -285,6 +285,7 @@
           <details><summary>빌더에서 고친 내용은 어디에 있나요?</summary><p>빌더 미리보기의 데이터는 모두 이 브라우저 안에만 있는 테스트 데이터예요. 서버로 보내지 않아요. 브라우저 데이터를 지우면 처음부터 다시 시작해요.</p></details>
           <details><summary>우리 교회에 맞게 바꿀 수 있나요?</summary><p>찬양 · 팀 운영 · 사람 · 소통 네 제품을 골라 켜고, 예배 요일 · 시간 · 포지션 · 직책 · 모집 전형 · 안내 문구를 설정에서 바꿔요. 이름 · 색도 우리 팀 것으로 바꿀 수 있어요.</p></details>
           <details><summary>찬양 기능만 써도 되나요?</summary><p>네. 빌더에서 '찬양 운영'을 고르면 콘티 · 곡 · 악보 · 기록만 켜져요. 쓰다가 다른 제품을 더할 수도 있어요.</p></details>
+          <details><summary>업데이트는 어떻게 받나요?</summary><p>GitHub 내 저장소의 Sync fork 단추를 누르면 Vercel이 새 버전으로 다시 올려요. 우리 팀 설정은 Vercel 환경 변수에 있어서 업데이트와 부딪히지 않아요. SQL이 있는 업데이트는 안내에 따라 먼저 실행해요.</p></details>
           <details><summary>휴대폰에서도 빌더를 쓸 수 있나요?</summary><p>빌더는 처음 열 때 브라우저 안에 데이터베이스(몇 MB)를 만들어서 PC를 권장해요. 설치한 앱은 팀원 모두 휴대폰으로 써요.</p></details>
         </div>
       </div>
@@ -303,13 +304,13 @@
     <div class="ld-wrap">
       <span>찬양팀 플랫폼 · MIT 라이선스</span>
       <a href="https://github.com/pole2worshipteam-tech/worship-team-platform" rel="noopener">GitHub</a>
-      <a href="https://github.com/pole2worshipteam-tech/worship-team-platform/blob/main/DEPLOY.md" rel="noopener">설치 안내</a>
+      <a href="builder/install.html">설치 따라가기</a>
       <span>화면 사진은 데모 데이터예요 (이름 끝 (T) = 테스트)</span>
     </div>
   </footer>
 
   <script>window.APP_CONFIG = {};</script>
-  <script src="assets/brand.js?v=104"></script>
+  <script src="assets/brand.js?v=105"></script>
   <script>
     (function () {
       // 사진이 아직 없으면(직접 연 파일 · 사진 찍기 실패) 그 자리를 숨겨요 — 창 틀 사진이 다 없으면 틀째로

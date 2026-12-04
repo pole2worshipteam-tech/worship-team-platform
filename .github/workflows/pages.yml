@@ -1,5 +1,5 @@
 # 4.5.1.1 앱 빌더 사이트 (GitHub Pages) — 아무것도 설치하지 않은 사람도 링크로 열어 프리셋 · 미리보기를 둘러봐요
-#  공개 저장소에서만 돌아요(비공개 저장소는 Pages가 유료라 건너뜀). 저장소 Settings › Pages › Source = GitHub Actions
+#  공개판 원본 저장소에서만 돌아요(우리 비공개 저장소 · 다른 팀 Fork는 건너뜀). 저장소 Settings › Pages › Source = GitHub Actions
 #  올리는 것: dev/pages/build.sh가 모아요(화면 파일 + 데모가 읽는 파일 — 나머지 api/ · 문서 · 시험은 빼요)
 #  4.5.2.2 사이트 맨 앞(/) = 소개 페이지(landing/index.html) · 빌더 = /builder/ · 소개 페이지 화면 사진은 여기서 데모를 찍어 넣어요(dev/pages/shoot.py). 데모 화면은 config.js에 DEMO: false가 없어야 열려요(공개판 config.js = 예시)
 name: 빌더 사이트
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ !github.event.repository.private }}
+    if: ${{ github.repository == 'pole2worshipteam-tech/worship-team-platform' }}   # 4.5.3 공개 원본에서만 — 다른 팀 Fork(공개)에서는 돌지 않아요(Pages를 안 켜서 실패 메일이 가지 않게)
     runs-on: ubuntu-latest
     environment:
       name: github-pages

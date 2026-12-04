@@ -118,9 +118,9 @@
       </section>
       <section class="card bordered x-col x-g12" aria-labelledby="hOut">
         <h2 id="hOut">5. 결과 받기</h2>
-        <p class="small muted x-m0">설치할 때 쓰는 파일 두 개예요. <b>config.js</b> = 제품 · 이름 · 색(사이트 파일 assets/config.js 자리), <b>설정 파일</b> = 미리보기에서 고친 설정(새 사이트에 첫 관리자로 로그인한 뒤 설정 › 데이터 › 설정 파일 › 가져오기).</p>
-        <div class="x-row x-wrap" style="gap:8px"><button type="button" class="btn btn-sm btn-primary" id="outCfg">config.js 받기</button><button type="button" class="btn btn-sm btn-primary" id="outSet">설정 파일 받기</button></div>
-        <p class="bd-note">테스트 데이터(팀원 · 일정 · 기록)는 설정 파일에 들어가지 않아요. Supabase 주소 · 키는 설치할 때 config.js에 채워요(4.5.3).</p>
+        <p class="small muted x-m0"><b>설정 파일</b> = 미리보기에서 고친 설정이에요. 새 사이트에 첫 관리자로 로그인한 뒤 설정 › 데이터 › 설정 파일 › 가져오기로 넣어요. 제품 · 이름 · 색은 설치 따라가기가 Vercel 환경 변수(APP_CONFIG)로 넣어요.</p>
+        <div class="x-row x-wrap" style="gap:8px"><button type="button" class="btn btn-sm btn-primary" id="outSet">설정 파일 받기</button><a class="btn btn-sm btn-primary" href="install.html" id="toInstall">설치 시작 ›</a><button type="button" class="btn btn-sm btn-ghost" id="outCfg">config.js 받기</button></div>
+        <p class="bd-note">테스트 데이터(팀원 · 일정 · 기록)는 설정 파일에 들어가지 않아요. config.js는 환경 변수 대신 파일로 넣고 싶을 때만 써요(Supabase 주소 · 키를 직접 채워요).</p>
       </section>`;
     bind();
   }

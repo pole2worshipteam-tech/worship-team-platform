@@ -1,5 +1,10 @@
 # 업데이트 기록
 
+## 4.5.3 (2026-12-04) — 설치 따라가기
+- 앱 빌더 › 설치 따라가기(`builder/install.html`)가 GitHub(Fork) → Supabase → SQL → 첫 관리자 → Vercel → 첫 로그인을 한 단계씩 안내하고, 넣을 값 · SQL을 만들고 확인해 줘요
+- 설치 설정은 Vercel 환경 변수 `APP_CONFIG` 하나로 — `assets/config.js`를 고치지 않아서 Sync fork 업데이트가 충돌하지 않아요(`api/config.js`) · 설치 점검 `/api/health`
+- `supabase/cron_012.sql`은 자리 표시로 바뀌었어요(일 이름 team-notify). **이전 파일에 있던 키 값은 쓰지 마세요**
+
 ## 4.5.2.2 (2026-12-04) — 소개 페이지
 - 사이트 맨 앞(`/`)에 앱을 소개하는 페이지가 생겼어요(`landing/`). 화면 사진은 배포할 때 데모 화면을 자동으로 찍어 넣어요(`landing/shots.json` · `dev/pages/shoot.py`). 빌더는 `/builder/`
 

@@ -6,21 +6,22 @@
 --
 --  먼저 Supabase › Database › Extensions 에서 pg_cron, pg_net 을 켜 주세요
 --  (아래 create extension 이 대신 켜 주기도 해요).
---  아래 주소와 키는 Vercel 환경변수 CRON_SECRET 과 같아야 해요.
+--  아래 주소와 키를 바꿔서 실행해요 — 키는 Vercel 환경변수 CRON_SECRET 과 같아야 해요.
+--  (4.5.3) 앱 빌더 › 설치 따라가기가 주소 · 키를 채운 SQL을 만들어 줘요. 실제 키는 이 파일에 적어 두지 마세요
 -- =====================================================================
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
 -- 같은 이름이 있으면 지우고 다시 등록
-select cron.unschedule(jobid) from cron.job where jobname = 'pole2-notify';
+select cron.unschedule(jobid) from cron.job where jobname in ('pole2-notify', 'team-notify');   -- 예전 이름 pole2-notify도
 
 select cron.schedule(
-  'pole2-notify',
+  'team-notify',
   '0 * * * *',
   $$ select net.http_get(
-       url := 'https://your-team.vercel.app/api/cron',
-       headers := jsonb_build_object('x-cron-key', 'fzPDwXMIjzWeyfgKlvfhnPJNRKX7K6FA'),
+       url := 'https://여기에-사이트-주소/api/cron',
+       headers := jsonb_build_object('x-cron-key', '여기에-CRON_SECRET'),
        timeout_milliseconds := 20000
      ) $$
 );

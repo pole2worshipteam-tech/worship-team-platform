@@ -1,4 +1,5 @@
-// 설치 설정 — 이 파일을 assets/config.js로 복사해서 값을 바꾸세요.
+// 설치 설정 — (4.5.3) Vercel 환경 변수 APP_CONFIG에 넣으면 이 파일은 고치지 않아도 돼요(앱 빌더 › 설치 따라가기가 만들어 줘요).
+//  직접 넣으려면 이 파일을 assets/config.js로 복사해서 값을 바꾸세요.
 // Supabase → Project Settings → API 에서 복사해 넣으세요.
 // 이 두 값은 웹페이지에 공개되어도 괜찮은 값입니다. (service_role 키는 절대 여기에 넣지 마세요)
 window.APP_CONFIG = {
@@ -20,3 +21,6 @@ window.APP_CONFIG = {
   //  4.5.1 데모 모드(?demo=1 — 브라우저 안 가짜 데이터로 화면 둘러보기). 팀원이 쓰는 사이트라면 false로 막아 두세요
   // DEMO: false,
 };
+// 4.5.3 위 Supabase 주소가 예시 값이면 Vercel 환경 변수 APP_CONFIG(/api/config)에서 읽어요 — 바로 다음 스크립트보다 먼저 들어와요
+//  데모(?demo=) · 내 컴퓨터(http)에서는 부르지 않아요
+if (/xxxx\.supabase\.co/.test(window.APP_CONFIG.SUPABASE_URL) && location.protocol === "https:" && !/[?&]demo=/.test(location.search)) document.write('<script src="/api/config"><\/script>');

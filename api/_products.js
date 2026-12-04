@@ -1,8 +1,9 @@
 // 4.2.6 서버 쪽 제품 목록 — 알림 · 예약 알림(cron)을 꺼진 제품에서는 보내지 않아요
-//  · 읽는 곳: Vercel 환경 변수 PRODUCTS (쉼표로, 예: "worship,ops"). 없거나 비면 전부 켬(지금까지와 같음)
+//  · 읽는 곳: Vercel 환경 변수 PRODUCTS (쉼표로, 예: "worship,ops") → 없으면 APP_CONFIG.PRODUCTS(4.5.3) → 둘 다 없으면 전부 켬(지금까지와 같음)
 //  · 브라우저 쪽 config.js PRODUCTS와 같은 목록을 넣어 주세요 (설치 설정)
 //  · NOTIFY 표는 assets/products.js NOTIFY와 같아야 해요 (dev/tests/v42/run6.py가 확인)
 //  · 4.2.8 제품 안 스위치('제품.스위치', 예: ops.serve · 4.2.13 comm.pray · comm.pledge)는 DB team_settings.features — loadFeatures(db)로 읽어 넘겨요
+import { appConfig } from "./_config.js";
 export const PRODUCT_KEYS = ["worship", "ops", "people", "comm"];
 const LEGACY = { serve: "ops", gather: "ops" };
 const DEP = { "ops.ministry": "ops.serve", "worship.code": "worship.backup" };   // 4.2.15 · 4.2.16 assets/products.js DEP와 같게
@@ -18,7 +19,8 @@ export const NOTIFY = {
 
 // 켜진 제품 목록 — 부를 때마다 환경 변수를 읽어요(시험에서 바꿀 수 있게)
 export function activeProducts() {
-  const raw = String(process.env.PRODUCTS || "").trim();
+  const ac = appConfig().PRODUCTS;   // 4.5.3 PRODUCTS가 없으면 APP_CONFIG의 목록
+  const raw = String(process.env.PRODUCTS || (Array.isArray(ac) ? ac.join(",") : "")).trim();
   if (!raw) return PRODUCT_KEYS.slice();
   const list = raw.split(/[\s,]+/).filter(Boolean).map((k) => LEGACY[k] || k);
   return PRODUCT_KEYS.filter((k) => list.includes(k));

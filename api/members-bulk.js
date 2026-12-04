@@ -15,6 +15,7 @@
 //      남김: 관리자 계정과 그 정보, 설정, 안내 문구·서약서, 알림 설정
 import { createClient } from "@supabase/supabase-js";
 import { adminClient, requireAdmin, tempPassword, handler, HttpError, ownerId, sharedPasswordProblem } from "./_lib.js";
+import { supabaseUrl } from "./_config.js";
 import { nurtureSync, nurtureReady } from "./_nurture.js";
 import { productOn, loadFeatures } from "./_products.js";
 
@@ -148,7 +149,7 @@ async function transferOwner(req, body) {
   const { data: to } = await db.from("members").select("id, name, role, status, is_active").eq("id", body.to).maybeSingle();
   if (!to || !to.is_active || to.status !== "active") throw new HttpError(400, "활동 중인 정식 팀원에게만 넘길 수 있어요.");
   // 비밀번호 다시 확인 (저장하지 않는 별도 연결)
-  const check = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const check = createClient(supabaseUrl(), process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error: pe } = await check.auth.signInWithPassword({ email: user.email, password: String(body.password || "") });
   if (pe) throw new HttpError(400, "비밀번호가 맞지 않아요.");
   const { error: e1 } = await db.from("members").update({ is_owner: false }).eq("id", user.id);
