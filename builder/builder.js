@@ -17,7 +17,7 @@
     { key: "all", name: "통합 운영", desc: "찬양 · 팀 운영 · 사람 · 소통 전체", products: ALL.slice(), features: { "people.gift": false, "people.nurture": false } },
     { key: "custom", name: "직접 구성", desc: "필요한 제품을 직접 골라요", products: null, features: null },
   ];
-  const DEF = { applied: false, preset: "all", products: ALL.slice(), teamName: "", name: "", short: "", color: "#18181B", view: "admin", hash: { admin: "dashboard", member: "home", trainee: "home" } };
+  const DEF = { applied: false, preset: "all", products: ALL.slice(), teamName: "", name: "", short: "", color: "#18181B", view: "admin", device: null, hash: { admin: "dashboard", member: "home", trainee: "home" } };
   const load = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return { ...DEF }; } };
   const S = load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -38,7 +38,7 @@
   let pending = null; try { pending = JSON.parse(sessionStorage.getItem(PEND) || "null"); } catch {}
   const demo = window.DEMO.createDemo({ autoLogin: false, userStore: memUser, settingsFile: pending || undefined });
   window.__DEMO_DB = demo.share();
-  window.__BUILDER = { S, demo, applyPreset, setProducts, reloadFrame, features: () => feat };   // 시험용
+  window.__BUILDER = { S, demo, applyPreset, setProducts, reloadFrame, features: () => feat };   // 시험용 (setView · setDevice는 아래에서 더해요)   // 시험용
 
   let feat = {};
   async function readFeatures() {
@@ -80,7 +80,7 @@
     const pr = PRESETS.find((p) => p.key === S.preset) || PRESETS[3];
     const on = (k) => S.products.includes(k);
     $("#side").innerHTML = `
-      <div><h1>앱 빌더</h1><p class="small muted x-m0">고르는 대로 오른쪽 실제 화면이 바뀌어요. 데이터는 이 브라우저 안에만 있는 테스트 데이터예요.</p></div>
+      <div><a class="linkbtn" href="../" id="toIntro">‹ 소개</a><h1>앱 빌더</h1><p class="small muted x-m0">고르는 대로 오른쪽 실제 화면이 바뀌어요. 데이터는 이 브라우저 안에만 있는 테스트 데이터예요.</p></div>
       <section class="card bordered x-col x-g12" aria-labelledby="hPreset">
         <h2 id="hPreset">1. 어떻게 쓸지 고르기</h2>
         <div class="seg" role="group" aria-label="프리셋" id="presetSeg">${PRESETS.map((p) => `<button type="button" data-preset="${p.key}" aria-pressed="${p.key === S.preset}">${esc(p.name)}</button>`).join("")}</div>
@@ -210,14 +210,47 @@ window.APP_CONFIG = {
     const h = curHash(); if (h) S.hash[S.view] = h; save();
     frame.src = src(S.view);
   }
+  // 4.5.2.1 기기 — 대상자를 고르면 그 대상자가 주로 쓰는 기기로(리더십 PC · 팀원 · 수습생 휴대폰), 그다음 기기만 따로 바꿔요
+  const DEV = { pc: { name: "PC" }, tablet: { name: "태블릿", w: 768, h: 1024 }, phone: { name: "휴대폰", w: 390, h: 844 } };
+  const WHO = { admin: "리더(T)", member: "팀원 김하늘(T)", trainee: "수습생 노새벽(T)" };
+  const devOf = (view) => (view === "admin" ? "pc" : "phone");
+  if (!DEV[S.device]) S.device = devOf(S.view);
+  const stage = $("#stage"), fit = $("#fit");
+  function layout() {
+    const d = DEV[S.device], st = getComputedStyle(stage);
+    const aw = stage.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    const ah = stage.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
+    stage.classList.toggle("dev", !!d.w);
+    if (!d.w) { fit.style.width = "100%"; fit.style.height = "100%"; Object.assign(frame.style, { position: "static", width: "100%", height: "100%", transform: "" }); fit.dataset.scale = "1"; return; }
+    const k = Math.min(1, aw / d.w), h = Math.max(320, Math.min(d.h, ah / k));
+    fit.style.width = `${Math.floor(d.w * k)}px`; fit.style.height = `${Math.floor(h * k)}px`;
+    Object.assign(frame.style, { position: "absolute", width: `${d.w}px`, height: `${Math.floor(h)}px`, transform: k < 1 ? `scale(${k})` : "" });
+    fit.dataset.scale = String(Math.round(k * 100) / 100);
+    note();
+  }
+  function note() {
+    const d = DEV[S.device], k = +(fit.dataset.scale || 1);
+    $("#barNote").textContent = `${WHO[S.view]}로 로그인한 화면 · ${d.name}${d.w ? ` ${d.w}px` : ""}${k < 1 ? ` · ${Math.round(k * 100)}%로 줄여 보여요` : ""}`;
+  }
+  function press() {
+    document.querySelectorAll("#viewSeg [data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === S.view)));
+    document.querySelectorAll("#devSeg [data-dev]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dev === S.device)));
+  }
   function setView(view, hash) {
     const h = curHash(); if (h && loaded) S.hash[S.view] = h;
-    S.view = view; if (hash) S.hash[view] = hash; save();
-    document.querySelectorAll("#viewSeg [data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
-    $("#stage").classList.toggle("phone", view !== "admin");
-    $("#barNote").textContent = view === "admin" ? "리더(T)로 로그인한 화면" : view === "member" ? "팀원 김하늘(T)로 로그인한 화면 · 휴대폰 크기" : "수습생 노새벽(T)로 로그인한 화면 · 휴대폰 크기";
+    const changedWho = view !== S.view;
+    S.view = view; if (changedWho) S.device = devOf(view);
+    if (hash) S.hash[view] = hash; save();
+    press(); layout(); note();
     if (loaded) frame.src = src(view);
   }
+  function setDevice(dev) {
+    if (!DEV[dev] || dev === S.device) return;
+    S.device = dev; save(); press(); layout(); note();
+    reloadSoon();   // 화면 폭에 맞춰 처음부터 그리게(보던 화면은 그대로)
+  }
+  $("#devSeg").onclick = (e) => { const b = e.target.closest("[data-dev]"); if (b) setDevice(b.dataset.dev); };
+  new ResizeObserver(() => layout()).observe(stage);
   $("#viewSeg").onclick = (e) => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); };
   $("#reloadBtn").onclick = () => reloadFrame();
   $("#resetBtn").onclick = async () => {
@@ -233,7 +266,8 @@ window.APP_CONFIG = {
   setInterval(() => { if (!document.hidden && loaded) readFeatures().then((f) => { if (JSON.stringify(f) !== JSON.stringify(lastFeat)) { lastFeat = f; draw(); } }); }, 3000);
   let lastFeat = null;
 
-  draw(); setView(S.view);
+  Object.assign(window.__BUILDER, { setView, setDevice });
+  draw(); press(); layout(); note();
   demo.ready.then(async () => {
     if (pending) { try { sessionStorage.removeItem(PEND); } catch {} setTimeout(() => toast("설정 파일로 시작했어요"), 300); }
     await readFeatures();

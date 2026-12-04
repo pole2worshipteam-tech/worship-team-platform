@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>앱 빌더 — 찬양팀 플랫폼</title>
-  <link rel="icon" href="../assets/favicon.svg?v=103" type="image/svg+xml">
-  <link rel="stylesheet" href="../assets/ui.css?v=103">
+  <link rel="icon" href="../assets/favicon.svg?v=104" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/ui.css?v=104">
   <style>
     /* 4.5.1.1 빌더 — 왼쪽 고르기 · 오른쪽 실제 앱 미리보기(데모 모드). 단추 · 입력칸은 ui.css 크기 규칙 클래스만 써요 */
     html, body { height: 100%; margin: 0; }
@@ -19,7 +19,12 @@
     .bd-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); background: #fff; }
     .bd-stage { position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; align-items: stretch; padding: 16px; overflow: auto; }
     .bd-stage iframe { border: 1px solid var(--line); border-radius: 12px; background: #fff; width: 100%; height: 100%; }
-    .bd-stage.phone iframe { width: 390px; max-width: 100%; height: min(844px, 100%); }
+    /* 4.5.2.1 기기: 태블릿 · 휴대폰은 기기 폭 그대로 · 높이는 칸에 맞춤 · 칸이 기기보다 좁으면 통째로 줄여 보여요 */
+    .bd-stage.dev { align-items: flex-start; }
+    .bd-fit { position: relative; flex: none; }
+    .bd-fit iframe { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .bd-stage.dev .bd-fit iframe { border: 0; box-shadow: 0 0 0 1px var(--line); }   /* 테두리가 앱 창 폭을 먹지 않게 */
+    .bd-bar .lbl { font-size: 12px; font-weight: 600; color: var(--muted); }
     .bd-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; background: var(--bg); }
     .bd-wait[hidden] { display: none; }
     .bd-prod { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -41,26 +46,33 @@
     <aside class="bd-side" id="side" aria-label="빌더 설정"></aside>
     <main class="bd-main">
       <div class="bd-bar">
-        <div class="segbar" role="group" aria-label="미리보기 화면" id="viewSeg">
-          <button type="button" data-view="admin" aria-pressed="true">리더십 화면</button>
-          <button type="button" data-view="member" aria-pressed="false">팀원 화면</button>
-          <button type="button" data-view="trainee" aria-pressed="false">수습생 화면</button>
+        <span class="lbl" id="lblView">대상자</span>
+        <div class="segbar" role="group" aria-labelledby="lblView" id="viewSeg">
+          <button type="button" data-view="admin" aria-pressed="true">리더십</button>
+          <button type="button" data-view="member" aria-pressed="false">팀원</button>
+          <button type="button" data-view="trainee" aria-pressed="false">수습생</button>
+        </div>
+        <span class="lbl" id="lblDev">기기</span>
+        <div class="segbar" role="group" aria-labelledby="lblDev" id="devSeg">
+          <button type="button" data-dev="pc" aria-pressed="true">PC</button>
+          <button type="button" data-dev="tablet" aria-pressed="false">태블릿</button>
+          <button type="button" data-dev="phone" aria-pressed="false">휴대폰</button>
         </div>
         <span class="small muted" id="barNote"></span>
         <button type="button" class="btn btn-sm btn-ghost x-mla" id="reloadBtn">새로 불러오기</button>
         <button type="button" class="btn btn-sm btn-ghost" id="resetBtn">처음 데이터로</button>
       </div>
       <div class="bd-stage" id="stage">
-        <iframe id="frame" title="앱 미리보기"></iframe>
+        <div class="bd-fit" id="fit"><iframe id="frame" title="앱 미리보기"></iframe></div>
         <div class="bd-wait" id="wait"><div><p class="x-h">미리보기를 준비하고 있어요</p><p class="small muted">처음 한 번은 이 브라우저 안에 데이터베이스를 만들어서 몇 초 걸려요</p></div></div>
       </div>
     </main>
   </div>
   <script>window.APP_CONFIG = {}; window.DEMO_ROOT = "../";</script>
-  <script src="../assets/brand.js?v=103"></script>
-  <script src="../assets/products.js?v=103"></script>
-  <script src="../assets/demo/client.js?v=103"></script>
-  <script src="../assets/settings-file.js?v=103"></script>
-  <script src="builder.js?v=103"></script>
+  <script src="../assets/brand.js?v=104"></script>
+  <script src="../assets/products.js?v=104"></script>
+  <script src="../assets/demo/client.js?v=104"></script>
+  <script src="../assets/settings-file.js?v=104"></script>
+  <script src="builder.js?v=104"></script>
 </body>
 </html>

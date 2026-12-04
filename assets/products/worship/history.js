@@ -126,7 +126,8 @@
     return {
       V,
       summary: { services: DATES.length, conti: CD.length, plays: plays.length, unique: songs.length, once: songs.filter((s) => s.count === 1).length,
-        avg: CD.length ? Math.round(100 * plays.length / CD.length) / 100 : 0, from: DATES[0], to: LTO, lineup: list.filter((l) => !l.partial).length },
+        avg: CD.length ? Math.round(100 * plays.length / CD.length) / 100 : 0, from: DATES[0], to: LTO, lineup: list.filter((l) => !l.partial).length,
+        imported: (raw.setlists || []).some((sl) => !sl.sid) },   // 4.5.2.1 가져온 옛 기록(카카오톡 콘티방)이 있는 팀만 그 글 — 새 설치 · 데모는 콘티 기록
       songs, plays, years, keys, leaders, st, svc, sids, applied, multi: Object.keys(ytSongs).filter((id) => ytSongs[id].size > 1),
       lineup: { services: DATES.length, from: DATES[0], to: LTO, years: lyears, list, people },
       lu: lrows,   // 035: 날짜 → [{ pos, slot, name, guest, mid }] (콘티 쓰기 추천)
@@ -201,7 +202,7 @@
     H.innerHTML = `
       <div class="tabs hx-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-hx="${k}" aria-selected="${state.tab === k}">${l}</button>`).join("")}</div>
       <section data-page="ov"></section><section data-page="lib" hidden></section><section data-page="his" hidden></section><section data-page="app" hidden></section><section data-page="lin" hidden></section>
-      <p class="hx-foot">카카오톡 콘티방(${dot(D.summary.from).slice(0, 7)} ~) 기록에서 정리 · 모든 기록은 그 주의 ${WN()} 날짜로 맞춤 · ${WN()} ${D.summary.services}번 중 콘티 ${D.summary.conti}번 · 라인업 ${D.summary.lineup}번</p>`;
+      <p class="hx-foot">${D.summary.imported ? "카카오톡 콘티방" : "콘티"}(${dot(D.summary.from).slice(0, 7)} ~) 기록에서 정리 · 모든 기록은 그 주의 ${WN()} 날짜로 맞춤 · ${WN()} ${D.summary.services}번 중 콘티 ${D.summary.conti}번 · 라인업 ${D.summary.lineup}번</p>`;
     const $ = (s) => H.querySelector(s);
     const pages = {};
     const show = (k) => {
@@ -856,5 +857,5 @@
     return j;
   }
 
-  window.HISTORY = { load, mount, reset: () => { cache = null; }, build, get POS_LABEL() { return window.POS_SHORT || {}; }, perfs, perfAt, liveSec, medleyLiveSec, keyNorm };
+  window.HISTORY = { load, mount, get imported() { return cache ? !!cache.summary.imported : null; }, reset: () => { cache = null; }, build, get POS_LABEL() { return window.POS_SHORT || {}; }, perfs, perfAt, liveSec, medleyLiveSec, keyNorm };
 })();

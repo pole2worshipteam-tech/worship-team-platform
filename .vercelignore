@@ -6,3 +6,4 @@ supabase/
 scripts/
 github-workflows-*.yml
 builder/
+landing/

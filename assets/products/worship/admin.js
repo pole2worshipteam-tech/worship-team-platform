@@ -273,8 +273,10 @@
   // ---------------------------------------------------------------- 찬양 › 기록 (021)
   async function renderHistory() {
     $("#content").innerHTML = `<div class="page-head"><h1 class="page-title">기록</h1></div>
-      <p class="lead">카카오톡 콘티방 기록(2022.3~)을 정리한 통계예요. 팀원도 찬양 탭에서 같은 화면을 봐요.</p><div id="hxRoot"></div>`;
+      <p class="lead" id="hxLead">카카오톡 콘티방 기록(2022.3~)을 정리한 통계예요. 팀원도 찬양 탭에서 같은 화면을 봐요.</p><div id="hxRoot"></div>`;
     await HISTORY.mount($("#hxRoot"), { admin: true });
+    // 4.5.2.1 가져온 옛 기록이 없는 팀(새 설치 · 데모)은 올린 콘티 통계로
+    if (HISTORY.imported === false && $("#hxLead")) $("#hxLead").textContent = "올린 콘티를 정리한 통계예요. 팀원도 찬양 탭에서 같은 화면을 봐요.";
   }
 
   // ---------------------------------------------------------------- 찬양 › 곡 (021)

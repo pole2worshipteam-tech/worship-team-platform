@@ -1,7 +1,7 @@
 # 4.5.1.1 앱 빌더 사이트 (GitHub Pages) — 아무것도 설치하지 않은 사람도 링크로 열어 프리셋 · 미리보기를 둘러봐요
 #  공개 저장소에서만 돌아요(비공개 저장소는 Pages가 유료라 건너뜀). 저장소 Settings › Pages › Source = GitHub Actions
-#  올리는 것: 화면 파일 전부 + 데모가 읽는 파일(supabase/install.sql · dev/install/shim.sql · api/demo.js) — 나머지 api/ · 문서 · 시험은 빼요
-#  사이트 맨 앞(/)은 빌더(/builder/)로 보내요. 데모 화면은 config.js에 DEMO: false가 없어야 열려요(공개판 config.js = 예시)
+#  올리는 것: dev/pages/build.sh가 모아요(화면 파일 + 데모가 읽는 파일 — 나머지 api/ · 문서 · 시험은 빼요)
+#  4.5.2.2 사이트 맨 앞(/) = 소개 페이지(landing/index.html) · 빌더 = /builder/ · 소개 페이지 화면 사진은 여기서 데모를 찍어 넣어요(dev/pages/shoot.py). 데모 화면은 config.js에 DEMO: false가 없어야 열려요(공개판 config.js = 예시)
 name: 빌더 사이트
 
 on:
@@ -24,23 +24,30 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}builder/
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: 사이트 파일 모으기
         run: |
           set -e
-          mkdir -p _site/api _site/supabase _site/dev/install
-          cp *.html favicon.ico manifest.webmanifest sw.js _site/ 2>/dev/null || true
-          cp -r assets builder _site/
-          cp api/demo.js _site/api/
-          cp supabase/install.sql _site/supabase/
-          cp dev/install/shim.sql _site/dev/install/
+          bash dev/pages/build.sh _site
           if grep -qE '^[[:space:]]*DEMO:[[:space:]]*false' _site/assets/config.js; then echo "::error::assets/config.js에 DEMO: false가 있어서 데모가 안 열려요"; exit 1; fi   # 주석 줄(// DEMO: false)은 괜찮아요
-          mv _site/index.html _site/start.html
-          printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=builder/"><title>앱 빌더</title><a href="builder/">앱 빌더로 가기</a>\n' > _site/index.html
-          touch _site/.nojekyll
-          du -sh _site
+      # 4.5.2.2 소개 페이지 화면 사진 — 데모 화면을 찍어 _site/landing/shots에 넣어요(landing/shots.json). 실패해도 사이트는 올라가요(사진 자리는 숨겨져요)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 화면 사진 찍기
+        id: shots
+        continue-on-error: true
+        run: |
+          pip install -q playwright==1.49.1
+          python -m playwright install --with-deps chromium
+          python dev/pages/shoot.py _site
+      - name: 사진 찍기 결과
+        if: steps.shots.outcome != 'success'
+        run: echo "::warning::소개 페이지 화면 사진을 다 찍지 못했어요 — '화면 사진 찍기' 단계 기록을 확인해 주세요"
+      - name: 크기
+        run: du -sh _site _site/landing/shots
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -88,6 +88,12 @@ async function clear(db) {
   if (apps.length) await db.from("applications").delete().in("id", apps.map((a) => a.id));
   for (const id of userIds) await db.auth.admin.deleteUser(id);   // 출석·숙련도 기록은 멤버와 함께 지워짐
   await db.from("alumni").delete().like("name", "%(T)");
+  // 4.5.2.1 예시 곡: 테스트 콘티는 테스트 주일과 함께 지워졌어요. 실제 콘티에 들어간 곡이면 남겨요(지우기 실패는 그대로 둠)
+  const { data: tsongs } = await db.from("songs").select("id").like("title", "%(T)");
+  for (const so of tsongs || []) {
+    const { count } = await db.from("setlist_items").select("id", { count: "exact", head: true }).eq("song_id", so.id);
+    if (!count) await db.from("songs").delete().eq("id", so.id);
+  }
   // 테스트로 만든 토요일: 실제 기록이 없으면 지우고, 있으면 표시만 지움
   const { data: tms } = await db.from("team_meetings").select("id, attendance(member_id)").eq("note", MEETING_NOTE);
   for (const t of tms || []) {
@@ -279,7 +285,7 @@ async function seed(db, me) {
   const last = lastSat(t) === t ? addDays(t, -7) : lastSat(t);     // 오늘이 토요일이면 오늘은 비워 둠
   const pastSundays = [3, 2, 1, 0].map((k) => addDays(last, 1 - 7 * k)).filter((d) => d < t);
   const upcoming = sundaysOf(monthStart(t)).filter((d) => d >= t);
-  const lineupOf = {};
+  const lineupOf = {}, madeSvc = {};
   let lineupCount = 0;
   const allSundays = [...pastSundays, ...upcoming];
   for (let i = 0; i < allSundays.length; i++) {
@@ -292,8 +298,33 @@ async function seed(db, me) {
     for (let k = 0; k < L.singers.length; k++) await put("singer", k + 1, L.singers[k], { is_singer_leader: L.singers[k] === L.sl });
     for (const pos of ["key_main", "key_second", "e_guitar", "bass", "drum"]) if (L[pos]) await put(pos, 1, L[pos], { is_band_master: L[pos] === L.bm });
     await db.from("services").update({ status: "published", published_at: new Date().toISOString() }).eq("id", s.id);
+    madeSvc[d] = { id: s.id, leader: L.leader };
     lineupOf[d] = [...new Set([L.leader, ...L.singers, L.key_main, L.key_second, L.e_guitar, L.bass, L.drum].filter(Boolean))];
     if (d >= t) lineupCount++;
+  }
+
+  // ---------- 4-1. 예시 곡 · 콘티 (4.5.2.1): 테스트로 만든 주일마다 곡 4개 — 찬양 화면 · 기록 · 빌더 미리보기가 비지 않게 ----------
+  const SONGS = [   // 이름 끝 (T) = 테스트 곡 (지울 때 찾는 표시) · 지어낸 곡 이름
+    ["새 아침의 노래(T)", "G", 72], ["주님의 길(T)", "A", 68], ["은혜의 강(T)", "D", 76], ["함께 걷는 길(T)", "E", 120],
+    ["빛 되신 주(T)", "C", 132], ["감사의 고백(T)", "F", 64], ["평안의 노래(T)", "Bb", 70], ["소망의 날(T)", "G", 128],
+  ];
+  const songId = {};
+  for (const [title, key, bpm] of SONGS) {
+    let { data: so } = await db.from("songs").select("id").eq("title", title).maybeSingle();
+    if (!so) ({ data: so } = await db.from("songs").insert({ title, main_key: key, team_bpm: bpm, team_meter: "4/4", team_sec: 300 }).select("id").single());
+    if (so) songId[title] = so.id;
+  }
+  const PICKS = [[3, 0, 2, 5], [7, 1, 4, 6], [4, 3, 0, 1], [6, 2, 7, 5], [0, 4, 1, 3]];   // 주일마다 돌려 씀(빠른 곡 → 느린 곡)
+  let ci = 0;
+  for (const d of Object.keys(madeSvc).sort()) {
+    const { id: svcId, leader } = madeSvc[d];
+    const { data: had } = await db.from("setlists").select("id").eq("service_id", svcId).maybeSingle();
+    if (had) continue;
+    const { data: sl, error } = await db.from("setlists").insert({ service_date: d, service_id: svcId, leaders: [leader], source: "platform",
+      status: "published", version: 1, notified_version: 1, published_at: new Date().toISOString(), target_sec: 1500 }).select("id").single();
+    if (error || !sl) continue;
+    const pick = PICKS[ci++ % PICKS.length].map((k) => SONGS[k]);
+    await db.from("setlist_items").insert(pick.map(([title, key, bpm], k) => ({ setlist_id: sl.id, ord: k + 1, song_id: songId[title], key, bpm, meter: "4/4", duration_sec: 300, duration_src: "team" })).filter((r) => r.song_id));
   }
 
   // ---------- 5. 토요 출석: 지난 8주 (연습 · 팀모임) + 이번 주는 '미정' ----------

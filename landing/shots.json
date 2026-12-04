@@ -1,0 +1,101 @@
+{
+  "_": "4.5.2.2 소개 페이지 화면 사진 — GitHub Actions(빌더 사이트)가 배포할 때 데모 화면을 찍어 landing/shots/<id>.png로 넣어요. 손으로 찍은 사진은 두지 않아요(앱이 바뀌면 어긋나서). dev/pages/shoot.py",
+  "devices": {
+    "pc": {
+      "w": 1280,
+      "h": 800,
+      "scale": 1
+    },
+    "phone": {
+      "w": 390,
+      "h": 844,
+      "scale": 2
+    }
+  },
+  "shots": [
+    {
+      "id": "hero-pc",
+      "page": "admin.html",
+      "as": "leader",
+      "hash": "dashboard",
+      "device": "pc"
+    },
+    {
+      "id": "hero-phone",
+      "page": "me.html",
+      "as": "member",
+      "hash": "home",
+      "device": "phone"
+    },
+    {
+      "id": "worship-conti",
+      "page": "admin.html",
+      "as": "leader",
+      "hash": "conti",
+      "device": "pc"
+    },
+    {
+      "id": "worship-member",
+      "page": "me.html",
+      "as": "member",
+      "hash": "worship",
+      "device": "phone"
+    },
+    {
+      "id": "worship-history",
+      "page": "admin.html",
+      "as": "leader",
+      "hash": "history",
+      "device": "pc"
+    },
+    {
+      "id": "ops-lineup",
+      "page": "admin.html",
+      "as": "leader",
+      "hash": "lineup",
+      "device": "pc"
+    },
+    {
+      "id": "ops-attendance",
+      "page": "admin.html",
+      "as": "leader",
+      "hash": "attendance",
+      "device": "pc"
+    },
+    {
+      "id": "ops-respond",
+      "page": "me.html",
+      "as": "member",
+      "hash": "respond",
+      "device": "phone"
+    },
+    {
+      "id": "people-pipeline",
+      "page": "admin.html",
+      "as": "leader",
+      "hash": "pipeline",
+      "device": "pc"
+    },
+    {
+      "id": "people-trainee",
+      "page": "me.html",
+      "as": "trainee",
+      "hash": "home",
+      "device": "phone"
+    },
+    {
+      "id": "people-forecast",
+      "page": "admin.html",
+      "as": "leader",
+      "hash": "forecast",
+      "device": "pc"
+    },
+    {
+      "id": "comm-notify",
+      "page": "admin.html",
+      "as": "leader",
+      "hash": "notify",
+      "device": "pc"
+    }
+  ]
+}
