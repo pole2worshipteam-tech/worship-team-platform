@@ -389,6 +389,10 @@
                       values ($1, $2, 'leader@demo.team', 'leader', 'active', 'admin', true, false, true, current_date - 400, 'm')`, [u, opts.leaderName || "리더(T)"]);
       return { id: u };
     }, "service");
+    if (opts.settingsFile) {   // 4.5.2 빌더: 받은 설정 파일을 먼저 넣고(첫 관리자만 있는 새 설치 상태) 그 설정 위에 테스트 데이터를 채워요
+      const { error } = await run.rpc("import_settings", { p: opts.settingsFile }, "user", { id: lead.id, email: "leader@demo.team" });
+      if (error) throw new DemoError("설정 파일을 넣지 못했어요: " + error.message);
+    }
     const r = opts.seed === "lead" ? { members: 1 } : await run.bulk(() => mod.seed(svc, lead));   // 4.5.1.3 seed=0: 첫 관리자만(새 설치처럼)
     await run.inRole((tx) => tx.query("insert into auth.demo_meta values ('seeded', now()::text) on conflict (k) do update set v = excluded.v"), "service", true);
     return r;

@@ -872,13 +872,32 @@
     $("#pCopy")?.addEventListener("click", () => newPosting(list[0]));
   }
 
-  // 새 공고: 빈 공고는 공개판 기본 전형(서류 → 면접 → 수습 4주 → 정식), 복사는 단계 · 질문 · 소개 글까지
+  // 4.5.2 새 공고 템플릿 — 고른 뒤 전형 · 신청서 탭(고급)에서 고쳐 써요. 문구는 공개판 중립 값
+  const EV = (name) => ["eval", name, { evaluators: [], scale: DEF_SCALE, rules: { weak: { k: "weak", count: 1 } }, schedule: true }];
+  const Q = (kind, label, o = {}) => ({ kind, label, help: o.help ?? null, options: o.options || [], required: o.required ?? true, positions: null, field: null });
+  const YN = [{ t: "네", v: "yes" }, { t: "어려워요", v: "no" }];
+  const POST_TPL = [
+    { key: "basic", name: "기본", desc: "서류 → 면접 → 수습 4주 → 정식 전환. 질문은 이름 · 연락처 · 이메일만 있어요.",
+      stages: [["doc", "서류 접수", {}], EV("면접"), ["trainee", "수습", { weeks: 4 }], ["final", "정식 전환", {}]], questions: [] },
+    { key: "audition", name: "오디션 모집", desc: "서류 → 오디션 → 면담 → 수습 5주 → 정식 전환. 경력 · 오디션 곡 · 연습 참여 · 지원 동기 질문이 들어 있어요.",
+      stages: [["doc", "서류 접수", {}], EV("오디션"), EV("면담"), ["trainee", "수습", { weeks: 5 }], ["final", "정식 전환", {}]],
+      questions: [Q("long", "찬양 · 연주 경력", { help: "섬겼던 곳 · 기간 · 맡은 파트를 적어 주세요. 처음이면 '처음'이라고 적어도 돼요" }),
+        Q("short", "오디션에서 부르거나 연주할 곡"), Q("one", "매주 연습에 함께할 수 있나요", { options: YN }), Q("long", "지원 동기")] },
+    { key: "simple", name: "간단 모집", desc: "신청 → 면담 → 정식 전환. 지원 동기 질문 하나만 있어요.",
+      stages: [["doc", "신청", {}], EV("면담"), ["final", "정식 전환", {}]], questions: [Q("long", "지원 동기", { required: false })] },
+  ];
+  // 새 공고: 템플릿(4.5.2)에서 시작하거나, 지난 공고를 복사(단계 · 질문 · 소개 글 · 평가표까지)
   function newPosting(from) {
     const list = postings();
+    let tpl = POST_TPL[0];
     modal({ title: from ? "지난 공고에서 복사" : "새 공고",
       body: `${from ? `<label class="field">어느 공고를 복사할까요<select class="select" id="npFrom">${list.map((p) => `<option value="${p.id}">${esc(p.title)} · ${POST_STATUS[p.status]}</option>`).join("")}</select></label>` : ""}
         <label class="field">공고 이름<input class="input" id="npTitle" maxlength="40" placeholder="예: 21기 싱어"></label>
-        <p class="small muted x-m0">${from ? "포지션 · 신청서 질문 · 전형 · 소개 글을 그대로 가져와요. 준비 중으로 만들어지니 고친 뒤 받는 중으로 바꿔요." : "서류 → 면접 → 수습 4주 → 정식 전환으로 시작해요. 질문은 이름 · 연락처 · 이메일만 있어요."}</p>`,
+        ${from ? "" : `<div class="field"><span>어떻게 시작할까요</span><div class="seg" role="group" aria-label="공고 템플릿" id="npTpl">${POST_TPL.map((t, i) => `<button type="button" data-tpl="${t.key}" aria-pressed="${i === 0}">${t.name}</button>`).join("")}</div></div>`}
+        <p class="small muted x-m0" id="npDesc">${from ? "포지션 · 신청서 질문 · 전형 · 소개 글을 그대로 가져와요. 준비 중으로 만들어지니 고친 뒤 받는 중으로 바꿔요." : `${tpl.desc} 고른 뒤 공고 화면의 전형 · 신청서(고급 설정)에서 고쳐 써요.`}</p>`,
+      onInput: (e) => { const b = e?.type === "click" && /** @type {HTMLElement} */ (e.target).closest?.("[data-tpl]"); if (!b) return;   // 모달 틀의 onInput = 입력 · 누름 때마다
+        tpl = POST_TPL.find((t) => t.key === /** @type {HTMLElement} */ (b).dataset.tpl) || tpl;
+        $("#npTpl").querySelectorAll("[data-tpl]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("#npDesc").textContent = `${tpl.desc} 고른 뒤 공고 화면의 전형 · 신청서(고급 설정)에서 고쳐 써요.`; },
       confirmLabel: "만들기",
       onConfirm: async (close) => {
         const title = $("#npTitle").value.trim(); if (!title) throw new Error("공고 이름을 적어 주세요");
@@ -887,9 +906,10 @@
           intro: src?.intro ?? null, agree_note: src?.agree_note ?? null, privacy_items: src?.privacy_items ?? null, sort_order: (Math.max(0, ...list.map((x) => x.sort_order)) + 10) }).select().single();
         if (error) throw new Error("만들지 못했어요");
         const stages = /** @type {any[]} */ (src ? pStages(src.id).map((s) => ({ posting_id: p.id, sort_order: s.sort_order, kind: s.kind, name: s.name, config: s.config || {} }))
-          : [["doc", "서류 접수", {}], ["eval", "면접", { evaluators: [], scale: DEF_SCALE, rules: { weak: { k: "weak", count: 1 } }, schedule: true }], ["trainee", "수습", { weeks: 4 }], ["final", "정식 전환", {}]].map(([kind, name, config], i) => ({ posting_id: p.id, sort_order: (i + 1) * 10, kind, name, config })));
+          : tpl.stages.map(([kind, name, config], i) => ({ posting_id: p.id, sort_order: (i + 1) * 10, kind, name, config: JSON.parse(JSON.stringify(config)) })));
         const r1 = await sb.from("posting_stages").insert(stages);
-        const qs = src ? pQuestions(src.id).map((q) => ({ posting_id: p.id, sort_order: q.sort_order, kind: q.kind, label: q.label, help: q.help, options: q.options || [], required: q.required, positions: q.positions, field: q.field })) : [];
+        const qs = src ? pQuestions(src.id).map((q) => ({ posting_id: p.id, sort_order: q.sort_order, kind: q.kind, label: q.label, help: q.help, options: q.options || [], required: q.required, positions: q.positions, field: q.field }))
+          : tpl.questions.map((q, i) => ({ ...q, posting_id: p.id, sort_order: (i + 1) * 10 }));
         const r2 = qs.length ? await sb.from("posting_questions").insert(qs) : { error: null };
         if (r1.error || r2.error) throw new Error("단계 · 질문을 다 만들지 못했어요. 설정에서 확인해 주세요");
         if (src && (S.sitems || []).length) {   // 4.3.3.2 평가표도 복사 (단계 이름 · 순서로 짝지어요)

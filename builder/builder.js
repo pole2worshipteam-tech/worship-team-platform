@@ -33,7 +33,10 @@
 
   // ---------------------------------------------------------------- DB (한 번)
   const memUser = { u: null, current() { return this.u; }, set(u) { this.u = u; }, out() { return false; } };
-  const demo = window.DEMO.createDemo({ autoLogin: false, userStore: memUser });
+  // 4.5.2 다른 팀 설정 파일로 시작: 고른 파일을 sessionStorage에 두고 DB를 비운 뒤 다시 열면, 첫 관리자 → 가져오기 → 테스트 데이터 순서로 채워요
+  const PEND = "wt-builder-import";
+  let pending = null; try { pending = JSON.parse(sessionStorage.getItem(PEND) || "null"); } catch {}
+  const demo = window.DEMO.createDemo({ autoLogin: false, userStore: memUser, settingsFile: pending || undefined });
   window.__DEMO_DB = demo.share();
   window.__BUILDER = { S, demo, applyPreset, setProducts, reloadFrame, features: () => feat };   // 시험용
 
@@ -84,6 +87,8 @@
         <p class="small x-m0"><b>${esc(pr.name)}</b> — ${esc(pr.desc)}</p>
         ${pr.note ? `<p class="bd-note">${esc(pr.note)}</p>` : ""}
         <p class="bd-note">고른 뒤에도 아래에서 제품을 더하거나 뺄 수 있어요.</p>
+        <div class="x-row x-wrap" style="gap:8px;align-items:center"><button type="button" class="btn btn-sm btn-ghost" id="inSet">설정 파일 불러오기</button><input type="file" id="inFile" accept=".json,application/json" hidden></div>
+        <p class="bd-note">다른 팀에서 받은 설정 파일이 있으면 그 설정으로 시작해요. 테스트 데이터는 새로 채워요.</p>
       </section>
       <section class="card bordered x-col" aria-labelledby="hProd">
         <h2 id="hProd">2. 제품</h2>
@@ -139,6 +144,21 @@
       if (!/^#[0-9a-fA-F]{6}$/.test(v)) return;
       S.color = v.toUpperCase(); if (from !== "pick") $("#fColorPick").value = v; if (from !== "text") $("#fColor").value = S.color;
       save(); window.__DEMO_CONFIG = demoConfig(); reloadSoon(600);
+    };
+    $("#inSet").onclick = () => $("#inFile").click();
+    $("#inFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+      let obj; try { obj = await window.SETTINGS_FILE.read(f); } catch (err) { return toast(err.message); }
+      const sum = window.SETTINGS_FILE.summary(obj).map(([n, c]) => `${n} ${c}`).join(" · ");
+      if (!confirm(`이 설정 파일로 다시 시작할까요?\n${sum}\n\n미리보기의 테스트 데이터와 지금 고친 설정은 새로 채워져요. (이름 · 색은 그대로예요)`)) return;
+      try { sessionStorage.setItem(PEND, JSON.stringify(obj)); } catch { return toast("파일이 너무 커서 불러오지 못했어요"); }
+      const prods = Array.isArray(obj.products) ? obj.products.filter((k) => ALL.includes(k)) : [];
+      if (prods.length) { S.products = prods; const m = PRESETS.find((p) => p.products && p.products.length === prods.length && p.products.every((k) => prods.includes(k))); S.preset = m ? m.key : "custom"; }
+      S.applied = true; save();   // 파일의 스위치 값을 프리셋이 덮지 않게
+      $("#wait").hidden = false;
+      try { const db = await demo.getDb(); await db.close(); } catch {}
+      await window.DEMO.dropIdb();
+      location.reload();
     };
     $("#outCfg").onclick = () => { window.SETTINGS_FILE.save(new Blob([configJs()], { type: "text/javascript" }), "config.js"); toast("config.js를 받았어요"); };
     $("#outSet").onclick = async (e) => {
@@ -215,11 +235,13 @@ window.APP_CONFIG = {
 
   draw(); setView(S.view);
   demo.ready.then(async () => {
+    if (pending) { try { sessionStorage.removeItem(PEND); } catch {} setTimeout(() => toast("설정 파일로 시작했어요"), 300); }
     await readFeatures();
     // 처음 열 때(또는 처음 데이터로 되돌린 뒤) 고른 프리셋의 스위치 처음 값을 DB에 넣어요
     if (!S.applied) { const pr = PRESETS.find((p) => p.key === S.preset); if (pr?.features) await writeFeatures({ ...pr.features }); S.applied = true; save(); }
     lastFeat = feat; draw();
     clearTimeout(timer); loaded = true; frame.src = src(S.view);
     frame.addEventListener("load", () => { $("#wait").hidden = true; }, { once: true });
-  }, (e) => { $("#wait").innerHTML = `<div><p class="x-h">미리보기를 열지 못했어요</p><p class="small muted">${esc(e.message || e)}</p></div>`; });
+  }, (e) => { if (pending) try { sessionStorage.removeItem(PEND); } catch {}
+    $("#wait").innerHTML = `<div><p class="x-h">미리보기를 열지 못했어요</p><p class="small muted">${esc(e.message || e)}</p></div>`; });
 })();
