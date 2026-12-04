@@ -36,6 +36,8 @@ async function token() {
   if (!r.ok || !j.access_token) throw new Error(`구글 연결이 끊겼어요 (${j.error || r.status}) — 유튜브 토큰을 다시 받아 GOOGLE_YOUTUBE_REFRESH_TOKEN을 바꿔 주세요`);
   return j.access_token;
 }
+// 4.5.3.1 설치 점검: 새벽 6시에 토큰을 한 번 받아 봐요(구글 연결이 살아 있는지) — 실패하면 이유를 던져요
+export async function playlistCheck() { await token(); return true; }
 //  4.3.3.8.2: 유튜브는 재생목록에 영상을 연달아 넣으면 가끔 409 'The operation was aborted.'(ABORTED)를 돌려줘요 → 쉬었다가 다시 (5번까지)
 const PAUSE = +(process.env.YT_PAUSE_MS ?? 400);
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));

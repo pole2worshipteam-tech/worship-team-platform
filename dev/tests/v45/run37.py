@@ -16,7 +16,7 @@ CATS = {
     "worship": (["bkOnCard", "apOnCard"], ["codeOnCard", "bkTopicCard", "procCard", "contiSetBox", "vidOnCard", "ytCard"]),
     "ops": (["servCard", "minCard", "actCard"], ["recCard"]),
     "people": (["fcBody"], ["giftOnCard", "ngOnCard"]),
-    "data": (["safeCard"], ["fileCard", "demoCard", "resetCard"]),
+    "data": (["checkCard", "safeCard"], ["fileCard", "demoCard", "resetCard"]),   # 4.5.3.1 설치 점검
 }
 async def sizes(pg, sel):
     return await pg.evaluate(f"""[...document.querySelectorAll({json.dumps(sel)})].filter((e) => e.offsetParent).map((e) => {{ const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), c.fontSize, c.fontWeight]; }})""")

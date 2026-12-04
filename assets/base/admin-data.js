@@ -236,6 +236,61 @@
           <a class="btn btn-ghost btn-sm" href="#backup">백업 · 복원</a><a class="btn btn-ghost btn-sm" href="#backup-guide">사고 대응 · 이관 안내서</a></div>
       </section>
 `; }, });
+  // ---------------------------------------------------------------- 4.5.3.1 설치 점검 (설정 › 데이터 · 대시보드 할 일)
+  //  /api/health(있음 / 없음만) + 예약 알림 · 구글 연결 기록(notify_sent health:* — api/cron.js가 남김) + 마지막 백업
+  //  tone: ok · mid(아직 안 켬) · bad(고쳐야 함) · wait(확인 전). 서버가 없으면(로컬 · 데모 · 4.5.3 전) null → 카드에 안내만, 대시보드엔 아무것도
+  const DEPLOY_URL = "https://github.com/pole2worshipteam-tech/worship-team-platform/blob/main/DEPLOY.md";
+  const CRON_STALE_H = 3;
+  let ckMemo = null;
+  async function installCheck(fresh = false) {
+    if (ckMemo && !fresh && Date.now() - ckMemo.t < 60e3) return ckMemo.v;
+    let h = null;
+    const W = /** @type {any} */ (window);
+    if (W.__DEMO) h = W.__CK_TEST || null;   // 데모(빌더 미리보기)는 서버가 없어요 — /api를 부르면 '보내지 않아요' 알림이 떠서 부르지 않아요 (__CK_TEST = 시험용 health)
+    else try { const r = await fetch("/api/health", { cache: "no-store" }); if (r.ok) h = await r.json(); } catch { h = null; }
+    if (!h || h.app !== "worship-team-platform") return (ckMemo = { t: Date.now(), v: null }).v;
+    const { data: marks } = await sb.from("notify_sent").select("key, sent_at, done").in("key", ["health:cron", "health:google"]);
+    const mk = (k) => (marks || []).find((x) => x.key === k);
+    const b = await backupChip(), cron = mk("health:cron"), gg = mk("health:google");
+    const sv = h.server || {}, cf = h.config || {}, items = [];
+    const it = (key, tone, name, short, fix, href) => items.push({ key, tone, name, short, fix, href });
+    it("db", sv.service_key && h.db === "ok" ? "ok" : "bad", "서버 연결",
+      !sv.service_key ? "서버 키 없음" : h.db === "ok" ? "연결됨" : h.db === "no_tables" ? "표 없음" : "연결 안 됨",
+      !sv.service_key ? "Vercel 환경 변수에 SUPABASE_SERVICE_ROLE_KEY를 넣고 Redeploy해요. 없으면 계정 만들기 · 알림 보내기가 안 돼요."
+        : h.db === "no_tables" ? "Supabase SQL Editor에서 install.sql을 실행했는지 확인해요." : h.db === "ok" ? "" : "Supabase 주소 · 서버 키가 같은 프로젝트 것인지 확인해요.");
+    if (cf.app_config_error || cf.app_config_secret)
+      it("cfg", "bad", "설치 설정", cf.app_config_secret ? "비밀 키 섞임" : "읽지 못함",
+        cf.app_config_secret ? "Vercel 환경 변수 APP_CONFIG에 service_role 키가 들어 있어요. anon 키로 바꾸고 Redeploy해요." : "Vercel 환경 변수 APP_CONFIG가 올바른 JSON 한 줄인지 확인해요.");
+    it("push", sv.vapid && sv.vapid_subject ? "ok" : "bad", "휴대폰 알림 키", sv.vapid && sv.vapid_subject ? "있음" : "없음",
+      sv.vapid && sv.vapid_subject ? "" : "VAPID_PUBLIC_KEY · VAPID_PRIVATE_KEY · VAPID_SUBJECT를 Vercel에 넣고 Redeploy해요. 앱 빌더 › 설치 따라가기 › Vercel 단계에서 만들 수 있어요.");
+    const cronH = cron ? (Date.now() - Date.parse(cron.sent_at)) / 36e5 : null;
+    if (!sv.cron_secret) it("cron", "bad", "예약 알림", "CRON_SECRET 없음", "Vercel 환경 변수에 CRON_SECRET을 넣고 Redeploy한 뒤, 같은 키로 예약 알림 SQL을 다시 실행해요.");
+    else if (!cron) it("cron", "mid", "예약 알림", "아직 안 돌았음", "Supabase SQL Editor에서 예약 알림 SQL(앱 빌더 › 설치 따라가기 › 예약 알림)을 실행해요. 매시 정각에 돌아요.");
+    else if (cronH > CRON_STALE_H) it("cron", "bad", "예약 알림", `멈춤 · 마지막 ${fmtDateTime(cron.sent_at)}`, "Supabase › Integrations › Cron에서 실행 기록을 보고, SQL의 키가 Vercel CRON_SECRET과 같은지 확인해요.");
+    else it("cron", "ok", "예약 알림", `마지막 ${fmtDateTime(cron.sent_at)}`, "");
+    it("backup", !b.bk ? "mid" : b.warn ? "bad" : "ok", "자동 백업", !b.bk ? "기록 없음" : !b.bk.ok ? "마지막 백업 실패" : b.warn ? "오래됨" : `마지막 ${fmtDateTime(b.bk.at)}`,
+      !b.bk ? "GitHub Secrets를 넣고 Actions › DB 백업을 켜요. 백업 · 복원 화면에 순서가 있어요." : b.warn ? "GitHub › Actions › DB 백업에서 실행 기록을 확인해요." : "", "#backup");
+    if (h.optional?.playlist)
+      it("google", !gg ? "wait" : gg.done ? "ok" : "bad", "구글 연결", !gg ? "확인 전" : gg.done ? `확인 ${fmtDateTime(gg.sent_at)}` : `끊김 · ${fmtDateTime(gg.sent_at)}`,
+        !gg ? "매일 새벽 6시 예약 알림이 콘티 재생목록 연결을 확인해요." : gg.done ? "" : "유튜브 토큰을 다시 받아 GOOGLE_YOUTUBE_REFRESH_TOKEN을 바꾸고 Redeploy해요 (설치 안내 7).");
+    return (ckMemo = { t: Date.now(), v: { items, bad: items.filter((x) => x.tone === "bad" || x.tone === "mid") } }).v;
+  }
+  const CK_CHIP = { ok: "chip-ok", mid: "chip-warn", bad: "chip-bad", wait: "chip-gray" };
+  AD.card("checkCard", { cat: "data", at: 5, name: "설치 점검", prep: async (c) => { c.ck = await installCheck(); },
+    html: (c) => { const ck = c.ck; return `
+      <section class="card bordered x-col x-g12" id="checkCard">
+        <div class="x-row x-wrap x-g8"><h2 class="x-h">설치 점검</h2>
+          ${ck ? (ck.bad.length ? `<span class="chip chip-warn">확인할 것 ${ck.bad.length}</span>` : `<span class="chip chip-ok">모두 정상</span>`) : ""}
+          <button type="button" class="btn btn-ghost btn-sm x-mla" id="ckAgain">다시 확인</button></div>
+        ${!ck ? `<p class="small muted x-m0">${/** @type {any} */ (window).__DEMO ? "데모에서는 점검하지 않아요. 설치한 사이트에서 서버 연결 · 알림 키 · 예약 알림 · 백업을 확인해요." : "점검 정보를 불러오지 못했어요. 이 사이트의 서버(/api/health)가 응답하지 않아요 — 배포가 끝났는지 확인해 주세요."}</p>`
+          : ck.items.map((x) => `<div class="owner-row" data-ck="${x.key}"><b class="x-14">${esc(x.name)}</b><span class="chip ${CK_CHIP[x.tone]}">${esc(x.short)}</span>
+              ${x.fix ? `<span class="small muted x2-9">${esc(x.fix)}</span>` : ""}${x.href && x.tone !== "ok" ? `<a class="btn btn-ghost btn-sm" href="${x.href}">백업 · 복원</a>` : ""}</div>`).join("")}
+        <p class="small muted x-m0">키 값은 보지 않고 있는지만 확인해요. Vercel 환경 변수를 바꾼 뒤에는 Redeploy해야 반영돼요. <a href="${DEPLOY_URL}" target="_blank" rel="noopener">설치 안내 ›</a></p>
+      </section>`; },
+    bind: (c) => { $("#ckAgain").onclick = () => { ckMemo = null; c.after(); }; }, });
+  // 고칠 것이 있으면 대시보드 할 일에 (모두 정상이면 아무것도 안 보여요)
+  AD.dash({ at: 2, load: async (d) => { d.ck = await installCheck(); },
+    todo: (d, item) => ({ todos: (d.ck?.bad || []).map((x) => item(x.tone === "mid" ? "mid" : "", `설치 점검 · ${esc(x.name)}`, esc(x.short), "#settings/data")) }) });
   AD.card("demoCard", { adv: true, cat: "data", at: 20, name: "테스트 데이터",
     prep: async (c) => { c.st = { members: 0, applications: 0, password: "" }; try { c.st = await api("/api/demo", { action: "status" }); } catch (e) { toast(e.message); } },
     html: (c) => { const st = c.st, has = st.members + st.applications > 0; return `

@@ -6,10 +6,11 @@
 //  020: 보내기 전에 자리를 잡아서(claim) 두 번 불려도 한 번만 · 한 건이 실패해도 나머지는 계속 · 새벽 4시에 오래된 변경 기록 정리
 import { adminClient } from "./_lib.js";
 import { settingOf, fill, deliverOnce, wasSent, kstNow, addDays, mdw, monthLabel, RELDAY, admins, activeMembers, prayerWeekOf, loadWorship, W, birthdayIn, GIFT_TEXT, serviceName, deadlineLabel,
-  pendingForMonth, pendingForMinistry, pollPeople, votePending, traineeWeekOn } from "./_notify.js";
+  pendingForMonth, pendingForMinistry, pollPeople, votePending, traineeWeekOn, stamp } from "./_notify.js";
 import { videoCron } from "./_video.js";
 import { productOn, loadFeatures } from "./_products.js";
 import { nurtureSync, nurtureReady } from "./_nurture.js";
+import { playlistOn, playlistCheck } from "./_playlist.js";
 
 export default async function cron(req, res) {
   try {
@@ -21,6 +22,7 @@ export default async function cron(req, res) {
     const override = process.env.PUSH_SINK ? (req.query?.now || req.body?.now) : null;
     const now = kstNow(override);
     const db = adminClient();
+    await stamp(db, "health:cron");   // 4.5.3.1 설치 점검 — 예약 알림이 마지막으로 돈 시각
     await loadWorship(db);
     const out = { at: `${now.date} ${now.hour}:00 KST`, sent: [], errors: [] };
     const fail = (what, e) => { console.error(what, e); out.errors.push(`${what}: ${e.message || e}`); };
@@ -211,6 +213,11 @@ export default async function cron(req, res) {
     // ---------- v36: 양육 출석 등급 — 새벽 5시 (환경변수가 있을 때만)
     // 4.2.6 양육 연동은 사람 제품
     if (now.hour === 5 && nurtureReady() && productOn("people.nurture", await loadFeatures(db))) { try { out.nurture = await nurtureSync(db); } catch (e) { fail("양육 출석 등급", e); } }   // 4.2.14 양육 연동 스위치
+    // ---------- 4.5.3.1 설치 점검: 새벽 6시에 구글(콘티 재생목록) 연결 확인 — 환경 변수가 있을 때만
+    if (now.hour === 6 && playlistOn()) {
+      try { await playlistCheck(); await stamp(db, "health:google", true); out.google = "ok"; }
+      catch (e) { await stamp(db, "health:google", false); fail("구글 연결", e); }
+    }
     // ---------- 정리 (020): 새벽 4시에 1년 지난 변경 기록을 지움
     if (now.hour === 4) {
       const cut = new Date(Date.now() - 365 * 864e5).toISOString();

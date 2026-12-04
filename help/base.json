@@ -238,6 +238,23 @@
    "keys": []
   },
   {
+   "id": "card.checkCard",
+   "kind": "setting",
+   "where": "admin.html#settings/data",
+   "title": "설치 점검",
+   "when": "설치가 제대로 됐는지, 알림 · 예약 알림 · 백업이 잘 돌고 있는지 볼 때",
+   "body": "서버 연결 · 휴대폰 알림 키 · 예약 알림(마지막으로 돈 시각) · 자동 백업 · 구글 연결(콘티 재생목록을 쓸 때)을 한 번에 확인해요. 키 값은 보지 않고 있는지만 봐요. 고칠 것이 있으면 대시보드 '이번 주 할 일'에도 떠요. Vercel 환경 변수를 고친 뒤에는 Redeploy해야 반영돼요.",
+   "keys": [
+    "설치",
+    "점검",
+    "환경 변수",
+    "예약 알림",
+    "cron",
+    "VAPID",
+    "구글 연결"
+   ]
+  },
+  {
    "id": "card.safeCard",
    "kind": "setting",
    "where": "admin.html#settings/data",

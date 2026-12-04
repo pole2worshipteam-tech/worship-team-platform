@@ -200,6 +200,11 @@ export async function markSent(db, keys) {
   const list = [].concat(keys).filter(Boolean).map((key) => ({ key, sent_at: new Date().toISOString(), done: true }));
   if (list.length) await db.from("notify_sent").upsert(list);
 }
+// 4.5.3.1 설치 점검 기록 — 예약 알림이 돈 시각(health:cron) · 구글 연결 확인(health:google, done = 됨/안 됨)
+//  관리 › 설정 › 데이터 '설치 점검' · 대시보드가 읽어요(notify_sent는 리더십만 읽기). 실패해도 예약 알림은 계속
+export async function stamp(db, key, ok = true) {
+  try { await db.from("notify_sent").upsert({ key, sent_at: new Date().toISOString(), done: !!ok, claimed_at: null }); } catch (e) { console.error("설치 점검 기록", e); }
+}
 // 020: 예약 알림은 보내기 '전에' 자리를 잡음 — 두 번 불려도 한 번만 보내요
 //  잡으면 true. 이미 보냈거나 지금 다른 쪽이 보내는 중이면 false (10분 넘게 멈춘 자리는 다시 잡을 수 있어요)
 export async function claim(db, key) {
