@@ -2097,4 +2097,6 @@
   AD.page("posting", renderPosting, { nav: "pipeline", id: true });
   AD.page("forecast", renderForecast);
 
+  // 4.6.2 업무 도우미 (글은 help/tasks.json)
+  AD.task({ id: "task.recruit", product: "people" });
 })();

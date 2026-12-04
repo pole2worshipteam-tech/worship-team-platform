@@ -1,0 +1,85 @@
+# 4.6.2 업무 도우미 · 둘러보기 시험 (데모 = 새 설치 · settings.simple)
+#   python3 dev/tests/v46/run44.py [출력 폴더]
+import asyncio, os, sys, json
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "v45"))
+from demo_env import serve, open_ctx, CHROME
+from playwright.async_api import async_playwright
+OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/v462"
+BAD = []; OK = [0]
+def check(c, m):
+    if c: OK[0] += 1; print("ok  ", m)
+    else: BAD.append(m); print("BAD ", m)
+READY = "(document.getElementById('demoBadge')||{}).textContent && !/준비/.test(document.getElementById('demoBadge').textContent)"
+async def go(pg, h):
+    await pg.evaluate(f"location.hash = {json.dumps('#' + h)}"); await pg.wait_for_timeout(2500)
+async def main():
+    os.makedirs(OUT, exist_ok=True)
+    port = serve(); U = f"http://127.0.0.1:{port}"
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=CHROME)
+        perr = []
+        ctx, _ = await open_ctx(b, 1280, 900); ctx.set_default_timeout(60000)
+        pg = await ctx.new_page(); pg.on("pageerror", lambda e: perr.append(str(e)[:200]))
+        await pg.goto(f"{U}/admin.html?demo=reset#dashboard"); await pg.wait_for_function(READY, timeout=120000); await pg.wait_for_timeout(3500)
+        print("1) 업무 도우미")
+        simple = await pg.evaluate("!!(AD.S.settings.features || {})['settings.simple']")
+        r = await pg.evaluate("""(() => { const b = document.querySelector('.gd-box'); if (!b) return null;
+          return { first: [...b.querySelectorAll('.gd-step')].map((a) => [a.querySelector('b').textContent, a.classList.contains('ok')]), list: [...b.querySelectorAll('.gd-it b')].map((x) => x.textContent) }; })()""")
+        print("   ", simple, r)
+        check(r is not None and len(r["list"]) >= 5 and "출석 적기" in r["list"] and "공지 보내기" in r["list"], f"업무 바로가기 {r and r['list']}")
+        if simple:
+            check(r["first"] and [x[0] for x in r["first"]][:2] == ["팀 기본 설정", "팀원 등록"], f"처음 시작하기(새 설치) {r['first']}")
+            check(dict(r["first"]).get("팀원 등록") is True and dict(r["first"]).get("첫 콘티 쓰기") is True, "팀원 3명 이상 · 올린 콘티 있으면 완료 표시")
+        await pg.screenshot(path=f"{OUT}/dash.png", full_page=True)
+        await pg.click(".gd-step >> text=팀 기본 설정"); await pg.wait_for_timeout(1500)
+        check((await pg.evaluate("location.hash")).startswith("#settings/team"), "체크리스트 누르면 그 화면")
+        await go(pg, "dashboard")
+        r = await pg.evaluate("[...document.querySelectorAll('.gd-step')].map((a) => [a.querySelector('b').textContent, a.classList.contains('ok')])")
+        check(r == [] or dict(r).get("팀 기본 설정") is True, f"가 본 것은 완료(4개 다 하면 접힘) {r}")
+        await pg.evaluate(f"(() => {{ const k = BRAND.key('guide.seen'); localStorage.setItem(k, JSON.stringify({{ 'task.first-settings': 1, 'task.invite': 1 }})); }})()")
+        await pg.evaluate("(async () => { const ms = AD.S.members.filter((m) => m.id !== AD.S.me.id); ms.forEach((m) => (m.must_change_password = false)); })()")
+        await go(pg, "members"); await go(pg, "dashboard")
+        n = await pg.evaluate("document.querySelectorAll('.gd-step').length")
+        check(n == 0 and await pg.query_selector(".gd-box .gd-it"), "다 하면 체크리스트 접힘 · 바로가기는 남음")
+        print("2) 꺼진 제품")
+        await pg.goto(f"{U}/admin.html?demo=1&products=worship#dashboard"); await pg.wait_for_timeout(6000)
+        L = await pg.evaluate("[...document.querySelectorAll('.gd-it b')].map((x) => x.textContent)")
+        check("출석 적기" not in L and "공지 보내기" not in L and any("콘티" in x for x in L), f"찬양만 켜면 그 업무만 {L}")
+        await pg.goto(f"{U}/admin.html?demo=1#dashboard"); await pg.wait_for_timeout(6000)
+        print("3) 둘러보기")
+        check(await pg.query_selector("#trWrap") is None, "데모에서는 저절로 안 뜸")
+        for page in ("dashboard", "members", "settings", "conti", "notify"):
+            await go(pg, page)
+            n = await pg.evaluate(f"AD.tourSteps({json.dumps(page)}).length")
+            check(n >= 2, f"{page} 둘러보기 단계 {n}")
+        await go(pg, "dashboard")
+        await pg.keyboard.press("/"); await pg.wait_for_timeout(500)
+        first = await pg.evaluate("document.querySelector('.sr-it b').textContent")
+        check(first == "이 화면 둘러보기", f"검색 빈 칸 맨 위 '이 화면 둘러보기' {first}")
+        await pg.keyboard.press("Enter"); await pg.wait_for_timeout(800)
+        r = await pg.evaluate("[!!document.getElementById('trWrap'), document.querySelector('.tr-n')?.textContent, document.querySelector('.tr-tx')?.textContent.slice(0, 10)]")
+        check(r[0] and r[1].startswith("1 /"), f"둘러보기 시작 {r}")
+        await pg.screenshot(path=f"{OUT}/tour-1.png")
+        await pg.click("#trNext"); await pg.wait_for_timeout(500)
+        check((await pg.text_content(".tr-n")).startswith("2 /"), "다음")
+        await pg.click("#trPrev"); await pg.wait_for_timeout(400)
+        check((await pg.text_content(".tr-n")).startswith("1 /"), "이전")
+        m = await pg.evaluate("""[...document.querySelectorAll('.tr-row .btn')].map((e) => { const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), c.fontSize, c.fontWeight]; })""")
+        check(m and all(x == [32, "12px", "500"] for x in m), f"단추 32 · 12 · 500 {m}")
+        await pg.keyboard.press("Escape"); await pg.wait_for_timeout(300)
+        check(await pg.query_selector("#trWrap") is None, "Esc로 닫힘")
+        await pg.set_viewport_size({"width": 390, "height": 844}); await pg.wait_for_timeout(600)
+        await pg.evaluate("AD.tourStart('dashboard')"); await pg.wait_for_timeout(700)
+        r = await pg.evaluate("(() => { const b = document.querySelector('.tr-bub').getBoundingClientRect(); return [b.left >= 0 && b.right <= innerWidth, b.top >= 0 && b.bottom <= innerHeight, document.documentElement.scrollWidth <= innerWidth]; })()")
+        check(all(r), f"390 말풍선이 화면 안 {r}")
+        await pg.screenshot(path=f"{OUT}/tour-390.png")
+        m = await pg.evaluate("""[...document.querySelectorAll('.tr-row .btn')].map((e) => { const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), c.fontSize, c.fontWeight]; })""")
+        check(all(x == [32, "12px", "500"] for x in m), f"390 단추 {m}")
+        await pg.click("#trSkip"); await pg.wait_for_timeout(300)
+        check(await pg.query_selector("#trWrap") is None, "닫기")
+        check(not perr, f"페이지 오류 없음 {perr[:3]}")
+        await ctx.close(); await b.close()
+    print(f"\n통과 {OK[0]} · BAD {len(BAD)}")
+    for x in BAD: print("  -", x)
+    sys.exit(1 if BAD else 0)
+asyncio.run(main())

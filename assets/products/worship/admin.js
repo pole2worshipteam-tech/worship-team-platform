@@ -543,4 +543,13 @@
   AD.page("songs", renderSongs);
   AD.page("history", renderHistory);
 
+  // 4.6.2 업무 도우미 · 둘러보기 (글은 help/tasks.json)
+  AD.task({ id: "task.first-conti", product: "worship", done: async () => ((await sb.from("setlists").select("id", { count: "exact", head: true }).eq("status", "published")).count || 0) > 0 });
+  AD.task({ id: "task.conti-playlist", product: "worship" });
+  AD.task({ id: "task.drive-copy", product: "worship" });
+  AD.tour("conti", [
+    { sel: "#content .page-head", text: "콘티 관리예요. 다가오는 예배마다 콘티를 쓰고 올려요." },
+    { sel: "#content [role=tablist], #content .segbar, #content .tabs", text: "다가오는 예배 · 지난 예배 · 섬김이 링크를 여기서 바꿔요." },
+    { sel: "#content .cw-row, #content .svc-row, #content .card", text: "예배를 누르면 콘티 쓰기가 열려요. 올리면 그 예배에 서는 팀원에게 알림이 가요." },
+  ]);
 })();

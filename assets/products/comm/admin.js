@@ -458,4 +458,11 @@
   AD.sw("comm.pledge", { cat: "comm", at: 20, ...COMM_TEXT["comm.pledge"], list: "다짐 · 면담 기록", impact: (off) => commImpact("comm.pledge", off) });
   // 4.2.10 멤버 상세 맨 아래 '다짐 · 면담' (정식 팀원만)
   AD.memberPanel({ on: (m) => PRODUCTS.on("comm.pledge") && m.status === "active", html: () => `<div id="plBox"></div>`, draw: (m) => drawPledgeBox(m) });
+  // 4.6.2 업무 도우미 · 둘러보기 (글은 help/tasks.json)
+  AD.task({ id: "task.notice", product: "comm" });
+  AD.tour("notify", [
+    { sel: "#content .page-head", text: "공지 · 알림이에요. 팀원에게 앱 알림(푸시)으로 보내요." },
+    { sel: "#content [role=tablist], #content .segbar, #content .tabs", text: "공지 · 투표 · 알림 기록을 여기서 바꿔요." },
+    { sel: "#content textarea, #content .input", text: "내용을 쓰고 받을 사람을 골라 보내요. 투표를 붙일 수도 있어요." },
+  ]);
 })();

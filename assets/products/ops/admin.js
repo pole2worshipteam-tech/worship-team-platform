@@ -3299,4 +3299,7 @@
   AD.page("lineup", renderLineupAdmin);
   AD.page("attendance", renderAttendance);
 
+  // 4.6.2 업무 도우미 (글은 help/tasks.json)
+  AD.task({ id: "task.lineup", product: "ops.serve" });
+  AD.task({ id: "task.attendance", product: "ops" });
 })();
