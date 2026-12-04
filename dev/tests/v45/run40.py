@@ -180,7 +180,7 @@ async def main():
         await p4.goto(U + "/"); await p4.wait_for_timeout(800)
         r = await p4.evaluate("""[!!document.querySelector('.ld-top a[href="#contact"]'), document.querySelector('#contact .ld-mail')?.getAttribute('href'), document.getElementById('ldContact').hidden, document.getElementById('ldCNone').hidden,
           document.querySelector('.ld-foot a[href^=mailto]')?.textContent, document.documentElement.outerHTML.includes('naver')]""")
-        check(r[0] and r[1] == "mailto:team@example.com" and r[2] is True and r[3] is False and "team@example.com" in (r[4] or "") and r[5] is False,
+        check(r[0] and r[1] == "mailto:pole2worshipteam@gmail.com" and r[2] is True and r[3] is False and "pole2worshipteam@gmail.com" in (r[4] or "") and r[5] is False,
               f"문의처 · 위쪽 링크 · 바닥 줄 · 받는 주소가 없으면 메일 안내만 · 개인 메일 주소 없음 {r}")
         await c4.close()
         FAKE = "https://script.google.com/macros/s/TESTID_123/exec"; got = []
