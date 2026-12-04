@@ -79,6 +79,12 @@
     .ld-tablet img { display: block; width: 100%; height: auto; }
     .ld-stage.tab-on .ld-frame { display: none; }
     .ld-stage.tab-on .ld-tablet:not([hidden]) { display: block; }
+    /* 4.6.3 짧은 영상 — 데모로는 못 보는 '두 기기가 같이 움직이는' 기능만. 고르면 창 틀 대신 영상(소리 없음 · 반복) */
+    .ld-video { display: none; border-radius: 16px; overflow: hidden; background: #f4f4f1; }
+    .ld-video video { display: block; width: 100%; height: auto; }
+    .ld-stage.vid-on { padding: 0; }
+    .ld-stage.vid-on > :not(.ld-video) { display: none !important; }
+    .ld-stage.vid-on .ld-video.on { display: block; }
 
     /* 제품 구역 — 왼쪽 글 · 오른쪽 화면(번갈아) */
     .ld-prod .ld-wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
@@ -279,6 +285,8 @@
               <div class="ld-more" data-help="member.worship" data-who="팀원" data-open="view=member&amp;dev=tablet&amp;go=worship"></div></div>
             <div class="ld-fi"><button type="button" class="ld-feat" role="tab" data-shot="worship-history"><b>기록 · 통계</b><span>많이 부른 곡 · 키 분포 · 해마다 부른 곡을 봐요.</span></button>
               <div class="ld-more" data-help="screen.history" data-who="리더십" data-open="view=admin&amp;dev=pc&amp;go=history"></div></div>
+            <div class="ld-fi"><button type="button" class="ld-feat" role="tab" data-shot="worship-conti" data-video="backup"><b>백업찬양 함께 넘기기</b><span>기도회 때 인도자가 다음 곡을 시작하면 팀원 휴대폰 · 태블릿 악보가 같이 넘어가요.</span></button>
+              <div class="ld-more" data-who="인도자 · 팀원" data-open="view=member&amp;dev=tablet&amp;go=worship%2Fbackup"></div></div>
           </div>
         </div>
         <div class="ld-stage has-phone" role="tabpanel" aria-label="찬양 화면">
@@ -286,6 +294,7 @@
             <div class="pics ld-shot"><img loading="lazy" data-id="worship-conti" src="landing/shots/worship-conti.png" alt="콘티 관리 · 다가오는 예배별 콘티" width="1280" height="800"><img loading="lazy" data-id="worship-history" src="landing/shots/worship-history.png" alt="찬양 기록 · 부른 곡 통계" width="1280" height="800"></div></div>
           <div class="ld-tablet ld-shot"><img loading="lazy" src="landing/shots/worship-tablet.png" alt="태블릿 찬양 탭 · 주일 콘티와 악보" width="768" height="1024"></div>
           <div class="ld-phone ld-shot"><img loading="lazy" src="landing/shots/worship-member.png" alt="팀원 찬양 탭 · 주일 콘티와 곡" width="390" height="844"></div>
+          <div class="ld-video" data-id="backup"><video muted loop playsinline preload="none" width="1340" height="1120" poster="landing/video/backup.jpg" aria-label="영상 · 인도자 태블릿에서 다음 곡을 시작하면 팀원 휴대폰 악보가 같이 넘어가요"><source src="landing/video/backup.mp4" type="video/mp4"><source src="landing/video/backup.webm" type="video/webm"></video></div>
         </div>
       </div>
     </section>
@@ -343,7 +352,7 @@
           <h2 class="ld-h" id="hComm">공지 · 투표 · 나눔</h2>
           <p class="ld-p">단체 대화방에 묻히지 않게 공지는 앱 알림으로 보내고, 팀모임 나눔과 기도제목은 한곳에 모아요.</p>
           <div class="ld-feats" role="tablist" aria-label="소통 기능">
-            <div class="ld-fi"><button type="button" class="ld-feat" role="tab" data-shot="comm-notify"><b>공지 · 알림</b><span>받을 사람을 고르고 투표를 붙여 보내면 팀원은 앱 알림(푸시)으로 받아요.</span></button>
+            <div class="ld-fi"><button type="button" class="ld-feat" role="tab" data-shot="comm-notify" data-video="notice"><b>공지 · 알림</b><span>받을 사람을 고르고 투표를 붙여 보내면 팀원은 앱 알림(푸시)으로 받아요.</span></button>
               <div class="ld-more" data-help="screen.notify.comm" data-who="리더십 · 받는 사람은 팀원" data-open="view=admin&amp;dev=pc&amp;go=notify"></div></div>
             <div class="ld-fi"><button type="button" class="ld-feat" role="tab" data-shot="comm-notify"><b>나눔</b><span>팀모임 뒤 기도제목을 올리고 함께 봐요.</span></button>
               <div class="ld-more" data-help="member.pray" data-who="팀원" data-open="view=member&amp;dev=phone&amp;go=pray"></div></div>
@@ -352,6 +361,7 @@
         <div class="ld-stage" role="tabpanel" aria-label="소통 화면">
           <div class="ld-frame"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
             <div class="pics ld-shot"><img loading="lazy" data-id="comm-notify" src="landing/shots/comm-notify.png" alt="공지 · 알림 · 공지 보내기" width="1280" height="800"></div></div>
+          <div class="ld-video" data-id="notice"><video muted loop playsinline preload="none" width="1400" height="802" poster="landing/video/notice.jpg" aria-label="영상 · 리더가 PC에서 공지를 보내면 팀원 휴대폰 알림함에 바로 들어와요"><source src="landing/video/notice.mp4" type="video/mp4"><source src="landing/video/notice.webm" type="video/webm"></video></div>
         </div>
       </div>
     </section>
@@ -363,7 +373,7 @@
         <p class="ld-p">팀에 맞지 않는 기능은 설정에서 끌 수 있어요.</p>
         <div class="ld-grid">
           <div class="ld-card"><h3>휴대폰 앱처럼 설치</h3><p>홈 화면에 추가하면 앱처럼 열리고 공지 · 콘티 · 배치표 알림을 받아요.</p><a class="linkbtn" data-open="view=member&amp;dev=phone&amp;go=install" href="builder/">빌더에서 보기 ›</a></div>
-          <div class="ld-card"><h3>백업찬양</h3><p>악보집에서 후보를 골라 두고, 기도회 때 인도자가 넘기면 모두의 악보가 같이 넘어가요.</p><a class="linkbtn" data-open="view=admin&amp;dev=pc&amp;go=conti" href="builder/">빌더에서 보기 ›</a></div>
+          <div class="ld-card"><h3>변경 기록 · 되살리기</h3><p>누가 언제 무엇을 바꿨는지 1년 동안 남고, 잘못 지운 출석 · 배치 · 메모는 되살려요.</p><a class="linkbtn" data-open="view=admin&amp;dev=pc&amp;go=audit" href="builder/">빌더에서 보기 ›</a></div>
           <div class="ld-card"><h3>메트로놈</h3><p>콘티에 적은 BPM으로 연습 · 예배 중에 박자를 맞춰요.</p><a class="linkbtn" data-open="view=member&amp;dev=tablet&amp;go=worship" href="builder/">빌더에서 보기 ›</a></div>
           <div class="ld-card"><h3>유튜브 연결</h3><p>곡마다 레퍼런스 영상을 붙여 앱 안에서 재생하고, 콘티로 재생목록을 만들어요.</p><a class="linkbtn" data-open="view=admin&amp;dev=pc&amp;go=songs" href="builder/">빌더에서 보기 ›</a></div>
           <div class="ld-card"><h3>설정 파일</h3><p>설정을 파일로 내보내면 다른 팀이 그 파일로 시작할 수 있어요.</p><a class="linkbtn" data-open="view=admin&amp;dev=pc&amp;go=settings%2Fdata%2B" href="builder/">빌더에서 보기 ›</a></div>
@@ -466,6 +476,24 @@
             const w = m.querySelector(".when"); w.querySelector("span").textContent = x.when.replace(/[.。]?$/, "") + " 써요."; w.hidden = false; phrase(w.querySelector("span"));
           });
         });
+      // 4.6.3 영상 — 보일 때만 틀고(화면 밖이면 멈춤) · 파일이 없으면 그 기능은 사진으로
+      const still = matchMedia("(prefers-reduced-motion: reduce)");
+      const seen = new WeakMap();
+      const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => {
+        seen.set(e.target, e.isIntersecting);
+        if (!e.isIntersecting) e.target.pause(); else if (e.target.closest(".ld-video.on") && !still.matches) e.target.play().catch(() => {});
+      }), { threshold: 0.35 }) : null;
+      function playIn(v) {
+        if (still.matches) { v.controls = true; v.preload = "metadata"; return; }
+        if (!io || seen.get(v)) v.play().catch(() => { v.controls = true; });
+      }
+      document.querySelectorAll(".ld-video video").forEach((v) => {
+        io?.observe(v);
+        [...v.querySelectorAll("source")].pop().addEventListener("error", () => {   // 마지막 형식까지 못 틀면
+          const box = v.closest(".ld-video"); box.dataset.bad = "1";
+          const st = box.closest(".ld-stage"); if (box.classList.contains("on")) { box.classList.remove("on"); st.classList.remove("vid-on"); }
+        });
+      });
       // 제품 구역: 기능을 누르면 펼쳐지고 오른쪽 화면이 그 기능으로 (저절로 넘어가지 않아요)
       document.querySelectorAll(".ld-prod").forEach((sec) => {
         const tabs = [...sec.querySelectorAll(".ld-feat")], stage = sec.querySelector(".ld-stage");
@@ -474,6 +502,11 @@
           stage.querySelectorAll(".pics img").forEach((im) => im.classList.toggle("on", im.dataset.id === t.dataset.shot));
           stage.classList.toggle("phone-on", !!t.dataset.phone);
           stage.classList.toggle("tab-on", !!t.dataset.tablet);
+          // 4.6.3 영상이 있는 기능: 창 틀 대신 영상 · 다른 기능을 고르면 멈춤. 움직임 줄이기를 켰으면 저절로 틀지 않고(첫 장면 사진) 재생 단추를
+          const vid = t.dataset.video && stage.querySelector(`.ld-video[data-id="${t.dataset.video}"]:not([data-bad])`);
+          stage.classList.toggle("vid-on", !!vid);
+          stage.querySelectorAll(".ld-video").forEach((v) => { v.classList.toggle("on", v === vid); if (v !== vid) v.querySelector("video").pause(); });
+          if (vid) playIn(vid.querySelector("video"));
         };
         tabs.forEach((t, i) => {
           t.tabIndex = i ? -1 : 0;

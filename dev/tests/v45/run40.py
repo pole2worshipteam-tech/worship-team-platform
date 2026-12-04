@@ -6,6 +6,7 @@
 #   4) 사진이 없으면 그 자리를 숨김(직접 연 파일 · 사진 찍기 실패)
 #   5) 빌더를 써 본 브라우저면 위에 '빌더 ›' · 빌더의 '‹ 소개'는 맨 앞으로
 #   6) 크기 규칙: 단추 36 · 14 · 500 / 32 · 12 · 500 (1440 · 390)
+#   8) 4.6.3 짧은 영상: 고르면 영상 · 다른 기능이면 멈춤 · 움직임 줄이기 · 파일 없으면 사진
 #   7) 4.5.5 브랜드 아보다 · 기능 펼치기(이럴 때 · 누가 · 빌더에서 이 화면 열기) · 태블릿 · 문장 부호 줄 바꿈(390 · 768 · 1280 · 1440) · 빌더 바로 열기
 import asyncio, os, sys, json, subprocess, shutil
 sys.path.insert(0, os.path.dirname(__file__))
@@ -102,7 +103,7 @@ async def main():
         print("7) 4.5.5 브랜드 · 기능 펼치기 · 줄 바꿈 · 빌더 바로 열기")
         await pg.set_viewport_size({"width": 1440, "height": 900}); await pg.goto(U + "/"); await pg.wait_for_timeout(1200)
         t = await pg.title()
-        check(t.startswith("아보다 (Avodah)") and "섬기다지치지 않도록" in (await pg.text_content("h1")).replace(" ", "", 1), f"제목 · 히어로 {t}")
+        check(t.startswith("아보다 (Avodah)") and "섬기다지치지 않도록" in (await pg.text_content("h1")), f"제목 · 히어로 {t}")
         vis = await pg.evaluate("document.body.innerText")
         check("—" not in vis and "–" not in vis, "보이는 글에 엔대시 · 엠대시 없음")
         check(all(x in vis for x in ["행정의 소모를 줄이고", "찬양팀의 목적은 예배입니다", "따로 놀던 일을 한 흐름으로", "아보다는 일이자 섬김이며 예배입니다", "고전 10:31"]), "소개 · 한 흐름 · 이름 이야기 · 맺음")
@@ -111,7 +112,7 @@ async def main():
                   [...document.querySelectorAll('#worship .ld-fi:not(.on) .ld-more')].every((x) => x.offsetHeight === 0)]; })()""")
         check(r[0] and r[1] and "이럴 때" in r[2] and "써요" in r[2] and r[3] == "builder/?view=admin&dev=pc&go=conti" and r[4], f"고른 기능만 펼침 · 이럴 때(도움말) · 빌더 주소 {r}")
         hrefs = await pg.evaluate("[...document.querySelectorAll('.ld-more a, .ld-card a.linkbtn')].map((a) => a.getAttribute('href'))")
-        check(len(hrefs) == 17 and all(h.startswith("builder/?view=") for h in hrefs), f"빌더에서 이 화면 열기 {len(hrefs)}개")
+        check(len(hrefs) == 18 and all(h.startswith("builder/?view=") for h in hrefs), f"빌더에서 이 화면 열기 {len(hrefs)}개")
         m = await pg.evaluate("""[...document.querySelectorAll('.ld-more .linkbtn, .ld-card .linkbtn')].filter((x) => x.offsetParent).map((x) => { const c = getComputedStyle(x); return [c.fontSize, c.fontWeight]; })""")
         check(m and all(x == ["12px", "500"] for x in m), f"글자 단추 12 · 500 {m[:2]}")
         for w in (390, 768, 1280, 1440):
@@ -132,6 +133,40 @@ async def main():
         await pg.goto(U + "/builder/?view=../x&go=<b>"); await pg.wait_for_timeout(800)
         st = await pg.evaluate("JSON.parse(localStorage.getItem('wt-builder') || '{}')")
         check(st.get("view") == "member" and "<b>" not in json.dumps(st), "모르는 값은 무시")
+        check(not errs, f"오류 없음 {errs[:3]}")
+
+        print("8) 4.6.3 짧은 영상 (백업찬양 · 공지)")
+        for n in ("backup", "notice"):
+            sz = {x: os.path.getsize(os.path.join(SITE, f"landing/video/{n}.{x}")) if have(f"landing/video/{n}.{x}") else 0 for x in ("mp4", "webm", "jpg")}
+            check(all(sz.values()) and sum(sz.values()) < 1_200_000, f"{n} 파일(mp4 · webm · 첫 장면) 모음 · 합 1.2MB 아래 {sz}")
+        await pg.set_viewport_size({"width": 1440, "height": 900}); await pg.goto(U + "/"); await pg.wait_for_timeout(1200)
+        r0 = await pg.evaluate("[...document.querySelectorAll('.ld-video video')].map((v) => [v.preload, v.paused, v.readyState])")
+        check(all(x[0] == "none" and x[1] and x[2] == 0 for x in r0), f"처음에는 영상을 받지 않음(preload none) {r0}")
+        for sec, n, i in (("worship", "backup", 4), ("comm", "notice", 1)):
+            await pg.click(f"#{sec} .ld-fi:nth-child({i}) .ld-feat"); await pg.evaluate(f"document.querySelector('#{sec}').scrollIntoView()"); await pg.wait_for_timeout(2500)
+            r = await pg.evaluate(f"""(() => {{ const st = document.querySelector('#{sec} .ld-stage'), box = st.querySelector('.ld-video[data-id={n}]'), v = box.querySelector('video');
+              const vis = [...st.children].filter((c) => c.offsetHeight > 0).map((c) => c.className);
+              return {{ on: st.classList.contains('vid-on'), vis, t: v.currentTime, src: v.currentSrc.split('/').pop(), loop: v.loop, muted: v.muted, w: Math.round(box.getBoundingClientRect().width) }}; }})()""")
+            check(r["on"] and r["vis"] == ["ld-video on"] and r["t"] > 0.5 and r["loop"] and r["muted"] and r["w"] > 400, f"{sec} › 영상 기능을 고르면 창 틀 대신 영상이 돌아요(소리 없음 · 반복) {r}")
+            await pg.screenshot(path=f"{OUT}/video-{n}.png")
+            await pg.click(f"#{sec} .ld-fi:nth-child({1 if i > 1 else 2}) .ld-feat"); await pg.wait_for_timeout(500)
+            r = await pg.evaluate(f"[document.querySelector('#{sec} .ld-stage').classList.contains('vid-on'), document.querySelector('#{sec} .ld-video video').paused, document.querySelector('#{sec} .pics img.on')?.dataset.id]")
+            check(r[0] is False and r[1] and r[2], f"{sec} › 다른 기능을 고르면 영상이 멈추고 사진으로 {r}")
+        #  움직임 줄이기: 저절로 안 틀고 첫 장면 사진 + 재생 단추
+        c2 = await b.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce"); p2 = await c2.new_page()
+        await p2.goto(U + "/"); await p2.wait_for_timeout(800)
+        await p2.click("#worship .ld-fi:nth-child(4) .ld-feat"); await p2.evaluate("document.querySelector('#worship').scrollIntoView()"); await p2.wait_for_timeout(1500)
+        r = await p2.evaluate("(() => { const v = document.querySelector('.ld-video[data-id=backup] video'); return [v.paused, v.controls, v.poster.split('/').pop()]; })()")
+        check(r[0] and r[1] and r[2] == "backup.jpg", f"움직임 줄이기면 저절로 안 틀고 재생 단추 {r}")
+        await c2.close()
+        #  영상 파일이 없으면 그 기능은 사진으로
+        c3 = await b.new_context(viewport={"width": 1440, "height": 900}); p3 = await c3.new_page()
+        await c3.route("**/landing/video/*.{mp4,webm}", lambda r: r.fulfill(status=404, body=""))
+        await p3.goto(U + "/"); await p3.wait_for_timeout(800)
+        await p3.click("#comm .ld-fi:nth-child(1) .ld-feat"); await p3.evaluate("document.querySelector('#comm').scrollIntoView()"); await p3.wait_for_timeout(1800)
+        r = await p3.evaluate("[document.querySelector('#comm .ld-stage').classList.contains('vid-on'), document.querySelector('#comm .ld-frame').offsetHeight > 0, document.querySelector('.ld-video[data-id=notice]').dataset.bad]")
+        check(r[0] is False and r[1] and r[2] == "1", f"영상 파일이 없으면 사진으로 {r}")
+        await c3.close()
         check(not errs, f"오류 없음 {errs[:3]}")
         await b.close()
     print(f"\n통과 {OK[0]} · BAD {len(BAD)}")
