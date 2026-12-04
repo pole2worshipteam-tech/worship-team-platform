@@ -42,6 +42,7 @@ jobs:
         run: |
           pip install -q playwright==1.49.1
           python -m playwright install --with-deps chromium
+          sudo apt-get install -y -q fonts-noto-cjk >/dev/null   # 앱 글꼴을 못 받을 때 한글 대신 글꼴
           python dev/pages/shoot.py _site
       - name: 사진 찍기 결과
         if: steps.shots.outcome != 'success'
