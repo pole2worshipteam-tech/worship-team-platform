@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-brand-keep>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>앱 빌더 — 찬양팀 플랫폼</title>
-  <link rel="icon" href="../assets/favicon.svg?v=106" type="image/svg+xml">
-  <link rel="stylesheet" href="../assets/ui.css?v=106">
+  <title>앱 빌더 · 아보다 (Avodah)</title>
+  <link rel="icon" href="../landing/avodah-icon.svg?v=107" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/ui.css?v=107">
   <style>
     /* 4.5.1.1 빌더 — 왼쪽 고르기 · 오른쪽 실제 앱 미리보기(데모 모드). 단추 · 입력칸은 ui.css 크기 규칙 클래스만 써요 */
     html, body { height: 100%; margin: 0; }
@@ -39,6 +39,11 @@
     .bd-color input[type=color] { width: 34px; height: 34px; padding: 0; border: 1px solid var(--line-2, #ddd); border-radius: 8px; background: #fff; }
     .bd-note { font-size: 12px; color: var(--muted); margin: 0; }
     @media (max-width: 860px) { .bd { grid-template-columns: 1fr; height: auto; } .bd-side { border-right: 0; } .bd-stage { height: 80vh; } }
+      /* 4.5.5 브랜드 아보다 · 줄 바꿈(어절 단위 · 제목 고르게) */
+    body { word-break: keep-all; overflow-wrap: break-word; } h1, h2, h3 { text-wrap: balance; } p { text-wrap: pretty; }
+    .bd-brand { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; font-size: 13px; font-weight: 700; color: var(--ink); }
+    .bd-brand svg { width: 16px; height: 16px; }
+    .bd-brand span { font-weight: 500; color: var(--muted); }
   </style>
 </head>
 <body class="bd-body">
@@ -69,10 +74,10 @@
     </main>
   </div>
   <script>window.APP_CONFIG = {}; window.DEMO_ROOT = "../";</script>
-  <script src="../assets/brand.js?v=106"></script>
-  <script src="../assets/products.js?v=106"></script>
-  <script src="../assets/demo/client.js?v=106"></script>
-  <script src="../assets/settings-file.js?v=106"></script>
-  <script src="builder.js?v=106"></script>
+  <script src="../assets/brand.js?v=107"></script>
+  <script src="../assets/products.js?v=107"></script>
+  <script src="../assets/demo/client.js?v=107"></script>
+  <script src="../assets/settings-file.js?v=107"></script>
+  <script src="builder.js?v=107"></script>
 </body>
 </html>

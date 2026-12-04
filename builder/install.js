@@ -217,7 +217,7 @@ select cron.schedule('team-notify', '0 * * * *', $$ select net.http_get(
   // ---------------------------------------------------------------- 그리기
   function drawNav() {
     const req = STEPS.filter((s) => !s.opt), n = req.filter((s) => S.done[s.id]).length;
-    $("#nav").innerHTML = `<a class="linkbtn" href="./">‹ 빌더</a><h1>설치 따라가기</h1><p class="lead">빌더에서 고른 대로 우리 팀 사이트를 만들어요. 고른 값 · 진행은 이 브라우저에 남아요.</p>
+    $("#nav").innerHTML = `<a class="linkbtn" href="./">‹ 빌더</a><p class="bd-brand"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8l8 20"/><path d="M35 8L25 34c-1.6 4-4.6 6-9 6h-3"/></svg>아보다 <span>Avodah</span></p><h1>설치 따라가기</h1><p class="lead">빌더에서 고른 대로 우리 팀 사이트를 만들어요. 고른 값 · 진행은 이 브라우저에 남아요.</p>
       <div class="bar" aria-hidden="true"><b style="width:${Math.round((n / req.length) * 100)}%"></b></div><p class="small muted x-m0" id="navCount">필수 ${n} / ${req.length}</p>
       ${STEPS.map((s, i) => `<a class="st${S.done[s.id] ? " done" : ""}${s.opt ? " opt" : ""}" href="#s-${s.id}"><i>${S.done[s.id] ? "✓" : i + 1}</i>${esc(s.title)}</a>`).join("")}`;
   }

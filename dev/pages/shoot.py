@@ -38,7 +38,7 @@ async def main():
             shots = [s for s in CFG["shots"] if s["device"] == dk]
             if not shots: continue
             ctx = await b.new_context(viewport={"width": dv["w"], "height": dv["h"]}, device_scale_factor=dv.get("scale", 1), reduced_motion="reduce",
-                                      locale="ko-KR", timezone_id="Asia/Seoul", is_mobile=dk == "phone", has_touch=dk == "phone")
+                                      locale="ko-KR", timezone_id="Asia/Seoul", is_mobile=dk == "phone" or bool(dv.get("touch")), has_touch=dk == "phone" or bool(dv.get("touch")))   # 4.5.5 태블릿(touch)도
             # 앱 글꼴(Pretendard, jsDelivr)은 받아요 — 팀원이 보는 화면과 같게. --local은 이 환경이 jsDelivr에 못 가서 시스템 글꼴로
             keep = r"(?!cdn\.jsdelivr\.net/npm/@electric-sql/pglite@)" + ("" if LOCAL else r"(?!cdn\.jsdelivr\.net/gh/orioncactus/pretendard@)")
             await ctx.route(re.compile(r"https?://(?!127\.0\.0\.1)" + keep + r".*"), lambda r: r.fulfill(body="", status=200))

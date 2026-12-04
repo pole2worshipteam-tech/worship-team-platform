@@ -80,7 +80,7 @@
     const pr = PRESETS.find((p) => p.key === S.preset) || PRESETS[3];
     const on = (k) => S.products.includes(k);
     $("#side").innerHTML = `
-      <div><a class="linkbtn" href="../" id="toIntro">‹ 소개</a><h1>앱 빌더</h1><p class="small muted x-m0">고르는 대로 오른쪽 실제 화면이 바뀌어요. 데이터는 이 브라우저 안에만 있는 테스트 데이터예요.</p></div>
+      <div><a class="linkbtn" href="../" id="toIntro">‹ 소개</a><p class="bd-brand"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8l8 20"/><path d="M35 8L25 34c-1.6 4-4.6 6-9 6h-3"/></svg>아보다 <span>Avodah</span></p><h1>앱 빌더</h1><p class="small muted x-m0">고르는 대로 오른쪽 실제 화면이 바뀌어요. 데이터는 이 브라우저 안에만 있는 테스트 데이터예요.</p></div>
       <section class="card bordered x-col x-g12" aria-labelledby="hPreset">
         <h2 id="hPreset">1. 어떻게 쓸지 고르기</h2>
         <div class="seg" role="group" aria-label="프리셋" id="presetSeg">${PRESETS.map((p) => `<button type="button" data-preset="${p.key}" aria-pressed="${p.key === S.preset}">${esc(p.name)}</button>`).join("")}</div>
@@ -214,6 +214,12 @@ window.APP_CONFIG = {
   const DEV = { pc: { name: "PC" }, tablet: { name: "태블릿", w: 768, h: 1024 }, phone: { name: "휴대폰", w: 390, h: 844 } };
   const WHO = { admin: "리더(T)", member: "팀원 김하늘(T)", trainee: "수습생 노새벽(T)" };
   const devOf = (view) => (view === "admin" ? "pc" : "phone");
+  // 4.5.5 소개 페이지 '빌더에서 이 화면 열기' — ?view=admin|member|trainee&dev=pc|tablet|phone&go=<화면 주소>로 그 상태에서 시작해요 (주소는 바로 지워요)
+  try {
+    const q = new URLSearchParams(location.search), v = q.get("view"), d = q.get("dev"), go = q.get("go");
+    if (v && PAGE[v]) { S.view = v; S.device = DEV[d] ? d : devOf(v); if (go && /^[\w\/+-]{1,60}$/.test(go)) S.hash[v] = go; save(); }
+    if (v || d || go) history.replaceState(null, "", location.pathname + location.hash);
+  } catch {}
   if (!DEV[S.device]) S.device = devOf(S.view);
   const stage = $("#stage"), fit = $("#fit");
   function layout() {

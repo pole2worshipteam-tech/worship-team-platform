@@ -8,7 +8,7 @@ OUT="${1:?출력 폴더}"
 cd "$(dirname "$0")/../.."
 rm -rf "$OUT"; mkdir -p "$OUT/api" "$OUT/supabase" "$OUT/dev/install"
 cp *.html favicon.ico manifest.webmanifest sw.js "$OUT/" 2>/dev/null || true
-cp -r assets builder landing "$OUT/"
+cp -r assets builder landing help "$OUT/"   # 4.5.5 help = 소개 페이지 기능 펼치기 '이럴 때'(앱 도움말과 같은 원본)
 cp api/demo.js "$OUT/api/"
 cp supabase/install.sql "$OUT/supabase/"
 cp dev/install/shim.sql "$OUT/dev/install/"

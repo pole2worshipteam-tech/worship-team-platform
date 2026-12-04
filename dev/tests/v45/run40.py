@@ -6,6 +6,7 @@
 #   4) 사진이 없으면 그 자리를 숨김(직접 연 파일 · 사진 찍기 실패)
 #   5) 빌더를 써 본 브라우저면 위에 '빌더 ›' · 빌더의 '‹ 소개'는 맨 앞으로
 #   6) 크기 규칙: 단추 36 · 14 · 500 / 32 · 12 · 500 (1440 · 390)
+#   7) 4.5.5 브랜드 아보다 · 기능 펼치기(이럴 때 · 누가 · 빌더에서 이 화면 열기) · 태블릿 · 문장 부호 줄 바꿈(390 · 768 · 1280 · 1440) · 빌더 바로 열기
 import asyncio, os, sys, json, subprocess, shutil
 sys.path.insert(0, os.path.dirname(__file__))
 from demo_env import serve, CHROME, R
@@ -23,7 +24,7 @@ async def main():
     subprocess.run(["bash", os.path.join(R, "dev/pages/build.sh"), SITE], check=True)
     have = lambda p: os.path.exists(os.path.join(SITE, p))
     idx = open(os.path.join(SITE, "index.html"), encoding="utf-8").read()
-    check("찬양팀을 위한" in idx and have("start.html") and have("builder/index.html") and have("landing/shots.json") and not have("landing/index.html")
+    check("섬기다" in idx and "아보다" in idx and have("help/worship.json") and have("start.html") and have("builder/index.html") and have("landing/shots.json") and not have("landing/index.html")
           and have("api/demo.js") and not have("api/_lib.js") and have("supabase/install.sql") and have(".nojekyll"), "모은 파일")
 
     print("2) 화면 사진")
@@ -51,22 +52,22 @@ async def main():
                    back: document.getElementById('ldBack').hidden }; })()""")
         ids = sorted(s["id"] for s in shots)
         check(r["n"] == len(shots) and r["shown"] == len(shots) and sorted(r["srcs"]) == ids, f"사진 모두 보임 {r['shown']}/{r['n']}")
-        check(set(r["start"]) == {"builder/"} and r["jump"] == ["#worship", "#ops", "#people", "#comm", "#start", "#faq"] and r["back"], f"시작하기 · 바로가기 · 처음엔 빌더 줄 없음 {r}")
-        for h in ("#worship", "#ops", "#people", "#comm", "#start", "#faq"):
+        check(set(r["start"]) == {"builder/"} and r["jump"] == ["#flow", "#worship", "#ops", "#people", "#comm", "#start", "#faq"] and r["back"], f"시작하기 · 바로가기 · 처음엔 빌더 줄 없음 {r}")
+        for h in ("#about", "#flow", "#worship", "#ops", "#people", "#comm", "#start", "#faq", "#name"):
             check(await pg.evaluate(f"!!document.querySelector('{h}')"), f"구역 {h}")
         # 한 화면에 한 구역 (1440 × 900): 히어로가 첫 화면 안 · 다른 구역은 한두 화면 · 첫 화면에 다음 구역 제목이 안 보임
         r = await pg.evaluate("""(() => { const top = document.querySelector('.ld-top').offsetHeight, vh = innerHeight - top;
           return { vh, secs: [...document.querySelectorAll('main > section')].map((s) => [s.id || s.className.split(' ').pop(), Math.round(s.offsetHeight / vh * 100) / 100]),
-                   peek: document.querySelector('#worship h2').getBoundingClientRect().top < innerHeight }; })()""")
+                   peek: document.querySelector('#about h2').getBoundingClientRect().top < innerHeight }; })()""")
         check(r["secs"][0][1] <= 1.01 and all(1 <= h <= 2.01 for _, h in r["secs"]) and not r["peek"], f"한 화면 한 구역 {r}")
         # 제품 구역 기능 누르기 → 오른쪽 화면이 바뀜 (저절로 넘어가지 않음)
-        await pg.click("#worship .ld-feat:nth-child(3)"); await pg.wait_for_timeout(400)
+        await pg.click("#worship .ld-fi:nth-child(3) .ld-feat"); await pg.wait_for_timeout(400)
         r = await pg.evaluate("[[...document.querySelectorAll('#worship .pics img.on')].map((i) => i.dataset.id), document.querySelector('#worship .ld-feat[aria-selected=true] b').textContent]")
         check(r == [["worship-history"], "기록 · 통계"], f"찬양 › 기록 누르면 기록 화면 {r}")
-        await pg.click("#worship .ld-feat:nth-child(2)"); await pg.wait_for_timeout(400)
-        r = await pg.evaluate("[document.querySelector('#worship .ld-stage').classList.contains('phone-on'), [...document.querySelectorAll('#worship .pics img.on')].map((i) => i.dataset.id)]")
-        check(r == [True, ["worship-conti"]], f"휴대폰 기능은 휴대폰 화면을 앞으로 {r}")
-        await pg.focus("#ops .ld-feat:nth-child(1)"); await pg.keyboard.press("ArrowDown"); await pg.keyboard.press("ArrowDown"); await pg.wait_for_timeout(300)
+        await pg.click("#worship .ld-fi:nth-child(2) .ld-feat"); await pg.wait_for_timeout(400)
+        r = await pg.evaluate("[document.querySelector('#worship .ld-stage').classList.contains('phone-on'), document.querySelector('#worship .ld-tablet').offsetWidth > 0, document.querySelector('#worship .ld-frame').offsetWidth === 0]")
+        check(r == [True, True, True], f"팀원 기능은 태블릿(PC 창 대신) + 휴대폰 {r}")
+        await pg.focus("#ops .ld-fi:nth-child(1) .ld-feat"); await pg.keyboard.press("ArrowDown"); await pg.keyboard.press("ArrowDown"); await pg.wait_for_timeout(300)
         r = await pg.evaluate("[document.activeElement.textContent.slice(0, 2), [...document.querySelectorAll('#ops .pics img.on')].map((i) => i.dataset.id)]")
         check(r == ["출석", ["ops-attendance"]], f"화살표 키로 고르기 {r}")
         await pg.evaluate("scrollTo(0, 0)")
@@ -97,6 +98,41 @@ async def main():
             okm = all((k == "sm" and h == 32 and f == "12px" and wt == "500") or (k == "btn" and h == 36 and f == "14px" and wt == "500") for k, h, f, wt in m)
             check(okm and m, f"단추 크기 @{w} {sorted(set(map(tuple, m)))}")
             if w == 390: await pg.screenshot(path=f"{OUT}/landing-390.png", full_page=True)
+
+        print("7) 4.5.5 브랜드 · 기능 펼치기 · 줄 바꿈 · 빌더 바로 열기")
+        await pg.set_viewport_size({"width": 1440, "height": 900}); await pg.goto(U + "/"); await pg.wait_for_timeout(1200)
+        t = await pg.title()
+        check(t.startswith("아보다 (Avodah)") and "섬기다지치지 않도록" in (await pg.text_content("h1")).replace(" ", "", 1), f"제목 · 히어로 {t}")
+        vis = await pg.evaluate("document.body.innerText")
+        check("—" not in vis and "–" not in vis, "보이는 글에 엔대시 · 엠대시 없음")
+        check(all(x in vis for x in ["행정의 소모를 줄이고", "찬양팀의 목적은 예배입니다", "따로 놀던 일을 한 흐름으로", "아보다는 일이자 섬김이며 예배입니다", "고전 10:31"]), "소개 · 한 흐름 · 이름 이야기 · 맺음")
+        r = await pg.evaluate("""(() => { const on = document.querySelector('#worship .ld-fi.on'); const m = on.querySelector('.ld-more');
+          return [m.offsetHeight > 0, !m.querySelector('.when').hidden, m.querySelector('.when').textContent, m.querySelector('a').getAttribute('href'),
+                  [...document.querySelectorAll('#worship .ld-fi:not(.on) .ld-more')].every((x) => x.offsetHeight === 0)]; })()""")
+        check(r[0] and r[1] and "이럴 때" in r[2] and "써요" in r[2] and r[3] == "builder/?view=admin&dev=pc&go=conti" and r[4], f"고른 기능만 펼침 · 이럴 때(도움말) · 빌더 주소 {r}")
+        hrefs = await pg.evaluate("[...document.querySelectorAll('.ld-more a, .ld-card a.linkbtn')].map((a) => a.getAttribute('href'))")
+        check(len(hrefs) == 17 and all(h.startswith("builder/?view=") for h in hrefs), f"빌더에서 이 화면 열기 {len(hrefs)}개")
+        m = await pg.evaluate("""[...document.querySelectorAll('.ld-more .linkbtn, .ld-card .linkbtn')].filter((x) => x.offsetParent).map((x) => { const c = getComputedStyle(x); return [c.fontSize, c.fontWeight]; })""")
+        check(m and all(x == ["12px", "500"] for x in m), f"글자 단추 12 · 500 {m[:2]}")
+        for w in (390, 768, 1280, 1440):
+            await pg.set_viewport_size({"width": w, "height": 900}); await pg.wait_for_timeout(500)
+            r = await pg.evaluate("""(() => { const bad = []; let n = 0;
+              document.querySelectorAll('.ph').forEach((e) => { if (!e.offsetParent) return; n++;
+                const lh = parseFloat(getComputedStyle(e).lineHeight) || 20, pw = e.parentElement.getBoundingClientRect().width, r = e.getBoundingClientRect();
+                if (r.height > lh * 1.5 && r.width < pw - 2) bad.push(e.textContent.slice(0, 20)); });
+              return { n, bad, over: document.documentElement.scrollWidth > innerWidth }; })()""")
+            check(r["n"] > 50 and not r["bad"] and not r["over"], f"{w} 구가 둘로 갈린 곳 0 · 가로 넘침 없음 (구 {r['n']}) {r['bad'][:3]}")
+            await pg.screenshot(path=f"{OUT}/landing-{w}-full.png", full_page=True)
+        await pg.set_viewport_size({"width": 1440, "height": 900})
+        await pg.goto(U + "/builder/?view=member&dev=tablet&go=worship"); await pg.wait_for_timeout(1500)
+        r = await pg.evaluate("[location.search, JSON.parse(localStorage.getItem('wt-builder') || '{}'), document.querySelector('#devSeg [data-dev=tablet]')?.getAttribute('aria-pressed'), document.title]")
+        st = r[1]
+        check(r[0] == "" and st.get("view") == "member" and st.get("device") == "tablet" and st.get("hash", {}).get("member") == "worship" and r[2] == "true", f"빌더 바로 열기 (주소 지움 · 팀원 · 태블릿 · 찬양) {r[:3]}")
+        check("아보다" in r[3] and await pg.query_selector(".bd-brand svg") is not None, f"빌더 머리 브랜드 {r[3]}")
+        await pg.goto(U + "/builder/?view=../x&go=<b>"); await pg.wait_for_timeout(800)
+        st = await pg.evaluate("JSON.parse(localStorage.getItem('wt-builder') || '{}')")
+        check(st.get("view") == "member" and "<b>" not in json.dumps(st), "모르는 값은 무시")
+        check(not errs, f"오류 없음 {errs[:3]}")
         await b.close()
     print(f"\n통과 {OK[0]} · BAD {len(BAD)}")
     for m in BAD: print("  BAD", m)

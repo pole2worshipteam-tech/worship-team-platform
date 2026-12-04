@@ -89,7 +89,7 @@
     const B = window.BRAND;
     // 창 제목: "관리 · {앱}" 처럼 data-brand-title에 앞부분만 적어 둬요
     const t = document.documentElement.dataset.brandTitle;
-    document.title = t ? `${t} · ${B.name}` : B.name;
+    if (!("brandKeep" in document.documentElement.dataset)) document.title = t ? `${t} · ${B.name}` : B.name;   // 4.5.5 소개 페이지 · 빌더는 제 제목(아보다) 그대로
     document.querySelectorAll('meta[name="apple-mobile-web-app-title"][data-brand]').forEach((m) => (m.content = B.name));
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => (m.content = B.color));
     // 로고: data-brand-logo="color" | "white". 로고 파일이 없는 팀은 글자로

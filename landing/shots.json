@@ -10,6 +10,12 @@
       "w": 390,
       "h": 844,
       "scale": 2
+    },
+    "tablet": {
+      "w": 768,
+      "h": 1024,
+      "scale": 2,
+      "touch": true
     }
   },
   "shots": [
@@ -40,6 +46,13 @@
       "as": "member",
       "hash": "worship",
       "device": "phone"
+    },
+    {
+      "id": "worship-tablet",
+      "page": "me.html",
+      "as": "member",
+      "hash": "worship",
+      "device": "tablet"
     },
     {
       "id": "worship-history",
